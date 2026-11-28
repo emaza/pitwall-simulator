@@ -4,7 +4,15 @@ import { CIRCUITS } from './calendar.js';
 import { sndLead, sndPass } from './sound.js';
 import { race } from './state.js';
 import { formatProbability } from './physics.js';
-import { PIT_LANE, boxPosition, computeLap, endRace, releaseDueRadio, runningCars, isSafetyCarVisible } from './race.js';
+import {
+  PIT_LANE,
+  boxPosition,
+  computeLap,
+  endRace,
+  releaseDueRadio,
+  runningCars,
+  isSafetyCarVisible,
+} from './race.js';
 import { refreshUI } from './sheet.js';
 /* ---------- pistas ---------- */
 // Trazados: proyecto f1-circuits, (c) 2019-2025 Tomislav Bacinger, licencia MIT.

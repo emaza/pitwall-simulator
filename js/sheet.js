@@ -21,9 +21,22 @@ import {
   teamDrivers,
 } from './state.js';
 import { tyreLifeEstimate, trackTempWearFactor, ensureWeekendSetup } from './game.js';
-import { buildStrategies, planTimeLoss, samePlan, strategyLabel, tyreSequenceHtml } from './strategy.js';
+import {
+  buildStrategies,
+  planTimeLoss,
+  samePlan,
+  strategyLabel,
+  tyreSequenceHtml,
+} from './strategy.js';
 import { formatPercent, formatProbability, twoStopAdvantage, wearRate } from './physics.js';
-import { SPEEDS, classification, pendingPit, runningCars, isSafetyCarVisible, displayedLap } from './race.js';
+import {
+  SPEEDS,
+  classification,
+  pendingPit,
+  runningCars,
+  isSafetyCarVisible,
+  displayedLap,
+} from './race.js';
 import { carState } from './tracks.js';
 import { traits, tyre } from './views.js';
 /* ---------- vista de campeonato y datos ---------- */
@@ -435,7 +448,11 @@ export function wetLabel(w) {
 }
 export function liveOrder() {
   if (race.done)
-    return classification().map(car => ({ car, st: { finished: !car.dnf, parked: car.dnf }, prog: 0 }));
+    return classification().map(car => ({
+      car,
+      st: { finished: !car.dnf, parked: car.dnf },
+      prog: 0,
+    }));
   const arr = race.cars.map(car => {
     const st = carState(car, race.clock);
     return { car, st, prog: st.prog };

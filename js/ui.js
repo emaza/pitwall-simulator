@@ -14,7 +14,15 @@ import {
 } from './state.js';
 import { newGame, practiceRun, runQuali, startProject, startWeekend, trainCrew } from './game.js';
 import { buildStrategies } from './strategy.js';
-import { boxNow, cancelPit, clearToasts, computeLap, radio, startRace, applyTeamOrder } from './race.js';
+import {
+  boxNow,
+  cancelPit,
+  clearToasts,
+  computeLap,
+  radio,
+  startRace,
+  applyTeamOrder,
+} from './race.js';
 import { afterResults, newSeason, processResults } from './results.js';
 import { drawStatic, startLoop, stopLoop } from './tracks.js';
 import {

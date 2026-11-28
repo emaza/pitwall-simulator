@@ -44,8 +44,14 @@ test('física: el desgaste y el agua cuestan tiempo', () => {
     'caída fuerte a partir del 90 %'
   );
   assert.equal(wetnessPenalty('M', 0), 0, 'en seco los slicks no pierden por agua');
-  assert.ok(wetnessPenalty('S', 0.6) > wetnessPenalty('I', 0.6), 'en mojado el intermedio va mejor que el slick');
-  assert.ok(wetnessPenalty('W', 0.9) < wetnessPenalty('I', 0.9), 'con lluvia intensa va mejor el de lluvia');
+  assert.ok(
+    wetnessPenalty('S', 0.6) > wetnessPenalty('I', 0.6),
+    'en mojado el intermedio va mejor que el slick'
+  );
+  assert.ok(
+    wetnessPenalty('W', 0.9) < wetnessPenalty('I', 0.9),
+    'con lluvia intensa va mejor el de lluvia'
+  );
 });
 
 test('seguridad: esc neutraliza HTML', () => {
