@@ -1,6 +1,6 @@
 import { CLASSIC, DRIVER_DEFS, GPS, REAL_WX, SEASONS, TEAM_DEFS, TRACKS } from './data.js';
 import { clamp, escapeHtml, formatMoney, formatNumber } from './util.js';
-import { CIRCUITS, YEARS, calendarFor, latestAt, makeCircuit } from './calendar.js';
+import { CIRCUITS, YEARS, calendarFor, latestAt } from './calendar.js';
 import {
   AREAS,
   ENDED,
@@ -17,73 +17,122 @@ import {
   teamDrivers,
 } from './state.js';
 import { projectCost } from './game.js';
-/* ---------- vistas ---------- */
-export function tyreBadge(k, lg, left) {
-  const T = TYRES[k];
-  const l = left == null ? 1 : clamp(left, 0, 1);
-  return `<span class="ty${lg ? ' lg' : ''}${left != null && left <= 0 ? ' dead' : ''}" style="--tc:${T.color};--left:${l.toFixed(3)}" title="${T.name}${left != null ? ' · ' + Math.round(l * 100) + ' % de vida' : ''}"><b>${T.s}</b></span>`;
+/* ---------- vistas: inicio, nueva partida, equipos y sede ---------- */
+// Cada vista devuelve el HTML de su pantalla como texto; ui.js lo pinta con render().
+
+/**
+ * Círculo de un neumático con su letra y, si se pasa lifeLeft (0–1), un aro con la vida que le queda.
+ * @param {string} tyreKey S, M, H, I o W
+ * @param {boolean} [large]
+ * @param {number|null} [lifeLeft]
+ */
+export function tyreBadge(tyreKey, large, lifeLeft) {
+  const tyreInfo = TYRES[tyreKey];
+  const life = lifeLeft == null ? 1 : clamp(lifeLeft, 0, 1);
+  const classes = `ty${large ? ' lg' : ''}${lifeLeft != null && lifeLeft <= 0 ? ' dead' : ''}`;
+  const lifeText = lifeLeft != null ? ' · ' + Math.round(life * 100) + ' % de vida' : '';
+  return `<span class="${classes}" style="--tc:${tyreInfo.color};--left:${life.toFixed(3)}" title="${tyreInfo.name}${lifeText}"><b>${tyreInfo.s}</b></span>`;
 }
-export function ratingDots(v) {
-  const n = clamp(Math.round(v), 1, 5);
-  return `<span class="dots">${'●'.repeat(n)}<s>${'●'.repeat(5 - n)}</s></span>`;
+
+// valoración de 1 a 5 con puntos: ●●●○○
+export function ratingDots(value) {
+  const filled = clamp(Math.round(value), 1, 5);
+  return `<span class="dots">${'●'.repeat(filled)}<s>${'●'.repeat(5 - filled)}</s></span>`;
 }
-export function circuitTraits(c) {
-  const lvl = (v, a) => a[v];
-  const wearTxt = c.wear >= 1.2 ? 'Alto' : c.wear >= 0.95 ? 'Medio' : 'Bajo';
-  const passTxt =
-    c.pass >= 1.1
-      ? 'Fácil'
-      : c.pass >= 0.7
-        ? 'Normal'
-        : c.pass >= 0.3
-          ? 'Difícil'
-          : 'Casi imposible';
+
+// textos de las características del circuito
+function wearLevel(wear) {
+  if (wear >= 1.2) return 'Alto';
+  if (wear >= 0.95) return 'Medio';
+  return 'Bajo';
+}
+function overtakingLevel(pass) {
+  if (pass >= 1.1) return 'Fácil';
+  if (pass >= 0.7) return 'Normal';
+  if (pass >= 0.3) return 'Difícil';
+  return 'Casi imposible';
+}
+function safetyCarLevel(chance) {
+  if (chance >= 0.015) return 'Frecuente';
+  if (chance >= 0.01) return 'Posible';
+  return 'Raro';
+}
+
+// ficha de características del circuito (en la sede)
+export function circuitTraits(circuit) {
   return `<div class="traits">
-   <div class="trait"><span>Aerodinámica</span>${ratingDots(c.w[0] * 10)}</div>
-   <div class="trait"><span>Motor</span>${ratingDots(c.w[1] * 8)}</div>
-   <div class="trait"><span>Chasis</span>${ratingDots(c.w[2] * 8)}</div>
-   <div class="trait"><span>Vueltas</span><b>${c.laps}</b></div>
-   <div class="trait"><span>Desgaste</span><b>${wearTxt}</b></div>
-   <div class="trait"><span>Adelantar</span><b>${passTxt}</b></div>
-   <div class="trait"><span>Pérdida en boxes</span><b>${formatNumber(c.pitLoss + 2.4, 0)} s</b></div>
-   <div class="trait"><span>Safety Car</span><b>${c.sc >= 0.015 ? 'Frecuente' : c.sc >= 0.01 ? 'Posible' : 'Raro'}</b></div>
-   <div class="trait"><span>Lluvia (histórico)</span><b>${Math.round(c.rain * 100)} %</b></div>
+   <div class="trait"><span>Aerodinámica</span>${ratingDots(circuit.w[0] * 10)}</div>
+   <div class="trait"><span>Motor</span>${ratingDots(circuit.w[1] * 8)}</div>
+   <div class="trait"><span>Chasis</span>${ratingDots(circuit.w[2] * 8)}</div>
+   <div class="trait"><span>Vueltas</span><b>${circuit.laps}</b></div>
+   <div class="trait"><span>Desgaste</span><b>${wearLevel(circuit.wear)}</b></div>
+   <div class="trait"><span>Adelantar</span><b>${overtakingLevel(circuit.pass)}</b></div>
+   <div class="trait"><span>Pérdida en boxes</span><b>${formatNumber(circuit.pitLoss + 2.4, 0)} s</b></div>
+   <div class="trait"><span>Safety Car</span><b>${safetyCarLevel(circuit.sc)}</b></div>
+   <div class="trait"><span>Lluvia (histórico)</span><b>${Math.round(circuit.rain * 100)} %</b></div>
   </div>`;
 }
+
+// color de la barra de confianza de la directiva
+function boardLevel(board) {
+  if (board >= 60) return 'good';
+  if (board >= 30) return 'warn';
+  return 'bad';
+}
+
+const MENU_BUTTON =
+  '<button class="btn sm" data-act="menu" title="Sonido y salir" aria-haspopup="true" aria-expanded="false">⌂ Menú ▾</button>';
+
+// barra superior: equipo, ronda, presupuesto, objetivo, campeonato, menú y confianza de la directiva
 export function topBar() {
-  const t = playerTeam();
-  const b = game.board;
-  const bc = b >= 60 ? 'good' : b >= 30 ? 'warn' : 'bad';
-  const rd =
+  const team = playerTeam();
+  const board = game.board;
+  const round =
     game.phase === 'season' || game.phase === 'fired'
       ? 'Fin'
       : `${Math.min(game.round + 1, CIRCUITS.length)}/${CIRCUITS.length}`;
+  const barClass = `bar${game.phase === 'race' ? ' in-race' : ''}`;
   if (game.mode === 'single')
-    return `<header class="bar${game.phase === 'race' ? ' in-race' : ''}"><div class="bar-in gut">
-    <div class="brand"><span class="livery"></span>${escapeHtml(t.name)}</div>
+    return `<header class="${barClass}"><div class="bar-in gut">
+    <div class="brand"><span class="livery"></span>${escapeHtml(team.name)}</div>
     <div class="bstat"><span>${calendarLabel(game.cal)}</span><b>${escapeHtml(CIRCUITS[0].name)}</b></div>
-    <div class="grow"></div><button class="btn sm" data-act="sheet">Datos</button><button class="btn sm" data-act="menu" title="Sonido y salir" aria-haspopup="true" aria-expanded="false">⌂ Menú ▾</button></div></header>`;
-  return `<header class="bar${game.phase === 'race' ? ' in-race' : ''}"><div class="bar-in gut">
-    <div class="brand"><span class="livery"></span>${escapeHtml(t.name)}</div>
-    <div class="bstat"><span>${calendarLabel(game.cal, game.season)}</span><b>Ronda ${rd}</b></div>
+    <div class="grow"></div><button class="btn sm" data-act="sheet">Datos</button>${MENU_BUTTON}</div></header>`;
+  const boardMeter =
+    `<div class="conf"><div class="bstat"><span>Confianza de la directiva</span><b>${Math.round(board)} / 100</b></div>` +
+    `<div class="meter ${boardLevel(board)}"><i style="width:${board}%"></i></div></div>`;
+  return `<header class="${barClass}"><div class="bar-in gut">
+    <div class="brand"><span class="livery"></span>${escapeHtml(team.name)}</div>
+    <div class="bstat"><span>${calendarLabel(game.cal, game.season)}</span><b>Ronda ${round}</b></div>
     <div class="bstat"><span>Presupuesto</span><b>${formatMoney(game.money)}</b></div>
     <div class="bstat"><span>Objetivo</span><b>P${game.target} constructores</b></div>
     <div class="grow"></div>
     <button class="btn sm" data-act="sheet">Campeonato</button>
-    <button class="btn sm" data-act="menu" title="Sonido y salir" aria-haspopup="true" aria-expanded="false">⌂ Menú ▾</button>
-    <div class="conf"><div class="bstat"><span>Confianza de la directiva</span><b>${Math.round(b)} / 100</b></div><div class="meter ${bc}"><i style="width:${b}%"></i></div></div>
+    ${MENU_BUTTON}
+    ${boardMeter}
   </div></header>`;
 }
+
+// botón «Continuar» del inicio con la partida guardada
+function continueButton() {
+  const roundText = saved.mode === 'single' ? '' : ' · R' + (saved.round + 1);
+  return `<button class="btn primary big" data-act="continue">Continuar · ${escapeHtml(saved.teams[saved.player].name)} · ${calendarLabel(saved.cal, saved.season)}${roundText}</button>`;
+}
+
+// pantalla de inicio
 export function viewIntro() {
-  const cont = saved && saved.phase && saved.phase !== 'intro' && saved.teams;
+  const canContinue = saved && saved.phase && saved.phase !== 'intro' && saved.teams;
+  const intro =
+    'Diriges una escudería en los calendarios reales de 2020 a 2026, o en una carrera suelta en cualquiera de sus 32 circuitos. ' +
+    'Repartes el presupuesto entre aerodinámica, motor, chasis y fiabilidad, preparas cada fin de semana y, el domingo, ' +
+    'decides desde el muro cuándo parar, qué neumático poner y cuándo atacar.';
   return `<section class="hero"><div class="hero-in gut">
     <div class="lights" aria-hidden="true"><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i></div>
     <div class="eyebrow">Simulador de director de equipo</div>
     <h1>Muro de<span>Boxes</span></h1>
-    <p class="lede">Diriges una escudería en los calendarios reales de 2020 a 2026, o en una carrera suelta en cualquiera de sus 32 circuitos. Repartes el presupuesto entre aerodinámica, motor, chasis y fiabilidad, preparas cada fin de semana y, el domingo, decides desde el muro cuándo parar, qué neumático poner y cuándo atacar.</p>
+    <p class="lede">${intro}</p>
     <div class="row">
-      ${cont ? `<button class="btn primary big" data-act="continue">Continuar · ${escapeHtml(saved.teams[saved.player].name)} · ${calendarLabel(saved.cal, saved.season)}${saved.mode === 'single' ? '' : ' · R' + (saved.round + 1)}</button>` : ''}
-      <button class="btn ${cont ? '' : 'primary'} big" data-act="choose">Nueva partida</button>
+      ${canContinue ? continueButton() : ''}
+      <button class="btn ${canContinue ? '' : 'primary'} big" data-act="choose">Nueva partida</button>
     </div>
   </div></section>
   <main class="wrap gut"><div class="howto">
@@ -93,179 +142,362 @@ export function viewIntro() {
     <div><b>Carrera</b><p>Safety Car, lluvia, averías y desgaste. Cambia el plan de paradas en directo, ajusta el ritmo y da órdenes de equipo.</p></div>
   </div></main>`;
 }
+
+// hay una temporada guardada que se puede continuar
 export function hasSaved() {
   return !!(saved && saved.teams && saved.mode !== 'single' && !ENDED.includes(saved.phase));
 }
+// «Equipo · Temporada 2024 · ronda 5»
 export function savedLabel() {
   if (!hasSaved()) return '';
-  const t = saved.teams[saved.player];
-  return `${t.name} · ${calendarLabel(saved.cal, saved.season)}${saved.mode === 'single' ? '' : ' · ronda ' + Math.min(saved.round + 1, calendarFor(saved.cal).length)}`;
+  const team = saved.teams[saved.player];
+  const roundText =
+    saved.mode === 'single'
+      ? ''
+      : ' · ronda ' + Math.min(saved.round + 1, calendarFor(saved.cal).length);
+  return `${team.name} · ${calendarLabel(saved.cal, saved.season)}${roundText}`;
 }
+
+/* ---------- nueva partida ---------- */
+
+// tarjeta de la temporada clásica de 10 carreras
+function classicSeasonCard() {
+  const codes = CLASSIC.map(([grandPrix]) => GPS[grandPrix].code).join(' ');
+  return (
+    `<button class="mcard" data-act="pickmode" data-kind="classic">` +
+    `<span class="mbig">Clásica</span><span>10 grandes premios</span>` +
+    `<span class="muted">La temporada corta original del juego</span>` +
+    `<span class="mcodes">${codes}</span></button>`
+  );
+}
+
+// tarjeta de una temporada real: número de carreras, fechas y códigos de los grandes premios
+function yearSeasonCard(year) {
+  const races = SEASONS[year];
+  const firstDate = races[0][0];
+  const lastDate = races[races.length - 1][0];
+  const codes = races.map(([, grandPrix]) => (GPS[grandPrix] || {}).code).join(' ');
+  return (
+    `<button class="mcard" data-act="pickmode" data-kind="year" data-v="${year}">` +
+    `<span class="mbig">${year}</span><span>${races.length} grandes premios</span>` +
+    `<span class="muted">${formatDate(firstDate)} – ${formatDate(lastDate)}</span>` +
+    `<span class="mcodes">${codes}</span></button>`
+  );
+}
+
+// tarjeta de un circuito para la carrera suelta: el mapa y un botón por cada año en que se corrió
+function circuitCard(trackKey) {
+  const trackInfo = TRACKS[trackKey];
+  const latest = latestAt(trackKey);
+  const runs = [];
+  YEARS.slice()
+    .sort((a, b) => a - b)
+    .forEach(year =>
+      SEASONS[year].forEach(([, grandPrix, raceTrack], index) => {
+        if (raceTrack === trackKey) runs.push({ y: year, rd: index + 1, gp: grandPrix });
+      })
+    );
+  // si un año se corrió dos veces allí, se añade el código del gran premio para distinguirlos
+  const twiceThatYear = year => runs.filter(run => run.y === year).length > 1;
+  const yearButton = run => {
+    const grandPrixInfo = GPS[run.gp] || {};
+    const label = `${run.y}${twiceThatYear(run.y) ? ' ' + (grandPrixInfo.code || '') : ''}`;
+    return `<button class="ychip" data-act="pickmode" data-kind="single" data-v="${trackKey}" data-year="${run.y}" data-round="${run.rd}" title="${escapeHtml(grandPrixInfo.name || '')} ${run.y}">${label}</button>`;
+  };
+  const mainButton =
+    `<button class="cmain" data-act="pickmode" data-kind="single" data-v="${trackKey}" title="Sin año: tiempo al azar">` +
+    `<canvas class="trk" data-track="${trackKey}" aria-hidden="true"></canvas>` +
+    `<b>${escapeHtml(trackInfo.place)}</b><span class="muted">${escapeHtml(trackInfo.country)}</span></button>`;
+  return `<div class="ccard">${mainButton}
+      <div class="cyears">${runs.map(yearButton).join('')}</div></div>`;
+}
+
+// aviso en «Nueva partida» si hay una temporada guardada
+function savedGameNotice() {
+  return (
+    `<div class="obj" style="border-color:var(--amber);border-style:solid"><div>` +
+    `<div class="eyebrow" style="color:var(--amber)">Tienes una temporada guardada</div>` +
+    `<p>${escapeHtml(savedLabel())}. Si empiezas otra temporada, se borrará. Una carrera suelta no la toca.</p></div>` +
+    `<button class="btn" data-act="continue">Continuar la guardada</button></div>`
+  );
+}
+
+// pantalla «Nueva partida»: temporadas y carrera suelta
 export function viewMode() {
-  const yc =
-    `<button class="mcard" data-act="pickmode" data-kind="classic"><span class="mbig">Clásica</span><span>10 grandes premios</span><span class="muted">La temporada corta original del juego</span><span class="mcodes">${CLASSIC.map(r => GPS[r[0]].code).join(' ')}</span></button>` +
-    YEARS.map(y => {
-      const L = SEASONS[y];
-      return `<button class="mcard" data-act="pickmode" data-kind="year" data-v="${y}"><span class="mbig">${y}</span><span>${L.length} grandes premios</span><span class="muted">${formatDate(L[0][0])} – ${formatDate(L[L.length - 1][0])}</span><span class="mcodes">${L.map(r => (GPS[r[1]] || {}).code).join(' ')}</span></button>`;
-    }).join('');
-  const tr = Object.keys(TRACKS).sort(
+  const seasonCards = classicSeasonCard() + YEARS.map(yearSeasonCard).join('');
+  // circuitos ordenados por país y lugar
+  const trackKeys = Object.keys(TRACKS).sort(
     (a, b) =>
       TRACKS[a].country.localeCompare(TRACKS[b].country, 'es') ||
       TRACKS[a].place.localeCompare(TRACKS[b].place, 'es')
   );
-  const tc = tr
-    .map(k => {
-      const t = TRACKS[k],
-        l = latestAt(k),
-        c = makeCircuit(l && l.gp, k, l ? l.realLaps : 58, null);
-      const runs = [];
-      YEARS.slice()
-        .sort((a, b) => a - b)
-        .forEach(y =>
-          SEASONS[y].forEach((r, i) => {
-            if (r[2] === k) runs.push({ y, rd: i + 1, gp: r[1] });
-          })
-        );
-      const dup = y => runs.filter(x => x.y === y).length > 1;
-      return `<div class="ccard"><button class="cmain" data-act="pickmode" data-kind="single" data-v="${k}" title="Sin año: tiempo al azar"><canvas class="trk" data-track="${k}" aria-hidden="true"></canvas><b>${escapeHtml(t.place)}</b><span class="muted">${escapeHtml(t.country)}</span></button>
-      <div class="cyears">${runs.map(x => `<button class="ychip" data-act="pickmode" data-kind="single" data-v="${k}" data-year="${x.y}" data-round="${x.rd}" title="${escapeHtml((GPS[x.gp] || {}).name || '')} ${x.y}">${x.y}${dup(x.y) ? ' ' + ((GPS[x.gp] || {}).code || '') : ''}</button>`).join('')}</div></div>`;
-    })
-    .join('');
+  const circuitCards = trackKeys.map(circuitCard).join('');
+  const header =
+    `<div class="row" style="justify-content:space-between"><div><div class="eyebrow">Nueva partida</div>` +
+    `<h2>¿Qué quieres correr?</h2></div><button class="btn sm" data-act="intro">Volver</button></div>`;
   return `<main class="wrap gut stack">
-   <div class="row" style="justify-content:space-between"><div><div class="eyebrow">Nueva partida</div><h2>¿Qué quieres correr?</h2></div><button class="btn sm" data-act="intro">Volver</button></div>
-   ${hasSaved() ? `<div class="obj" style="border-color:var(--amber);border-style:solid"><div><div class="eyebrow" style="color:var(--amber)">Tienes una temporada guardada</div><p>${escapeHtml(savedLabel())}. Si empiezas otra temporada, se borrará. Una carrera suelta no la toca.</p></div><button class="btn" data-act="continue">Continuar la guardada</button></div>` : ''}
+   ${header}
+   ${hasSaved() ? savedGameNotice() : ''}
    <h3>Temporada completa</h3>
    <p class="muted" style="font-size:13.5px">El calendario real de cada año, con sus fechas y circuitos. Al terminar puedes seguir con la temporada siguiente.</p>
-   <div class="mgrid">${yc}</div>
+   <div class="mgrid">${seasonCards}</div>
    <h3 style="margin-top:12px">Carrera suelta</h3>
    <p class="muted" style="font-size:13.5px">Un solo fin de semana (libres, clasificación, estrategia y carrera) en el circuito que elijas. Pulsa un año para correr ese gran premio con sus datos reales (nombre, fecha, vueltas y el tiempo que hizo ese día); pulsando el circuito, el tiempo sale al azar.</p>
-   <div class="cgrid">${tc}</div>
+   <div class="cgrid">${circuitCards}</div>
    <p class="muted" style="font-size:12px">Calendarios: F1DB (CC BY 4.0). Tiempo real: OpenF1 (estación del circuito) y Open-Meteo.com (CC BY 4.0). Trazados: f1-circuits de Tomislav Bacinger (MIT). Equipos y pilotos ficticios.</p>
   </main>`;
 }
+
+/* ---------- fin de una carrera suelta ---------- */
+
+// resultado de uno de tus pilotos
+function singleRaceDriverResult(entry) {
+  const result = entry.dnf ? 'Ab.' : 'P' + entry.pos;
+  const details = `Salió P${entry.grid} · ${entry.stops} ${entry.stops === 1 ? 'parada' : 'paradas'}${entry.pts ? ' · ' + entry.pts + ' pts' : ''}`;
+  return `<div><div class="lbl">${game.drivers[entry.di].code}</div><div class="big-n ${entry.dnf ? 'bad' : ''}">${result}</div><div class="muted" style="font-size:13px">${details}</div></div>`;
+}
+
 export function viewSingleEnd() {
-  const L = game.last,
-    circuit = CIRCUITS[0];
-  const mine = L.res.filter(r => r.ti === game.player);
+  const last = game.last;
+  const circuit = CIRCUITS[0];
+  const myResults = last.res.filter(entry => entry.ti === game.player);
+  const winner = last.res[0];
+  const where = `${calendarLabel(game.cal)} · ${escapeHtml(circuit.place)}, ${escapeHtml(circuit.country)}${circuit.date ? ' · ' + formatDate(circuit.date) : ''}`;
+  const buttons =
+    '<button class="btn primary big" data-act="again">Repetir esta carrera</button>' +
+    '<button class="btn" data-act="choose">Elegir otra</button>' +
+    '<button class="btn" data-act="intro">Menú</button>';
   return `<section class="panel stack" style="max-width:720px;margin:4vh auto 0">
-    <div class="eyebrow">${calendarLabel(game.cal)} · ${escapeHtml(circuit.place)}, ${escapeHtml(circuit.country)}${circuit.date ? ' · ' + formatDate(circuit.date) : ''}</div><h2>${escapeHtml(circuit.name)}</h2>
-    <div class="row" style="gap:28px">${mine.map(r => `<div><div class="lbl">${game.drivers[r.di].code}</div><div class="big-n ${r.dnf ? 'bad' : ''}">${r.dnf ? 'Ab.' : 'P' + r.pos}</div><div class="muted" style="font-size:13px">Salió P${r.grid} · ${r.stops} ${r.stops === 1 ? 'parada' : 'paradas'}${r.pts ? ' · ' + r.pts + ' pts' : ''}</div></div>`).join('')}</div>
-    <p>Ganador: <b>${escapeHtml(game.drivers[L.res[0].di].name)}</b> (${escapeHtml(game.teams[L.res[0].ti].name)}).</p>
-    <div class="row"><button class="btn primary big" data-act="again">Repetir esta carrera</button><button class="btn" data-act="choose">Elegir otra</button><button class="btn" data-act="intro">Menú</button></div>
+    <div class="eyebrow">${where}</div><h2>${escapeHtml(circuit.name)}</h2>
+    <div class="row" style="gap:28px">${myResults.map(singleRaceDriverResult).join('')}</div>
+    <p>Ganador: <b>${escapeHtml(game.drivers[winner.di].name)}</b> (${escapeHtml(game.teams[winner.ti].name)}).</p>
+    <div class="row">${buttons}</div>
   </section>`;
 }
-export function viewTeams() {
-  const tiers = [
-    'Favorito',
-    'Favorito',
-    'Favorito',
-    'Aspirante',
-    'Aspirante',
-    'Aspirante',
-    'Zona media',
-    'Zona media',
-    'Supervivencia',
-    'Supervivencia',
-  ];
-  const tierC = ['good', 'good', 'good', '', '', '', 'warn', 'warn', 'bad', 'bad'];
-  return `<main class="wrap gut stack">
-   <div class="row" style="justify-content:space-between"><div><div class="eyebrow">Nueva partida · ${game.pending ? (game.pending.type === 'single' ? 'Carrera suelta en ' + escapeHtml(TRACKS[game.pending.track].place) + (game.pending.year ? ' · ' + escapeHtml(calendarFor(game.pending)[0].name) + ' ' + game.pending.year + ' con su tiempo real' : '') : calendarLabel(game.pending) + ' · ' + calendarFor(game.pending).length + ' GP') : ''}</div><h2>Elige tu escudería</h2></div><button class="btn sm" data-act="choose">Volver</button></div>
-   ${
-     game.confirm != null && hasSaved()
-       ? `<div class="modal-bg"><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mdl-t" aria-describedby="mdl-d">
+
+/* ---------- elegir equipo ---------- */
+
+// categoría de cada equipo (del 1.º al 10.º) y su color
+const TEAM_TIERS = [
+  'Favorito',
+  'Favorito',
+  'Favorito',
+  'Aspirante',
+  'Aspirante',
+  'Aspirante',
+  'Zona media',
+  'Zona media',
+  'Supervivencia',
+  'Supervivencia',
+];
+const TEAM_TIER_CLASSES = ['good', 'good', 'good', '', '', '', 'warn', 'warn', 'bad', 'bad'];
+
+// qué se va a correr, en el encabezado de la elección de equipo
+function pendingCalendarText() {
+  const pending = game.pending;
+  if (!pending) return '';
+  if (pending.type === 'single') {
+    const realWeather = pending.year
+      ? ' · ' +
+        escapeHtml(calendarFor(pending)[0].name) +
+        ' ' +
+        pending.year +
+        ' con su tiempo real'
+      : '';
+    return 'Carrera suelta en ' + escapeHtml(TRACKS[pending.track].place) + realWeather;
+  }
+  return calendarLabel(pending) + ' · ' + calendarFor(pending).length + ' GP';
+}
+
+// ventana que pide confirmar antes de borrar la temporada guardada
+function confirmOverwriteModal() {
+  const buttons =
+    `<button class="btn primary" data-act="pickteam" data-i="${game.confirm}" style="background:var(--bad);border-color:var(--bad);color:#fff">Empezar y borrar la anterior</button>` +
+    '<button class="btn" data-act="cancelpick">Cancelar</button>' +
+    '<button class="btn" data-act="continue">Continuar la guardada</button>';
+  return `<div class="modal-bg"><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mdl-t" aria-describedby="mdl-d">
      <div class="eyebrow" id="mdl-t" style="color:var(--bad)">Se borrará tu partida guardada</div>
      <p id="mdl-d">Vas a empezar con <b>${escapeHtml(TEAM_DEFS[game.confirm].name)}</b>. La partida en curso (<b>${escapeHtml(savedLabel())}</b>) se perderá y no se puede recuperar.</p>
-     <div class="modal-acts"><button class="btn primary" data-act="pickteam" data-i="${game.confirm}" style="background:var(--bad);border-color:var(--bad);color:#fff">Empezar y borrar la anterior</button><button class="btn" data-act="cancelpick">Cancelar</button><button class="btn" data-act="continue">Continuar la guardada</button></div>
-   </div></div>`
-       : ''
-   }
-   <p class="muted">Cuanto más modesto el equipo, menos presupuesto y peor coche, pero también menos exigencia de la directiva.</p>
-   <div class="teams">${TEAM_DEFS.map((t, i) => {
-     const ds = [DRIVER_DEFS[i * 2], DRIVER_DEFS[i * 2 + 1]];
-     const bar = (l, v) =>
-       `<span>${l}</span><div class="meter"><i style="width:${clamp(((v - 60) / 35) * 100, 4, 100)}%"></i></div><b>${v}</b>`;
-     return `<button class="tcard" style="--tc:${t.color}" data-act="pickteam" data-i="${i}"><div class="stripe"></div><div class="tc-body">
-      <div class="row" style="justify-content:space-between"><span class="tag ${tierC[i]}">${tiers[i]}</span><span class="mono muted" style="font-size:13px">${formatMoney(t.money)}</span></div>
-      <div class="tname">${escapeHtml(t.name)}</div>
-      <div class="muted" style="font-size:13.5px">${escapeHtml(ds[0][0])} · ${escapeHtml(ds[1][0])}</div>
-      <div class="stats">${bar('Aero', t.aero)}${bar('Motor', t.engine)}${bar('Chasis', t.chassis)}${bar('Fiabilidad', t.rel)}</div>
-      <div class="muted" style="font-size:12.5px">Objetivo de la directiva: P${i >= 5 ? i : i + 1}</div>
+     <div class="modal-acts">${buttons}</div>
+   </div></div>`;
+}
+
+// tarjeta de un equipo: categoría, presupuesto, pilotos, coche y objetivo
+function teamCard(team, teamIndex) {
+  const [firstDriver, secondDriver] = [DRIVER_DEFS[teamIndex * 2], DRIVER_DEFS[teamIndex * 2 + 1]];
+  // barra de 60 a 95
+  const statBar = (label, value) =>
+    `<span>${label}</span><div class="meter"><i style="width:${clamp(((value - 60) / 35) * 100, 4, 100)}%"></i></div><b>${value}</b>`;
+  const header =
+    `<div class="row" style="justify-content:space-between">` +
+    `<span class="tag ${TEAM_TIER_CLASSES[teamIndex]}">${TEAM_TIERS[teamIndex]}</span>` +
+    `<span class="mono muted" style="font-size:13px">${formatMoney(team.money)}</span></div>`;
+  return `<button class="tcard" style="--tc:${team.color}" data-act="pickteam" data-i="${teamIndex}"><div class="stripe"></div><div class="tc-body">
+      ${header}
+      <div class="tname">${escapeHtml(team.name)}</div>
+      <div class="muted" style="font-size:13.5px">${escapeHtml(firstDriver[0])} · ${escapeHtml(secondDriver[0])}</div>
+      <div class="stats">${statBar('Aero', team.aero)}${statBar('Motor', team.engine)}${statBar('Chasis', team.chassis)}${statBar('Fiabilidad', team.rel)}</div>
+      <div class="muted" style="font-size:12.5px">Objetivo de la directiva: P${teamIndex >= 5 ? teamIndex : teamIndex + 1}</div>
     </div></button>`;
-   }).join('')}</div>
+}
+
+export function viewTeams() {
+  const header =
+    `<div class="row" style="justify-content:space-between"><div>` +
+    `<div class="eyebrow">Nueva partida · ${pendingCalendarText()}</div><h2>Elige tu escudería</h2></div>` +
+    `<button class="btn sm" data-act="choose">Volver</button></div>`;
+  return `<main class="wrap gut stack">
+   ${header}
+   ${game.confirm != null && hasSaved() ? confirmOverwriteModal() : ''}
+   <p class="muted">Cuanto más modesto el equipo, menos presupuesto y peor coche, pero también menos exigencia de la directiva.</p>
+   <div class="teams">${TEAM_DEFS.map(teamCard).join('')}</div>
   </main>`;
 }
-export function viewHQ() {
-  const t = playerTeam(),
-    circuit = CIRCUITS[game.round];
-  const best = k => Math.max(...game.teams.map(x => x[k]));
-  const areas = Object.keys(AREAS)
-    .map(k => {
-      const p = game.projects.find(x => x.area === k);
-      const v = t[k];
-      const rk = areaRank(k, game.player);
-      const ce = projectCost(k, 'evo'),
-        cm = projectCost(k, 'major');
-      const pct = v2 => clamp(((v2 - 60) / 40) * 100, 0, 100);
-      return `<div class="area">
-      <div class="nm">${AREAS[k]}</div><div class="val">${Math.round(v)}</div>
-      <div class="cmp" title="La marca blanca es el mejor equipo en esta área"><i style="width:${pct(v)}%"></i><u style="left:${pct(best(k))}%"></u></div>
-      <div class="rk">${rk}.º de 10</div>
-      <div class="acts">${
-        p
-          ? `<span class="proj">${p.kind === 'evo' ? 'Evolución' : 'Paquete mayor'} en fábrica · ${p.ready <= game.round ? 'se monta en este GP' : 'llega en la ronda ' + (p.ready + 1)}</span>`
-          : `<button class="btn sm" data-act="proj" data-a="${k}" data-k="evo" ${game.money < ce ? 'disabled' : ''}>Evolución · ${formatMoney(ce)}</button>
-         <button class="btn sm" data-act="proj" data-a="${k}" data-k="major" ${game.money < cm ? 'disabled' : ''}>Paquete mayor · ${formatMoney(cm)}</button>`
-      }</div>
+
+/* ---------- sede ---------- */
+
+// posición de 60 a 100 en una barra (0–100 %)
+const levelPercent = level => clamp(((level - 60) / 40) * 100, 0, 100);
+
+// fila de un área del coche: nivel, comparación con el mejor, puesto y botones de mejora
+function developmentArea(area, team, bestAt) {
+  const project = game.projects.find(p => p.area === area);
+  const level = team[area];
+  const evoCost = projectCost(area, 'evo');
+  const majorCost = projectCost(area, 'major');
+  let actions;
+  if (project) {
+    const arrival =
+      project.ready <= game.round
+        ? 'se monta en este GP'
+        : 'llega en la ronda ' + (project.ready + 1);
+    actions = `<span class="proj">${project.kind === 'evo' ? 'Evolución' : 'Paquete mayor'} en fábrica · ${arrival}</span>`;
+  } else {
+    actions = `<button class="btn sm" data-act="proj" data-a="${area}" data-k="evo" ${game.money < evoCost ? 'disabled' : ''}>Evolución · ${formatMoney(evoCost)}</button>
+         <button class="btn sm" data-act="proj" data-a="${area}" data-k="major" ${game.money < majorCost ? 'disabled' : ''}>Paquete mayor · ${formatMoney(majorCost)}</button>`;
+  }
+  return `<div class="area">
+      <div class="nm">${AREAS[area]}</div><div class="val">${Math.round(level)}</div>
+      <div class="cmp" title="La marca blanca es el mejor equipo en esta área"><i style="width:${levelPercent(level)}%"></i><u style="left:${levelPercent(bestAt(area))}%"></u></div>
+      <div class="rk">${areaRank(area, game.player)}.º de 10</div>
+      <div class="acts">${actions}</div>
     </div>`;
-    })
+}
+
+// color de la moral de un piloto
+function moraleLevel(morale) {
+  if (morale >= 75) return 'good';
+  if (morale >= 60) return 'warn';
+  return 'bad';
+}
+
+// ficha de uno de tus pilotos: puntos, puesto en el mundial y habilidades
+function driverBox(driverIndex) {
+  const driver = game.drivers[driverIndex];
+  const championshipPosition = standingsDrivers().indexOf(driverIndex) + 1;
+  // habilidades de 70 a 95
+  const skillWidth = value => ((value - 70) / 25) * 100;
+  const header =
+    `<div class="row" style="justify-content:space-between;align-items:flex-end">` +
+    `<div><div class="code">${driver.code}</div><div class="muted" style="font-size:13px">${escapeHtml(driver.name)}</div></div>` +
+    `<div style="text-align:right"><div class="mono" style="font-size:20px;font-weight:700">${driver.points} pts</div>` +
+    `<div class="muted" style="font-size:12px">${championshipPosition}.º del mundial</div></div></div>`;
+  return `<div class="dbox">${header}
+     <div class="stats" style="--tc:var(--team)"><span>Ritmo</span><div class="meter"><i style="width:${skillWidth(driver.pace)}%"></i></div><b>${driver.pace}</b>
+     <span>Regularidad</span><div class="meter"><i style="width:${skillWidth(driver.cons)}%"></i></div><b>${driver.cons}</b>
+     <span>Neumáticos</span><div class="meter"><i style="width:${skillWidth(driver.tyre)}%"></i></div><b>${driver.tyre}</b>
+     <span>Moral</span><div class="meter ${moraleLevel(driver.morale)}"><i style="width:${driver.morale}%"></i></div><b>${driver.morale}</b></div>
+     <div class="muted" style="font-size:12.5px">${driver.wins} victorias · ${driver.podiums} podios</div></div>`;
+}
+
+// casilla para usar el tiempo real de ese día (solo en temporadas reales)
+function realWeatherCheckbox(circuit) {
+  const realWeather = circuit.wxKey && REAL_WX[circuit.wxKey];
+  let source;
+  if (!realWeather) source = '(sin datos reales de este GP: tiempo al azar)';
+  else if (realWeather.track != null)
+    source = '(datos de la estación del circuito · pista ~' + realWeather.track + ' °C)';
+  else source = '(datos del tiempo de ese día)';
+  return `<label class="chk" style="color:var(--fg);font-size:14px"><input type="checkbox" id="realwx" ${game.realWeather ? 'checked' : ''}> Tiempo real de ese día <span class="muted">${source}</span></label>`;
+}
+
+// casilla para correr el número de vueltas real
+function realLapsCheckbox(circuit) {
+  const minutes = Math.round((circuit.realLaps * circuit.base * 1.04) / 60);
+  return `<label class="chk" style="color:var(--fg);font-size:14px"><input type="checkbox" id="reallaps" ${game.realLaps ? 'checked' : ''}> Correr el número de vueltas real: ${circuit.realLaps} en vez de ${circuit.short} <span class="muted">(≈ ${minutes} min a velocidad 1×; misma estrategia)</span></label>`;
+}
+
+// fila de mecánicos: nivel, mejor equipo, puesto y botón para entrenar
+function crewRow(team, bestAt) {
+  const trainedThisRound = game.crewTrainedRound === game.round;
+  const cannotTrain = game.money < 1.5 || trainedThisRound || team.crew >= 97;
+  const meter = `<div class="cmp"><i style="width:${levelPercent(team.crew)}%"></i><u style="left:${levelPercent(bestAt('crew'))}%"></u></div>`;
+  return `<div class="area" style="border-top:1px solid var(--line);margin-top:8px"><div class="nm">Mecánicos</div><div class="val">${team.crew}</div>${meter}<div class="rk">${areaRank('crew', game.player)}.º de 10</div>
+       <div class="acts"><button class="btn sm" data-act="crew" ${cannotTrain ? 'disabled' : ''}>${trainedThisRound ? 'Ya han entrenado esta semana' : 'Entrenar paradas · 1,5 M€'}</button><span class="muted" style="font-size:12.5px">Paradas más rápidas y menos errores.</span></div></div>`;
+}
+
+// filas de las clasificaciones de la sede
+function teamStandingRow(teamIndex, position) {
+  const team = game.teams[teamIndex];
+  return `<tr class="${teamIndex === game.player ? 'me' : ''}"><td class="n">${position + 1}</td><td class="sw" style="--tc:${team.color}"></td><td>${escapeHtml(team.name)}</td><td class="n">${team.points}</td></tr>`;
+}
+function driverStandingRow(driverIndex, position) {
+  const teamIndex = Math.floor(driverIndex / 2);
+  const driver = game.drivers[driverIndex];
+  return `<tr class="${teamIndex === game.player ? 'me' : ''}"><td class="n">${position + 1}</td><td class="sw" style="--tc:${game.teams[teamIndex].color}"></td><td>${escapeHtml(driver.name)}</td><td class="n">${driver.points}</td></tr>`;
+}
+
+// ganadores de las carreras ya disputadas
+function winnersList() {
+  const winners = game.history
+    .map(
+      race =>
+        `${CIRCUITS[race.ci].place}: <b style="color:var(--fg)">${game.drivers[race.winner].code}</b>`
+    )
+    .join(' · ');
+  return `<div style="margin-top:14px"><h3 style="margin-bottom:6px">Ganadores</h3><div class="muted" style="font-size:13px">${winners}</div></div>`;
+}
+
+// la sede: próxima carrera, desarrollo del coche, pilotos y clasificaciones
+export function viewHQ() {
+  const team = playerTeam();
+  const circuit = CIRCUITS[game.round];
+  const bestAt = key => Math.max(...game.teams.map(other => other[key]));
+  const areas = Object.keys(AREAS)
+    .map(area => developmentArea(area, team, bestAt))
     .join('');
-  const crewDone = game.crewTrainedRound === game.round;
-  const drivers = teamDrivers(game.player)
-    .map(di => {
-      const d = game.drivers[di];
-      const pos = standingsDrivers().indexOf(di) + 1;
-      const mc = d.morale >= 75 ? 'good' : d.morale >= 60 ? 'warn' : 'bad';
-      return `<div class="dbox"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="code">${d.code}</div><div class="muted" style="font-size:13px">${escapeHtml(d.name)}</div></div><div style="text-align:right"><div class="mono" style="font-size:20px;font-weight:700">${d.points} pts</div><div class="muted" style="font-size:12px">${pos}.º del mundial</div></div></div>
-     <div class="stats" style="--tc:var(--team)"><span>Ritmo</span><div class="meter"><i style="width:${((d.pace - 70) / 25) * 100}%"></i></div><b>${d.pace}</b>
-     <span>Regularidad</span><div class="meter"><i style="width:${((d.cons - 70) / 25) * 100}%"></i></div><b>${d.cons}</b>
-     <span>Neumáticos</span><div class="meter"><i style="width:${((d.tyre - 70) / 25) * 100}%"></i></div><b>${d.tyre}</b>
-     <span>Moral</span><div class="meter ${mc}"><i style="width:${d.morale}%"></i></div><b>${d.morale}</b></div>
-     <div class="muted" style="font-size:12.5px">${d.wins} victorias · ${d.podiums} podios</div></div>`;
-    })
-    .join('');
-  const st = standingsTeams();
-  const sd = standingsDrivers();
+  const drivers = teamDrivers(game.player).map(driverBox).join('');
+  const teamStandings = standingsTeams();
+  const driverStandings = standingsDrivers();
+  const nextRaceTitle = `<div><div class="eyebrow">Próxima carrera · Ronda ${game.round + 1} de ${CIRCUITS.length} · ${circuit.place}, ${escapeHtml(circuit.country)}${circuit.date ? ' · ' + formatDate(circuit.date) : ''}</div><h2>${circuit.name}</h2></div>`;
+  const objective = `<div class="obj"><div><div class="eyebrow">Objetivo del patrocinador</div><p>${escapeHtml(game.objective.text)}</p></div><b class="mono good">+${formatMoney(game.objective.bonus)}</b></div>`;
+  const startButton = `<div class="row"><button class="btn primary big" data-act="weekend">Empezar el fin de semana</button><span class="muted" style="font-size:13px">Por carrera: patrocinio ${formatMoney(team.sponsor)} · operaciones −2,2 M€ · 0,2 M€ por punto</span></div>`;
+  const tableHead = name =>
+    `<table class="tbl"><thead><tr><th></th><th></th><th>${name}</th><th class="n">Pts</th></tr></thead><tbody>`;
   return `<div class="hq">
    <section class="panel next">
-     <div><div class="eyebrow">Próxima carrera · Ronda ${game.round + 1} de ${CIRCUITS.length} · ${circuit.place}, ${escapeHtml(circuit.country)}${circuit.date ? ' · ' + formatDate(circuit.date) : ''}</div><h2>${circuit.name}</h2></div>
+     ${nextRaceTitle}
      <canvas class="trk" data-c="${game.round}" aria-label="Trazado de ${circuit.place}"></canvas>
      ${circuitTraits(circuit)}
-     <div class="obj"><div><div class="eyebrow">Objetivo del patrocinador</div><p>${escapeHtml(game.objective.text)}</p></div><b class="mono good">+${formatMoney(game.objective.bonus)}</b></div>
-     ${game.cal && game.cal.type === 'year' ? `<label class="chk" style="color:var(--fg);font-size:14px"><input type="checkbox" id="realwx" ${game.realWeather ? 'checked' : ''}> Tiempo real de ese día <span class="muted">${circuit.wxKey && REAL_WX[circuit.wxKey] ? (REAL_WX[circuit.wxKey].track != null ? '(datos de la estación del circuito · pista ~' + REAL_WX[circuit.wxKey].track + ' °C)' : '(datos del tiempo de ese día)') : '(sin datos reales de este GP: tiempo al azar)'}</span></label>` : ''}
-     <label class="chk" style="color:var(--fg);font-size:14px"><input type="checkbox" id="reallaps" ${game.realLaps ? 'checked' : ''}> Correr el número de vueltas real: ${circuit.realLaps} en vez de ${circuit.short} <span class="muted">(≈ ${Math.round((circuit.realLaps * circuit.base * 1.04) / 60)} min a velocidad 1×; misma estrategia)</span></label>
-     <div class="row"><button class="btn primary big" data-act="weekend">Empezar el fin de semana</button><span class="muted" style="font-size:13px">Por carrera: patrocinio ${formatMoney(t.sponsor)} · operaciones −2,2 M€ · 0,2 M€ por punto</span></div>
+     ${objective}
+     ${game.cal && game.cal.type === 'year' ? realWeatherCheckbox(circuit) : ''}
+     ${realLapsCheckbox(circuit)}
+     ${startButton}
    </section>
    <section class="panel">
      <div class="panel-head"><h3>Desarrollo del coche</h3><span class="mono" style="font-size:13px">${carRank(game.player) + 1}.º coche más rápido de media</span></div>
      ${areas}
      <p class="muted" style="font-size:12.5px;margin-top:8px">Evolución: +1 a +3 puntos, se monta en el siguiente GP. Paquete mayor: +3 a +7 tras dos carreras, con un 15 % de riesgo de que no funcione. La fiabilidad reduce las averías.</p>
-     <div class="area" style="border-top:1px solid var(--line);margin-top:8px"><div class="nm">Mecánicos</div><div class="val">${t.crew}</div><div class="cmp"><i style="width:${clamp(((t.crew - 60) / 40) * 100, 0, 100)}%"></i><u style="left:${clamp(((best('crew') - 60) / 40) * 100, 0, 100)}%"></u></div><div class="rk">${areaRank('crew', game.player)}.º de 10</div>
-       <div class="acts"><button class="btn sm" data-act="crew" ${game.money < 1.5 || crewDone || t.crew >= 97 ? 'disabled' : ''}>${crewDone ? 'Ya han entrenado esta semana' : 'Entrenar paradas · 1,5 M€'}</button><span class="muted" style="font-size:12.5px">Paradas más rápidas y menos errores.</span></div></div>
+     ${crewRow(team, bestAt)}
    </section>
    <section class="panel"><div class="panel-head"><h3>Pilotos</h3></div><div class="drv">${drivers}</div></section>
    <section class="panel"><div class="split">
-     <div><div class="panel-head"><h3>Constructores</h3></div><table class="tbl"><thead><tr><th></th><th></th><th>Equipo</th><th class="n">Pts</th></tr></thead><tbody>
-      ${st.map((ti, i) => `<tr class="${ti === game.player ? 'me' : ''}"><td class="n">${i + 1}</td><td class="sw" style="--tc:${game.teams[ti].color}"></td><td>${escapeHtml(game.teams[ti].name)}</td><td class="n">${game.teams[ti].points}</td></tr>`).join('')}</tbody></table></div>
-     <div><div class="panel-head"><h3>Pilotos</h3></div><table class="tbl"><thead><tr><th></th><th></th><th>Piloto</th><th class="n">Pts</th></tr></thead><tbody>
-      ${sd
-        .slice(0, 10)
-        .map(
-          (di, i) =>
-            `<tr class="${Math.floor(di / 2) === game.player ? 'me' : ''}"><td class="n">${i + 1}</td><td class="sw" style="--tc:${game.teams[Math.floor(di / 2)].color}"></td><td>${escapeHtml(game.drivers[di].name)}</td><td class="n">${game.drivers[di].points}</td></tr>`
-        )
-        .join('')}</tbody></table></div>
+     <div><div class="panel-head"><h3>Constructores</h3></div>${tableHead('Equipo')}
+      ${teamStandings.map(teamStandingRow).join('')}</tbody></table></div>
+     <div><div class="panel-head"><h3>Pilotos</h3></div>${tableHead('Piloto')}
+      ${driverStandings.slice(0, 10).map(driverStandingRow).join('')}</tbody></table></div>
    </div>
-   ${game.history.length ? `<div style="margin-top:14px"><h3 style="margin-bottom:6px">Ganadores</h3><div class="muted" style="font-size:13px">${game.history.map(h => `${CIRCUITS[h.ci].place}: <b style="color:var(--fg)">${game.drivers[h.winner].code}</b>`).join(' · ')}</div></div>` : ''}
+   ${game.history.length ? winnersList() : ''}
    <div class="row" style="margin-top:14px"><button class="btn sm" data-act="quit">Abandonar partida</button></div>
    </section>
   </div>`;
