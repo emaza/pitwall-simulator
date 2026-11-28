@@ -1,6 +1,6 @@
 # Lógica de la simulación
 
-Describe cómo funciona el juego **tal como está ahora** en `index.html`. Las cifras son las del código. `w` es el desgaste del neumático (0 = nuevo, 1 = 100 %) y `humedad` la de la pista (0 = seca, 1 = empapada).
+Describe cómo funciona el juego **tal como está ahora** en el código (`js/`). Las cifras son las del código. `w` es el desgaste del neumático (0 = nuevo, 1 = 100 %) y `humedad` la de la pista (0 = seca, 1 = empapada).
 
 ## 1. Calendario y duración de las carreras
 

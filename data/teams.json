@@ -1,0 +1,12 @@
+[
+  {"name":"Vector Grand Prix","short":"VEC","color":"#3a78ff","aero":88,"engine":86,"chassis":87,"rel":85,"money":62,"sponsor":6,"crew":84},
+  {"name":"Aurora Motorsport","short":"AUR","color":"#f0c419","aero":86,"engine":88,"chassis":84,"rel":81,"money":58,"sponsor":5.6,"crew":82},
+  {"name":"Corsa Valtari","short":"VAL","color":"#e2343f","aero":85,"engine":85,"chassis":84,"rel":78,"money":55,"sponsor":5.4,"crew":80},
+  {"name":"Kestrel Racing","short":"KES","color":"#ff8a1f","aero":82,"engine":80,"chassis":83,"rel":83,"money":45,"sponsor":4.8,"crew":85},
+  {"name":"Nordlys GP","short":"NOR","color":"#19c6b4","aero":79,"engine":82,"chassis":78,"rel":80,"money":40,"sponsor":4.4,"crew":78},
+  {"name":"Atlas Performance","short":"ATL","color":"#9a6bff","aero":78,"engine":78,"chassis":79,"rel":76,"money":36,"sponsor":4,"crew":76},
+  {"name":"Halcón Racing","short":"HAL","color":"#2fbf5b","aero":75,"engine":77,"chassis":76,"rel":78,"money":32,"sponsor":3.6,"crew":74},
+  {"name":"Meridian F-Team","short":"MER","color":"#ff5cc4","aero":74,"engine":75,"chassis":74,"rel":74,"money":30,"sponsor":3.4,"crew":72},
+  {"name":"Brava Motorsport","short":"BRA","color":"#b7c1cc","aero":72,"engine":74,"chassis":72,"rel":73,"money":27,"sponsor":3.1,"crew":72},
+  {"name":"Zenith Engineering","short":"ZEN","color":"#c98d4f","aero":70,"engine":72,"chassis":70,"rel":70,"money":24,"sponsor":2.9,"crew":70}
+]

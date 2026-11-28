@@ -1,0 +1,9 @@
+{
+  "name": "muro-de-boxes",
+  "private": true,
+  "description": "Juego de estrategia de monoplazas en el navegador. Sin dependencias ni compilación.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
