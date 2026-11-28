@@ -59,7 +59,7 @@ Para que se lea sin descifrar:
 - **La partida es `game` y la carrera en curso es `race`**; se cambian con `setGame` / `setRace`.
 - **Números con significado, en constantes con nombre** y un comentario que explique de dónde salen.
 - **Un solo nivel de `? :`**; las decisiones con varios casos van en `if` / `else` o en una función con nombre.
-- **El HTML largo, en trozos con nombre** (`teamRow`, `boxControls`, `plannedStopRow`…) y **en vertical**: un elemento o una celda por línea, cada uno en su propio texto y unidos con `+`. Nunca con saltos de línea *dentro* de la plantilla: entre elementos en línea (`<span>`, `<b>`, `<button>`) se verían como un espacio. Los saltos que ya forman parte del HTML se escriben como `\n`.
+- **El HTML largo, en trozos con nombre** (`teamRow`, `boxControls`, `plannedStopRow`…) y **en vertical**: un elemento o una celda por línea, cada uno en su propio texto y unidos con `+`. El HTML generado no lleva saltos de línea ni sangría: entre elementos en línea (`<span>`, `<b>`, `<button>`) se verían como un espacio. Si hace falta un espacio entre dos elementos, se escribe un espacio normal.
 - **Números de los atributos `data-*` con `Number(...)`**: `Number(el.dataset.i)`, no `+el.dataset.i`. Los atributos siempre llegan como texto.
 - **No se renombran las propiedades que se guardan en la partida** (`game.weekend`, `game.last`, `ti` / `di` en la clasificación…): cambiarlas rompería las partidas guardadas. Se documentan en `js/types.js`.
 

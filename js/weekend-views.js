@@ -61,13 +61,13 @@ function tyreLifeEstimates(weekend) {
   const estimates = ['S', 'M', 'H']
     .map(
       tyreKey =>
-        `<span class="row" style="gap:6px">${tyreBadge(tyreKey)}<b ` +
-        `class="mono">~${Math.round(tyreLifeEstimate(tyreKey))} v.</b></span>`
+        `<span class="row" style="gap:6px">${tyreBadge(tyreKey)}` +
+        `<b class="mono">~${Math.round(tyreLifeEstimate(tyreKey))} v.</b></span>`
     )
     .join('');
   return (
-    `<div class="row" style="gap:18px">${estimates}<span ` +
-    `class="muted" style="font-size:12.5px">` +
+    `<div class="row" style="gap:18px">${estimates}` +
+    `<span class="muted" style="font-size:12.5px">` +
     `${ESTIMATE_QUALITY[weekend.runs.length]}</span></div>`
   );
 }
@@ -80,14 +80,12 @@ function setupSlider(weekend, driver, slot) {
     `<span class="setv" id="setv${slot}">` +
     `${ensureWeekendSetup(weekend).setupD[slot]}</span></div>`;
   return (
-    `<div class="slider">\n       ${header}\n` +
-    `       <input type="range" id="setup${slot}" min="1" max="10" step="1" ` +
-    `value="${weekend.setupD[slot]}" aria-label="Carga aerodinámica ` +
-    `de ${escapeHtml(driver.name)}">\n` +
-    `       <div class="ends">` +
+    `<div class="slider">${header}<input type="range" id="setup${slot}" ` +
+    `min="1" max="10" step="1" value="${weekend.setupD[slot]}" ` +
+    `aria-label="Carga aerodinámica de ${escapeHtml(driver.name)}">` +
+    `<div class="ends">` +
     `<span>Poca carga · más punta</span>` +
-    `<span>Mucha carga · más paso por curva</span></div>\n` +
-    `     </div>`
+    `<span>Mucha carga · más paso por curva</span></div></div>`
   );
 }
 
@@ -97,9 +95,8 @@ function practiceRunReport(run, runIndex, drivers) {
     .map(
       (driver, slot) =>
         `<p class="quote">` +
-        `<b>${driver.code}</b> <span class="mono ` +
-        `muted" ` +
-        `style="font-style:normal;font-size:12px">carga ` +
+        `<b>${driver.code}</b> ` +
+        `<span class="mono muted" style="font-style:normal;font-size:12px">carga ` +
         `${run.setups ? run.setups[slot] : run.setup} · ` +
         `${formatLapTime(run.times[slot])}</span>` +
         `<br>«${escapeHtml(run.fb[slot])}»</p>`
@@ -108,8 +105,7 @@ function practiceRunReport(run, runIndex, drivers) {
   return (
     `<div class="run">` +
     `<div class="row" style="justify-content:space-between">` +
-    `<span class="lbl">Tanda ${runIndex + 1}</span></div>\n` +
-    `       ${comments}</div>`
+    `<span class="lbl">Tanda ${runIndex + 1}</span></div>${comments}</div>`
   );
 }
 
@@ -121,8 +117,8 @@ export function viewPractice() {
   const runButtons =
     `<div class="row">` +
     `<button class="btn primary" ` +
-    `data-act="run" ${runsLeft <= 0 ? 'disabled' : ''}>Salir a pista · ${runsLeft}` +
-    ` ${runsLeft === 1 ? 'tanda' : 'tandas'}</button>` +
+    `data-act="run" ${runsLeft <= 0 ? 'disabled' : ''}>Salir a pista · ` +
+    `${runsLeft} ${runsLeft === 1 ? 'tanda' : 'tandas'}</button>` +
     `<button class="btn" data-act="toquali">Ir a la clasificación</button></div>`;
   // las tandas, de la más reciente a la primera
   const runReports = weekend.runs.length
@@ -134,25 +130,23 @@ export function viewPractice() {
       `Tus pilotos te dirán si sobra o falta. ` +
       `Un reglaje fuera de punto cuesta décimas en cada vuelta del fin de semana.</p>`;
   return (
-    `${weekendSteps('Libres')}\n  <div class="wk">\n` +
-    `   <section class="panel stack">\n     <div>` +
+    `${weekendSteps('Libres')}<div class="wk">` +
+    `<section class="panel stack"><div>` +
     `<div class="eyebrow">${circuit.place}, ` +
     `${escapeHtml(circuit.country)}` +
     `${circuit.date ? ' · ' + formatDate(circuit.date) : ''} · Libres</div>` +
-    `<h2>${circuit.name}</h2></div>\n` +
-    `     ${arrivedPartsNotice(weekend)}\n` +
-    `     <canvas class="trk" data-c="${weekend.ci}"></canvas>\n` +
-    `     ${circuitTraits(circuit)}\n     <div>` +
-    `<h3 style="margin-bottom:8px">Vida estimada de los neumáticos</h3>\n` +
-    `      ${tyreLifeEstimates(weekend)}</div>\n` +
-    `   </section>\n   <section class="panel stack">\n` +
-    `     <h3>Reglaje de carga aerodinámica</h3>\n` +
-    `     <p class="muted" style="font-size:13px">Cada piloto tiene su estilo: ` +
-    `a unos les gusta más carga que a otros. ` +
-    `Ajusta el coche de cada uno por separado.</p>\n` +
-    `     ${drivers.map((driver, slot) => setupSlider(weekend, driver, slot)).join('')}\n` +
-    `     ${runButtons}\n     ${runReports}\n` +
-    `   </section>\n  </div>`
+    `<h2>${circuit.name}</h2></div>${arrivedPartsNotice(weekend)}` +
+    `<canvas class="trk" data-c="${weekend.ci}"></canvas>` +
+    `${circuitTraits(circuit)}<div>` +
+    `<h3 style="margin-bottom:8px">Vida estimada de los neumáticos</h3>` +
+    `${tyreLifeEstimates(weekend)}</div></section>` +
+    `<section class="panel stack">` +
+    `<h3>Reglaje de carga aerodinámica</h3>` +
+    `<p class="muted" style="font-size:13px">Cada piloto tiene su estilo: a unos ` +
+    `les gusta más carga que a otros. ` +
+    `Ajusta el coche de cada uno por separado.</p>` +
+    `${drivers.map((driver, slot) => setupSlider(weekend, driver, slot)).join('')}` +
+    `${runButtons}${runReports}</section></div>`
   );
 }
 
@@ -179,8 +173,8 @@ function qualiTable(weekend) {
     `<div class="scroll"><table class="tbl"><thead><tr>` +
     `<th class="n">Pos</th><th></th><th>Piloto</th>` +
     `<th>Equipo</th><th class="n">Tiempo</th>` +
-    `<th class="n">Dif.</th></tr></thead><tbody>\n` +
-    `    ${weekend.quali.map(row).join('')}</tbody></table></div>`
+    `<th class="n">Dif.</th></tr></thead>` +
+    `<tbody>${weekend.quali.map(row).join('')}</tbody></table></div>`
   );
 }
 
@@ -190,10 +184,9 @@ function riskSelector(weekend, driverIndex, slot) {
   const buttons = Object.keys(RISKS)
     .map(
       riskKey =>
-        `<button class="btn ` +
-        `sm ${weekend.risk[slot] === riskKey ? 'on' : ''}" data-act="risk" ` +
-        `data-j="${slot}" ` +
-        `data-v="${riskKey}" ${weekend.quali ? 'disabled' : ''}>` +
+        `<button ` +
+        `class="btn sm ${weekend.risk[slot] === riskKey ? 'on' : ''}" ` +
+        `data-act="risk" data-j="${slot}" data-v="${riskKey}" ${weekend.quali ? 'disabled' : ''}>` +
         `${RISKS[riskKey].label}</button>`
     )
     .join('');
@@ -227,23 +220,17 @@ export function viewQuali() {
       `Los rivales también han trabajado su reglaje y algunos lo habrán clavado ` +
       `mejor que otros.</p></div>`;
   return (
-    `${weekendSteps('Clasificación')}\n` +
-    `  <div class="wk">\n` +
-    `   <section class="panel stack">\n     <div>` +
+    `${weekendSteps('Clasificación')}<div class="wk">` +
+    `<section class="panel stack"><div>` +
     `<div class="eyebrow">${circuit.place} · Clasificación</div>` +
-    `<h2>Vuelta lanzada</h2></div>\n` +
-    `     <p class="muted">Reglaje elegido: ${chosenSetups}. ` +
-    `Elige cuánto arriesga cada piloto en su vuelta rápida.</p>\n` +
-    `     ` +
-    `${riskSelectors}` +
-    `\n` +
-    `     <p class="muted" style="font-size:13px">Segura: +0,12 s y 2 % de error. ` +
+    `<h2>Vuelta lanzada</h2></div>` +
+    `<p class="muted">Reglaje elegido: ${chosenSetups}. ` +
+    `Elige cuánto arriesga cada piloto en su vuelta rápida.</p>${riskSelectors}` +
+    `<p class="muted" style="font-size:13px">Segura: +0,12 s y 2 % de error. ` +
     `Normal: 6 % de error. ` +
-    `Al límite: −0,15 s y 16 % de error.</p>\n` +
-    `     <div class="row">${actionButton}</div>\n` +
-    `   </section>\n` +
-    `   <section class="panel">${grid}</section>\n` +
-    `  </div>`
+    `Al límite: −0,15 s y 16 % de error.</p>` +
+    `<div class="row">${actionButton}</div></section>` +
+    `<section class="panel">${grid}</section></div>`
   );
 }
 
@@ -286,8 +273,7 @@ function realWeatherNote(weekend, circuit) {
         `${formatNumber(trackTempWearFactor(weekend.trackC), 2)})`
       : '';
   return (
-    `<p class="muted" ` +
-    `style="font-size:13px">Basada en el tiempo real del ` +
+    `<p class="muted" style="font-size:13px">Basada en el tiempo real del ` +
     `${escapeHtml(circuit.name)}${year}${trackTemp}.</p>`
   );
 }
@@ -324,8 +310,8 @@ export function viewStrategy() {
   const tyreLives = ['S', 'M', 'H']
     .map(
       tyreKey =>
-        `<span class="row" style="gap:6px">${tyreBadge(tyreKey)}<span ` +
-        `class="mono">~${Math.round(weekend.lives[tyreKey])} v.</span></span>`
+        `<span class="row" style="gap:6px">${tyreBadge(tyreKey)}` +
+        `<span class="mono">~${Math.round(weekend.lives[tyreKey])} v.</span></span>`
     )
     .join('');
   const driverStrategies = (driverIndex, slot) => {
@@ -335,40 +321,38 @@ export function viewStrategy() {
       .join('');
     return (
       `<div class="stack" style="gap:8px">` +
-      `<div class="lbl">${driver.code} · sale P${gridPosition(driverIndex)}</div>\n` +
-      `      ${options}\n      ${planEditor(slot)}</div>`
+      `<div class="lbl">${driver.code} · sale P${gridPosition(driverIndex)}` +
+      `</div>${options}${planEditor(slot)}</div>`
     );
   };
   return (
-    `${weekendSteps('Estrategia')}\n` +
-    `  <div class="wk">\n` +
-    `   <section class="panel stack">\n     <div>` +
+    `${weekendSteps('Estrategia')}<div class="wk">` +
+    `<section class="panel stack"><div>` +
     `<div class="eyebrow">${circuit.place} · Domingo</div>` +
-    `<h2>Plan de carrera</h2></div>\n` +
-    `     <div class="obj">` +
+    `<h2>Plan de carrera</h2></div><div class="obj">` +
     `<div class="stack" style="gap:6px">` +
     `<div class="eyebrow">Carrera</div><p>` +
-    `<b class="mono" style="font-size:18px">${circuit.laps} vueltas</b></p>\n` +
-    `       <label class="chk" style="color:var(--fg)">` +
-    `<input type="checkbox" ` +
-    `id="reallapsS" ${circuit.real ? 'checked' : ''}> Correr el número de vueltas real (` +
-    `${circuit.realLaps})</label></div></div>\n` +
-    `     ${weatherForecastBox(weekend, weekend.fc)}\n` +
-    `     ${realWeatherNote(weekend, circuit)}\n` +
-    `     <div class="row" style="gap:18px">${tyreLives}</div>\n` +
-    `     <p class="muted" style="font-size:13.5px">En seco es obligatorio usar ` +
-    `al menos dos compuestos distintos; si no, 20 s de sanción. ` +
+    `<b class="mono" style="font-size:18px">${circuit.laps} vueltas</b></p>` +
+    `<label class="chk" style="color:var(--fg)">` +
+    `<input type="checkbox" id="reallapsS" ${circuit.real ? 'checked' : ''}> ` +
+    `Correr el número de vueltas real (` +
+    `${circuit.realLaps}` +
+    `)</label></div></div>` +
+    `${weatherForecastBox(weekend, weekend.fc)}` +
+    `${realWeatherNote(weekend, circuit)}` +
+    `<div class="row" style="gap:18px">${tyreLives}</div>` +
+    `<p class="muted" style="font-size:13.5px">En seco es obligatorio usar al ` +
+    `menos dos compuestos distintos; si no, 20 s de sanción. ` +
     `Las estimaciones usan los datos de libres. ` +
     `Durante la carrera puedes mover las paradas, cambiar de compuesto o ` +
-    `parar cuando quieras.</p>\n` +
-    `     <div class="obj"><div>` +
+    `parar cuando quieras.</p>` +
+    `<div class="obj"><div>` +
     `<div class="eyebrow">Objetivo del patrocinador</div>` +
     `<p>${escapeHtml(game.objective.text)}</p></div>` +
-    `<b class="mono good">+${formatMoney(game.objective.bonus)}</b></div>\n` +
-    `     <button class="btn primary big" data-act="race">A la parrilla</button>\n` +
-    `   </section>\n   <section class="panel stack">\n` +
-    `     ${myDriverIndices.map(driverStrategies).join('')}\n` +
-    `   </section>\n  </div>`
+    `<b class="mono good">+${formatMoney(game.objective.bonus)}</b></div>` +
+    `<button class="btn primary big" data-act="race">A la parrilla</button></section>` +
+    `<section class="panel stack">` +
+    `${myDriverIndices.map(driverStrategies).join('')}</section></div>`
   );
 }
 
@@ -383,17 +367,15 @@ function planLossText(timeLoss) {
 function planStopRow(stop, stopIndex, slot) {
   return (
     `<div class="stop">` +
-    `<span class="lapv">V${stop.lap}</span>→ ${tyreBadge(stop.tyre)}\n` +
-    `     <button class="btn sm" data-act="splan" data-op="minus" ` +
-    `data-j="${slot}" data-i="${stopIndex}" aria-label="Una ` +
-    `vuelta antes">−1</button>\n` +
-    `     <button class="btn sm" data-act="splan" data-op="plus" ` +
-    `data-j="${slot}" data-i="${stopIndex}" aria-label="Una ` +
-    `vuelta después">+1</button>\n` +
-    `     <button class="btn sm" data-act="splan" data-op="cycle" ` +
-    `data-j="${slot}" data-i="${stopIndex}">Compuesto</button>\n` +
-    `     <button class="btn sm" data-act="splan" data-op="del" ` +
-    `data-j="${slot}" data-i="${stopIndex}">Quitar</button></div>`
+    `<span class="lapv">V${stop.lap}</span>→ ${tyreBadge(stop.tyre)}` +
+    `<button class="btn sm" data-act="splan" data-op="minus" ` +
+    `data-j="${slot}" data-i="${stopIndex}" aria-label="Una vuelta antes">−1</button>` +
+    `<button class="btn sm" data-act="splan" data-op="plus" data-j="${slot}" ` +
+    `data-i="${stopIndex}" aria-label="Una vuelta después">+1</button>` +
+    `<button class="btn sm" data-act="splan" data-op="cycle" ` +
+    `data-j="${slot}" data-i="${stopIndex}">Compuesto</button>` +
+    `<button class="btn sm" data-act="splan" data-op="del" data-j="${slot}" ` +
+    `data-i="${stopIndex}">Quitar</button></div>`
   );
 }
 
@@ -413,24 +395,21 @@ export function planEditor(slot) {
   const startTyreButtons = TYRE_KEYS.map(
     tyreKey =>
       `<button class="btn sm ${plan.start === tyreKey ? 'on' : ''}" ` +
-      `data-act="sstart" data-j="${slot}" data-v="${tyreKey}" ` +
-      `title="${TYRES[tyreKey].name}">${tyreBadge(tyreKey)}</button>`
+      `data-act="sstart" data-j="${slot}" data-v="${tyreKey}" title="${TYRES[tyreKey].name}">` +
+      `${tyreBadge(tyreKey)}</button>`
   ).join('');
   return (
-    `<div class="panel stack" style="background:var(--panel-2);gap:10px;padding:12px">\n` +
-    `    <div class="row" style="justify-content:space-between">` +
+    `<div class="panel stack" style="background:var(--panel-2);gap:10px;padding:12px">` +
+    `<div class="row" style="justify-content:space-between">` +
     `<span class="lbl">Plan personalizado</span>` +
-    `<span class="mono" style="font-size:13px">${planLossText(timeLoss)}</span></div>\n` +
-    `    <div>` +
+    `<span class="mono" style="font-size:13px">${planLossText(timeLoss)}</span></div>` +
+    `<div>` +
     `<div class="lbl" style="margin-bottom:5px">Neumático de salida</div>` +
-    `<div class="seg">${startTyreButtons}</div></div>\n` +
-    `    <div>` +
+    `<div class="seg">${startTyreButtons}</div></div>` +
+    `<div>` +
     `<div class="lbl" style="margin-bottom:5px">Paradas</div>` +
-    `<div class="stack" ` +
-    `style="gap:6px">` +
+    `<div class="stack" style="gap:6px">` +
     `${stopRows || '<span class="muted" style="font-size:13px">Sin paradas.</span>'}` +
-    `\n` +
-    `      ` +
     `${
       plan.stops.length < 3
         ? `<div>` +
@@ -438,24 +417,19 @@ export function planEditor(slot) {
           `Añadir parada</button></div>`
         : ''
     }` +
-    `</div></div>\n` +
-    `    ` +
+    `</div></div>` +
     `${
       slicksInWet
-        ? `<p class="bad" ` +
-          `style="font-size:13px">Salir con ${TYRES[plan.start].name.toLowerCase()}s ` +
-          `en pista mojada es muy lento y peligroso.</p>`
+        ? `<p class="bad" style="font-size:13px">Salir con ` +
+          `${TYRES[plan.start].name.toLowerCase()}s en pista mojada es muy lento y peligroso.</p>`
         : ''
     }` +
-    `\n` +
-    `    ` +
     `${
       oneDryCompound
-        ? '<p class="bad" style="font-size:13px">Con este plan solo usas un compuesto ' +
-          'de seco: si la carrera es seca, recibirás 20 s de sanción.</p>'
+        ? `<p class="bad" style="font-size:13px">Con este plan solo usas un compuesto ` +
+          `de seco: si la carrera es seca, recibirás 20 s de sanción.</p>`
         : ''
     }` +
-    `\n` +
-    `  </div>`
+    `</div>`
   );
 }

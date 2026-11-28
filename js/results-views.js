@@ -35,8 +35,8 @@ function moraleRow(change) {
     `<div class="row" style="justify-content:space-between">` +
     `<span>` +
     `<b>${game.drivers[change.di].code}</b> <span class="muted">moral</span></span>` +
-    `<span class="mono">${change.before} → <b ` +
-    `class="${change.after >= change.before ? 'good' : 'bad'}">` +
+    `<span class="mono">${change.before} → ` +
+    `<b class="${change.after >= change.before ? 'good' : 'bad'}">` +
     `${change.after}</b></span></div>`
   );
 }
@@ -56,59 +56,53 @@ export function viewResults() {
   const circuit = CIRCUITS[last.ci];
   const finance = last.fin;
   const fastestLap = last.fl
-    ? `<span class="muted" ` +
-      `style="font-size:13px">Vuelta rápida: <b ` +
-      `style="color:var(--fg)">${game.drivers[last.fl.di].code}` +
+    ? `<span class="muted" style="font-size:13px">Vuelta rápida: ` +
+      `<b style="color:var(--fg)">${game.drivers[last.fl.di].code}` +
       `</b> ${formatLapTime(last.fl.t)}</span>`
     : '';
   const objectiveMet = last.ok
     ? '<b class="good">✔ cumplido</b>'
     : '<b class="bad">✘ no cumplido</b>';
   return (
-    `<div class="hq">\n` +
-    `   <section class="panel" style="grid-column:1/-1">\n` +
-    `     <div class="panel-head"><div>` +
+    `<div class="hq">` +
+    `<section class="panel" style="grid-column:1/-1">` +
+    `<div class="panel-head"><div>` +
     `<div class="eyebrow">${circuit.place} · Resultado final</div>` +
-    `<h2>${circuit.name}</h2></div>${fastestLap}</div>\n` +
-    `     <div class="scroll"><table class="tbl">` +
-    `<thead><tr><th class="n">Pos</th><th></th>` +
-    `<th>Piloto</th><th>Equipo</th>` +
-    `<th class="n">Salida</th>` +
+    `<h2>${circuit.name}</h2></div>${fastestLap}</div>` +
+    `<div class="scroll"><table class="tbl"><thead><tr>` +
+    `<th class="n">Pos</th><th></th><th>Piloto</th>` +
+    `<th>Equipo</th><th class="n">Salida</th>` +
     `<th class="n">Paradas</th>` +
     `<th class="n">Tiempo</th>` +
-    `<th class="n">Pts</th></tr></thead><tbody>\n` +
-    `     ${last.res.map(resultRow).join('')}\n` +
-    `     </tbody></table></div>\n   </section>\n` +
-    `   <section class="panel stack">\n` +
-    `     <h3>Balance económico</h3>\n` +
-    `     <div class="fin">\n` +
-    `       <span>Patrocinio</span>` +
-    `<span class="n">${formatMoney(finance.sponsor)}</span>\n` +
-    `       <span>Premios por puntos</span>` +
-    `<span class="n">${formatMoney(finance.prize)}</span>\n` +
-    `       <span>Objetivo: ${escapeHtml(last.obj.text)} ${objectiveMet}</span>` +
-    `<span class="n">${formatMoney(finance.bonus)}</span>\n` +
-    `       <span>Operaciones</span>` +
-    `<span class="n">${formatMoney(finance.ops)}</span>\n` +
-    `       ` +
+    `<th class="n">Pts</th></tr></thead>` +
+    `<tbody>${last.res.map(resultRow).join('')}</tbody></table></div></section>` +
+    `<section class="panel stack">` +
+    `<h3>Balance económico</h3><div class="fin">` +
+    `<span>Patrocinio</span>` +
+    `<span class="n">${formatMoney(finance.sponsor)}</span>` +
+    `<span>Premios por puntos</span>` +
+    `<span class="n">${formatMoney(finance.prize)}</span>` +
+    `<span>Objetivo: ${escapeHtml(last.obj.text)} ${objectiveMet}</span>` +
+    `<span class="n">${formatMoney(finance.bonus)}</span>` +
+    `<span>Operaciones</span>` +
+    `<span class="n">${formatMoney(finance.ops)}` +
+    `</span>` +
     `${
       finance.damage
-        ? `<span>Reparaciones</span>` + `<span class="n bad">${formatMoney(finance.damage)}</span>`
+        ? `<span>Reparaciones</span><span class="n bad">${formatMoney(finance.damage)}</span>`
         : ''
     }` +
-    `\n` +
-    `       <span class="tot">Total del fin de semana</span>` +
+    `<span class="tot">Total del fin de semana</span>` +
     `<span class="n tot ${last.total >= 0 ? 'good' : 'bad'}">` +
-    `${signed(last.total)}${formatMoney(last.total)}</span>\n` +
-    `     </div>\n   </section>\n` +
-    `   <section class="panel stack">\n` +
-    `     <h3>Directiva y pilotos</h3>\n` +
-    `     <div class="row" style="align-items:baseline;gap:12px">` +
+    `${signed(last.total)}${formatMoney(last.total)}</span></div></section>` +
+    `<section class="panel stack">` +
+    `<h3>Directiva y pilotos</h3>` +
+    `<div class="row" style="align-items:baseline;gap:12px">` +
     `<span class="big-n ${last.bd >= 0 ? 'good' : 'bad'}">${signed(last.bd)}${last.bd}</span>` +
-    `<span class="muted">de confianza · ahora ${Math.round(game.board)} / 100</span></div>\n` +
-    `     ${last.morale.map(moraleRow).join('')}\n` +
-    `     <button class="btn primary big" data-act="next">${nextStepLabel()}</button>\n` +
-    `   </section>\n  </div>`
+    `<span class="muted">de confianza · ahora ${Math.round(game.board)}` +
+    ` / 100</span></div>${last.morale.map(moraleRow).join('')}` +
+    `<button class="btn primary big" data-act="next">` +
+    `${nextStepLabel()}</button></section></div>`
   );
 }
 
@@ -174,36 +168,34 @@ export function viewSeason() {
   const champion = game.drivers[driverStandings[0]];
   const summary =
     `<div class="row" style="gap:28px;align-items:flex-end">` +
-    `<div><div class="lbl">Tu posición</div><div class="big-n">P${seasonEnd.pos}</div></div>` +
+    `<div><div class="lbl">Tu posición</div>` +
+    `<div class="big-n">P${seasonEnd.pos}</div></div>` +
     `<div><div class="lbl">Objetivo</div>` +
     `<div class="big-n muted">P${seasonEnd.target}</div></div>` +
     `<div><div class="lbl">Campeón del mundo</div>` +
-    `<div style="font:800 28px/1.1 ` +
-    `var(--display);text-transform:uppercase">` +
+    `<div style="font:800 28px/1.1 var(--display);text-transform:uppercase">` +
     `${escapeHtml(champion.name)}</div></div></div>`;
   return (
-    `<div class="hq">\n` +
-    `   <section class="panel stack" style="grid-column:1/-1">\n` +
-    `     <div class="eyebrow">${calendarLabel(game.cal, game.season)} · Cierre</div>\n` +
-    `     ${summary}\n` +
-    `     <p style="max-width:62ch">${seasonVerdict(seasonEnd.diff)}` +
+    `<div class="hq">` +
+    `<section class="panel stack" style="grid-column:1/-1">` +
+    `<div class="eyebrow">${calendarLabel(game.cal, game.season)}` +
+    ` · Cierre</div>${summary}` +
+    `<p style="max-width:62ch">${seasonVerdict(seasonEnd.diff)}` +
     ` Premio por posición: <b class="mono">${formatMoney(seasonEnd.prize)}</b>. ` +
     `La nueva normativa acerca a los equipos, pero quien más invierta ` +
-    `seguirá teniendo ventaja.</p>\n` +
-    `     ${projectsInFactory()}\n` +
-    `     <div class="row">` +
-    `<button class="btn primary big" ` +
-    `data-act="newseason">Empezar la ${nextSeasonName()}</button>` +
-    `<button class="btn" data-act="quit">Nueva partida</button></div>\n` +
-    `   </section>\n   <section class="panel">` +
+    `seguirá teniendo ventaja.</p>` +
+    `${projectsInFactory()}<div class="row">` +
+    `<button class="btn primary big" data-act="newseason">Empezar la ` +
+    `${nextSeasonName()}</button>` +
+    `<button class="btn" data-act="quit">Nueva partida</button></div></section>` +
+    `<section class="panel">` +
     `<h3 style="margin-bottom:8px">Constructores</h3>` +
     `<table class="tbl">` +
-    `<tbody>${teamStandings.map(finalTeamRow).join('')}</tbody></table></section>\n` +
-    `   <section class="panel">` +
+    `<tbody>${teamStandings.map(finalTeamRow).join('')}</tbody></table></section>` +
+    `<section class="panel">` +
     `<h3 style="margin-bottom:8px">Pilotos</h3>` +
     `<table class="tbl">` +
-    `<tbody>${driverStandings.map(finalDriverRow).join('')}</tbody></table></section>\n` +
-    `  </div>`
+    `<tbody>${driverStandings.map(finalDriverRow).join('')}</tbody></table></section></div>`
   );
 }
 
@@ -211,16 +203,16 @@ export function viewSeason() {
 export function viewFired() {
   const constructorsPosition = standingsTeams().indexOf(game.player) + 1;
   return (
-    `<section class="panel stack" style="max-width:640px;margin:8vh auto 0">\n` +
-    `    <div class="eyebrow">Comunicado oficial</div>` +
-    `<h2>${escapeHtml(playerTeam().name)} prescinde de su director de equipo</h2>\n` +
-    `    <p>${escapeHtml(game.firedWhy || '')}</p>\n` +
-    `    <p class="muted">${calendarLabel(game.cal, game.season)}, tras ` +
-    `${game.round} ${game.round === 1 ? 'carrera' : 'carreras'}. ` +
+    `<section class="panel stack" style="max-width:640px;margin:8vh auto 0">` +
+    `<div class="eyebrow">Comunicado oficial</div>` +
+    `<h2>${escapeHtml(playerTeam().name)} prescinde de su director de equipo</h2>` +
+    `<p>${escapeHtml(game.firedWhy || '')}</p>` +
+    `<p class="muted">${calendarLabel(game.cal, game.season)}, tras ${game.round}` +
+    ` ${game.round === 1 ? 'carrera' : 'carreras'}. ` +
     `El equipo era ${constructorsPosition}` +
-    `.º en el campeonato de constructores con ${playerTeam().points} puntos.</p>\n` +
-    `    <div class="row">` +
-    `<button class="btn primary big" data-act="quit">Buscar otro equipo</button></div>\n` +
-    `  </section>`
+    `.º en el campeonato de constructores con ${playerTeam().points} puntos.</p>` +
+    `<div class="row">` +
+    `<button class="btn primary big" data-act="quit">Buscar ` +
+    `otro equipo</button></div></section>`
   );
 }
