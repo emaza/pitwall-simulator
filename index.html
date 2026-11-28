@@ -458,11 +458,12 @@ const RISKS={safe:{label:'Segura',mean:0.12,err:0.02},normal:{label:'Normal',mea
 /* ---------- estado ---------- */
 let S={phase:'intro'};
 let R=null; // carrera en curso (no se guarda)
-// una partida terminada (fin de temporada, fin de carrera suelta o despedido) no se guarda: se borra la guardada
+// solo se guarda la temporada: una carrera suelta nunca se guarda ni toca la temporada guardada,
+// y una temporada terminada (fin de temporada o despedido) se borra
 const ENDED=['season','singleEnd','fired'];
-let saved=load();if(saved&&ENDED.includes(saved.phase))clearSave();
+let saved=load();if(saved&&(ENDED.includes(saved.phase)||saved.mode==='single'))clearSave();
 
-function save(){if(ENDED.includes(S.phase)){clearSave();return;}saved=S;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function save(){if(S.mode==='single')return;if(ENDED.includes(S.phase)){clearSave();return;}saved=S;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null;}catch(e){return null;}}
 function clearSave(){try{localStorage.removeItem(KEY);}catch(e){} saved=null;}
 
@@ -1356,7 +1357,7 @@ function viewIntro(){
     <div><b>Carrera</b><p>Safety Car, lluvia, averías y desgaste. Cambia el plan de paradas en directo, ajusta el ritmo y da órdenes de equipo.</p></div>
   </div></main>`;
 }
-function hasSaved(){return !!(saved&&saved.teams&&!ENDED.includes(saved.phase));}
+function hasSaved(){return !!(saved&&saved.teams&&saved.mode!=='single'&&!ENDED.includes(saved.phase));}
 function savedLabel(){if(!hasSaved())return '';const t=saved.teams[saved.player];return `${t.name} · ${calLabel(saved.cal,saved.season)}${saved.mode==='single'?'':' · ronda '+Math.min(saved.round+1,calendarFor(saved.cal).length)}`;}
 function viewMode(){
   const yc=`<button class="mcard" data-act="pickmode" data-kind="classic"><span class="mbig">Clásica</span><span>10 grandes premios</span><span class="muted">La temporada corta original del juego</span><span class="mcodes">${CLASSIC.map(r=>GPS[r[0]].code).join(' ')}</span></button>`
@@ -1369,7 +1370,7 @@ function viewMode(){
       <div class="cyears">${runs.map(x=>`<button class="ychip" data-act="pickmode" data-kind="single" data-v="${k}" data-year="${x.y}" data-round="${x.rd}" title="${esc((GPS[x.gp]||{}).name||'')} ${x.y}">${x.y}${dup(x.y)?' '+((GPS[x.gp]||{}).code||''):''}</button>`).join('')}</div></div>`;}).join('');
   return `<main class="wrap gut stack">
    <div class="row" style="justify-content:space-between"><div><div class="eyebrow">Nueva partida</div><h2>¿Qué quieres correr?</h2></div><button class="btn sm" data-act="intro">Volver</button></div>
-   ${hasSaved()?`<div class="obj" style="border-color:var(--amber);border-style:solid"><div><div class="eyebrow" style="color:var(--amber)">Tienes una partida guardada</div><p>${esc(savedLabel())}. Si empiezas una nueva, se borrará.</p></div><button class="btn" data-act="continue">Continuar la guardada</button></div>`:''}
+   ${hasSaved()?`<div class="obj" style="border-color:var(--amber);border-style:solid"><div><div class="eyebrow" style="color:var(--amber)">Tienes una temporada guardada</div><p>${esc(savedLabel())}. Si empiezas otra temporada, se borrará. Una carrera suelta no la toca.</p></div><button class="btn" data-act="continue">Continuar la guardada</button></div>`:''}
    <h3>Temporada completa</h3>
    <p class="muted" style="font-size:13.5px">El calendario real de cada año, con sus fechas y circuitos. Al terminar puedes seguir con la temporada siguiente.</p>
    <div class="mgrid">${yc}</div>
@@ -1882,10 +1883,10 @@ const actions={
   again:()=>{const cal=S.cal,ti=S.player;S={phase:'teams',pending:cal};newGame(ti);},
   continue:()=>{S=JSON.parse(JSON.stringify(saved));setCalendar();render();},
   // si hay una partida guardada, pedir confirmación antes de sustituirla
-  pickteam:el=>{const i=+el.dataset.i;if(hasSaved()&&S.confirm!==i){S.confirm=i;render();window.scrollTo(0,0);return;}newGame(i);},
+  pickteam:el=>{const i=+el.dataset.i;if(hasSaved()&&!(S.pending&&S.pending.type==='single')&&S.confirm!==i){S.confirm=i;render();window.scrollTo(0,0);return;}newGame(i);},
   cancelpick:()=>{S.confirm=null;render();},
   quit:el=>{if(S.teams&&!['fired','season','singleEnd'].includes(S.phase)&&el.dataset.armed!=='1'){el.dataset.armed='1';el.textContent='Pulsa otra vez para borrar la partida';return;}
-    stopLoop();R=null;clearSave();S={phase:'teams'};render();window.scrollTo(0,0);},
+    stopLoop();R=null;if(S.mode!=='single')clearSave();S={phase:'teams'};render();window.scrollTo(0,0);},
   proj:el=>startProject(el.dataset.a,el.dataset.k),
   crew:()=>trainCrew(),
   weekend:()=>startWeekend(),

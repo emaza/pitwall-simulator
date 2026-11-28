@@ -4,7 +4,7 @@ Esta guía cuenta lo que necesitas saber para jugar a **Muro de Boxes**. Si quie
 
 ## 1. Empezar una partida
 
-1. En el inicio pulsa **Nueva partida** (o **Continuar** si tienes una guardada). Al terminar una temporada o una carrera suelta, la partida deja de estar guardada.
+1. En el inicio pulsa **Nueva partida** (o **Continuar** si tienes una temporada guardada). Solo se guarda la temporada: puedes correr carreras sueltas cuando quieras sin perderla, pero una carrera suelta no se guarda (si recargas o sales, se pierde). Al terminar la temporada deja de estar guardada.
 2. Elige qué correr:
    - **Temporada completa**: el calendario real de un año entre 2020 y 2026, con sus fechas (de 17 a 24 grandes premios), o la **Clásica** de 10 carreras. Al terminar puedes seguir con el año siguiente.
    - **Carrera suelta**: un solo fin de semana en cualquiera de los 32 circuitos. No hay directiva ni presupuesto que gestionar.
@@ -12,7 +12,7 @@ Esta guía cuenta lo que necesitas saber para jugar a **Muro de Boxes**. Si quie
      - Pulsando el circuito, el tiempo sale al azar.
 3. Elige escudería. Los equipos de arriba tienen mejor coche y más dinero, pero la directiva les exige más. Debajo del nombre ves el objetivo de la directiva (posición en el campeonato de constructores).
 
-Solo hay una partida guardada. Si ya tienes una y eliges equipo para otra, aparece una ventana que no se puede cerrar sin elegir: **Empezar y borrar la anterior**, **Cancelar** o **Continuar la guardada**.
+Solo hay una temporada guardada. Si ya tienes una y eliges equipo para otra temporada, aparece una ventana que no se puede cerrar sin elegir: **Empezar y borrar la anterior**, **Cancelar** o **Continuar la guardada**.
 
 En cualquier momento puedes abrir **⌂ Menú ▾** (arriba): es un pequeño desplegable con las casillas de sonido y el botón **Ir al inicio**, que vuelve al inicio con la partida guardada. En plena carrera ese botón pasa a ser **Cancelar carrera**, en rojo, porque esa carrera se pierde (al continuar vuelves a la pantalla de estrategia). Se cierra con un clic fuera o con Escape.
 
