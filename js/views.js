@@ -1,9 +1,13 @@
-'use strict';
+import {CLASSIC, DRIVER_DEFS, GPS, REAL_WX, SEASONS, TEAM_DEFS, TRACKS} from './data.js';
+import {clamp, esc, fmtM, num} from './util.js';
+import {CIRCUITS, YEARS, calendarFor, latestAt, makeCircuit} from './calendar.js';
+import {AREAS, ENDED, PT, S, TYRES, areaRank, calLabel, carRank, fmtDate, saved, standingsDrivers, standingsTeams, teamDrivers} from './state.js';
+import {projCost} from './game.js';
 /* ---------- vistas ---------- */
-function tyre(k,lg,left){const T=TYRES[k];const l=left==null?1:clamp(left,0,1);
+export function tyre(k,lg,left){const T=TYRES[k];const l=left==null?1:clamp(left,0,1);
   return `<span class="ty${lg?' lg':''}${left!=null&&left<=0?' dead':''}" style="--tc:${T.color};--left:${l.toFixed(3)}" title="${T.name}${left!=null?' · '+Math.round(l*100)+' % de vida':''}"><b>${T.s}</b></span>`;}
-function dots(v){const n=clamp(Math.round(v),1,5);return `<span class="dots">${'●'.repeat(n)}<s>${'●'.repeat(5-n)}</s></span>`;}
-function traits(c){
+export function dots(v){const n=clamp(Math.round(v),1,5);return `<span class="dots">${'●'.repeat(n)}<s>${'●'.repeat(5-n)}</s></span>`;}
+export function traits(c){
   const lvl=(v,a)=>a[v];
   const wearTxt=c.wear>=1.2?'Alto':c.wear>=0.95?'Medio':'Bajo';
   const passTxt=c.pass>=1.1?'Fácil':c.pass>=0.7?'Normal':c.pass>=0.3?'Difícil':'Casi imposible';
@@ -19,7 +23,7 @@ function traits(c){
    <div class="trait"><span>Lluvia (histórico)</span><b>${Math.round(c.rain*100)} %</b></div>
   </div>`;
 }
-function topBar(){
+export function topBar(){
   const t=PT();const b=S.board;const bc=b>=60?'good':b>=30?'warn':'bad';
   const rd=S.phase==='season'||S.phase==='fired'?'Fin':`${Math.min(S.round+1,CIRCUITS.length)}/${CIRCUITS.length}`;
   if(S.mode==='single')return `<header class="bar${S.phase==='race'?' in-race':''}"><div class="bar-in gut">
@@ -37,7 +41,7 @@ function topBar(){
     <div class="conf"><div class="bstat"><span>Confianza de la directiva</span><b>${Math.round(b)} / 100</b></div><div class="meter ${bc}"><i style="width:${b}%"></i></div></div>
   </div></header>`;
 }
-function viewIntro(){
+export function viewIntro(){
   const cont=saved&&saved.phase&&saved.phase!=='intro'&&saved.teams;
   return `<section class="hero"><div class="hero-in gut">
     <div class="lights" aria-hidden="true"><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i></div>
@@ -56,9 +60,9 @@ function viewIntro(){
     <div><b>Carrera</b><p>Safety Car, lluvia, averías y desgaste. Cambia el plan de paradas en directo, ajusta el ritmo y da órdenes de equipo.</p></div>
   </div></main>`;
 }
-function hasSaved(){return !!(saved&&saved.teams&&saved.mode!=='single'&&!ENDED.includes(saved.phase));}
-function savedLabel(){if(!hasSaved())return '';const t=saved.teams[saved.player];return `${t.name} · ${calLabel(saved.cal,saved.season)}${saved.mode==='single'?'':' · ronda '+Math.min(saved.round+1,calendarFor(saved.cal).length)}`;}
-function viewMode(){
+export function hasSaved(){return !!(saved&&saved.teams&&saved.mode!=='single'&&!ENDED.includes(saved.phase));}
+export function savedLabel(){if(!hasSaved())return '';const t=saved.teams[saved.player];return `${t.name} · ${calLabel(saved.cal,saved.season)}${saved.mode==='single'?'':' · ronda '+Math.min(saved.round+1,calendarFor(saved.cal).length)}`;}
+export function viewMode(){
   const yc=`<button class="mcard" data-act="pickmode" data-kind="classic"><span class="mbig">Clásica</span><span>10 grandes premios</span><span class="muted">La temporada corta original del juego</span><span class="mcodes">${CLASSIC.map(r=>GPS[r[0]].code).join(' ')}</span></button>`
     +YEARS.map(y=>{const L=SEASONS[y];return `<button class="mcard" data-act="pickmode" data-kind="year" data-v="${y}"><span class="mbig">${y}</span><span>${L.length} grandes premios</span><span class="muted">${fmtDate(L[0][0])} – ${fmtDate(L[L.length-1][0])}</span><span class="mcodes">${L.map(r=>(GPS[r[1]]||{}).code).join(' ')}</span></button>`;}).join('');
   const tr=Object.keys(TRACKS).sort((a,b)=>TRACKS[a].country.localeCompare(TRACKS[b].country,'es')||TRACKS[a].place.localeCompare(TRACKS[b].place,'es'));
@@ -79,7 +83,7 @@ function viewMode(){
    <p class="muted" style="font-size:12px">Calendarios: F1DB (CC BY 4.0). Tiempo real: OpenF1 (estación del circuito) y Open-Meteo.com (CC BY 4.0). Trazados: f1-circuits de Tomislav Bacinger (MIT). Equipos y pilotos ficticios.</p>
   </main>`;
 }
-function viewSingleEnd(){
+export function viewSingleEnd(){
   const L=S.last,c=CIRCUITS[0];const mine=L.res.filter(r=>r.ti===S.player);
   return `<section class="panel stack" style="max-width:720px;margin:4vh auto 0">
     <div class="eyebrow">${calLabel(S.cal)} · ${esc(c.place)}, ${esc(c.country)}${c.date?' · '+fmtDate(c.date):''}</div><h2>${esc(c.name)}</h2>
@@ -88,7 +92,7 @@ function viewSingleEnd(){
     <div class="row"><button class="btn primary big" data-act="again">Repetir esta carrera</button><button class="btn" data-act="choose">Elegir otra</button><button class="btn" data-act="intro">Menú</button></div>
   </section>`;
 }
-function viewTeams(){
+export function viewTeams(){
   const tiers=['Favorito','Favorito','Favorito','Aspirante','Aspirante','Aspirante','Zona media','Zona media','Supervivencia','Supervivencia'];
   const tierC=['good','good','good','','', '','warn','warn','bad','bad'];
   return `<main class="wrap gut stack">
@@ -110,7 +114,7 @@ function viewTeams(){
     </div></button>`;}).join('')}</div>
   </main>`;
 }
-function viewHQ(){
+export function viewHQ(){
   const t=PT(),c=CIRCUITS[S.round];
   const best=k=>Math.max(...S.teams.map(x=>x[k]));
   const areas=Object.keys(AREAS).map(k=>{

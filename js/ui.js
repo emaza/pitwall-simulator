@@ -1,6 +1,17 @@
-'use strict';
+import {$, app, clamp} from './util.js';
+import {CIRCUITS, setCalendar} from './calendar.js';
+import {sndLead, sndLight} from './sound.js';
+import {R, S, TYRE_KEYS, clearSave, save, saved, setR, setS, setTeamColor} from './state.js';
+import {newGame, practiceRun, runQuali, startProject, startWeekend, trainCrew} from './game.js';
+import {buildStrategies} from './strategy.js';
+import {boxNow, cancelPit, clearToasts, computeLap, radio, startRace, teamOrder} from './race.js';
+import {afterResults, newSeason, processResults} from './results.js';
+import {drawStatic, startLoop, stopLoop} from './tracks.js';
+import {hasSaved, topBar, viewHQ, viewIntro, viewMode, viewSingleEnd, viewTeams} from './views.js';
+import {DCATS, SHEET, closeSheet, dlogRows, openSheet, renderDlog, renderSheet, updateRaceUI, viewFired, viewPractice, viewQuali, viewRace, viewResults, viewSeason, viewStrategy} from './sheet.js';
+import {MENU, closeMenu, openMenu} from './menu.js';
 /* ---------- render ---------- */
-function render(){
+export function render(){
   if(S.phase==='race'&&!R){S.phase='strategy';}
   setTeamColor();
   const p=S.phase;
@@ -14,27 +25,27 @@ function render(){
   const mdl=document.querySelector('.modal');document.documentElement.style.overflow=mdl?'hidden':'';
   if(mdl)(mdl.querySelector('[data-act=cancelpick]')||mdl.querySelector('button')).focus();   // foco en la opción segura
   document.querySelectorAll('canvas.trk').forEach(drawStatic);
-  if(p==='race'){updateRaceUI();if(!rafId){lastTs=0;rafId=requestAnimationFrame(raceLoop);}}
+  if(p==='race'){updateRaceUI();startLoop();}
 }
 window.addEventListener('resize',()=>{document.querySelectorAll('canvas.trk').forEach(drawStatic);});
 
-const actions={
-  intro:()=>{S={phase:'intro'};render();},
+export const actions={
+  intro:()=>{setS({phase:'intro'});render();},
   // volver al inicio: la partida queda guardada y se puede continuar; en plena carrera pide confirmación
   menu:el=>{if(MENU)closeMenu();else openMenu(el);},
   exit:()=>{closeMenu();
     if(S.teams&&S.phase!=='race')save();
-    stopLoop();R=null;SHEET.open=false;renderSheet();clearToasts();S={phase:'intro'};render();window.scrollTo(0,0);
+    stopLoop();setR(null);SHEET.open=false;renderSheet();clearToasts();setS({phase:'intro'});render();window.scrollTo(0,0);
   },
-  choose:()=>{stopLoop();R=null;S={phase:'mode'};render();window.scrollTo(0,0);},
-  pickmode:el=>{const k=el.dataset.kind;S={phase:'teams',pending:k==='year'?{type:'year',year:+el.dataset.v}:k==='single'?Object.assign({type:'single',track:el.dataset.v},el.dataset.year?{year:+el.dataset.year,round:+el.dataset.round}:{}):{type:'classic'}};render();window.scrollTo(0,0);},
-  again:()=>{const cal=S.cal,ti=S.player;S={phase:'teams',pending:cal};newGame(ti);},
-  continue:()=>{S=JSON.parse(JSON.stringify(saved));setCalendar();render();},
+  choose:()=>{stopLoop();setR(null);setS({phase:'mode'});render();window.scrollTo(0,0);},
+  pickmode:el=>{const k=el.dataset.kind;setS({phase:'teams',pending:k==='year'?{type:'year',year:+el.dataset.v}:k==='single'?Object.assign({type:'single',track:el.dataset.v},el.dataset.year?{year:+el.dataset.year,round:+el.dataset.round}:{}):{type:'classic'}});render();window.scrollTo(0,0);},
+  again:()=>{const cal=S.cal,ti=S.player;setS({phase:'teams',pending:cal});newGame(ti);},
+  continue:()=>{setS(JSON.parse(JSON.stringify(saved)));setCalendar();render();},
   // si hay una partida guardada, pedir confirmación antes de sustituirla
   pickteam:el=>{const i=+el.dataset.i;if(hasSaved()&&!(S.pending&&S.pending.type==='single')&&S.confirm!==i){S.confirm=i;render();window.scrollTo(0,0);return;}newGame(i);},
   cancelpick:()=>{S.confirm=null;render();},
   quit:el=>{if(S.teams&&!['fired','season','singleEnd'].includes(S.phase)&&el.dataset.armed!=='1'){el.dataset.armed='1';el.textContent='Pulsa otra vez para borrar la partida';return;}
-    stopLoop();R=null;if(S.mode!=='single')clearSave();S={phase:'teams'};render();window.scrollTo(0,0);},
+    stopLoop();setR(null);if(S.mode!=='single')clearSave();setS({phase:'teams'});render();window.scrollTo(0,0);},
   proj:el=>startProject(el.dataset.a,el.dataset.k),
   crew:()=>trainCrew(),
   weekend:()=>startWeekend(),

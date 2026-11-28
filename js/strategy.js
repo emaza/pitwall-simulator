@@ -1,12 +1,17 @@
-'use strict';
+import {clamp} from './util.js';
+import {CIRCUITS} from './calendar.js';
+import {S, TYRES} from './state.js';
+import {lifeEst} from './game.js';
+import {degPen} from './physics.js';
+import {tyre} from './views.js';
 /* ---------- estrategias ---------- */
-function estStints(start,stops,L,lives,c){
+export function estStints(start,stops,L,lives,c){
   const seq=[start,...stops.map(s=>s.tyre)];const ends=[...stops.map(s=>s.lap),L];
   let tot=0,prev=0;
   seq.forEach((k,i)=>{const n=ends[i]-prev;const rate=1/lives[k];for(let j=1;j<=n;j++)tot+=TYRES[k].pace+degPen((j-0.5)*rate);prev=ends[i];});
   return tot+stops.length*(c.pitLoss+2.4);
 }
-function buildStrategies(){
+export function buildStrategies(){
   const w=S.weekend,c=CIRCUITS[w.ci],L=c.laps;
   const lives={S:lifeEst('S'),M:lifeEst('M'),H:lifeEst('H')};
   const out=[];
@@ -36,11 +41,11 @@ function buildStrategies(){
   }
   w.plans=[0,1].map(()=>({start:w.strats[0].start,stops:w.strats[0].stops.map(x=>({...x}))}));
 }
-function planEst(pl){
+export function planEst(pl){
   const w=S.weekend,c=CIRCUITS[w.ci];const ks=[pl.start,...pl.stops.map(x=>x.tyre)];
   if(ks.some(k=>TYRES[k].wet))return null;
   const st=pl.stops.slice().sort((a,b)=>a.lap-b.lap);return estStints(pl.start,st,c.laps,w.lives,c)-w.bestE;
 }
-function samePlan(a,b){return a.start===b.start&&a.stops.length===b.stops.length&&a.stops.every((x,i)=>x.lap===b.stops[i].lap&&x.tyre===b.stops[i].tyre);}
-function stratName(s){return (s.stops.length===1?'1 parada':s.stops.length+' paradas');}
-function tySeq(start,stops){return '<span class="tyseq">'+[start,...stops.map(s=>s.tyre)].map((k,i)=>(i?'<em>›</em>':'')+tyre(k)).join('')+'</span>';}
+export function samePlan(a,b){return a.start===b.start&&a.stops.length===b.stops.length&&a.stops.every((x,i)=>x.lap===b.stops[i].lap&&x.tyre===b.stops[i].tyre);}
+export function stratName(s){return (s.stops.length===1?'1 parada':s.stops.length+' paradas');}
+export function tySeq(start,stops){return '<span class="tyseq">'+[start,...stops.map(s=>s.tyre)].map((k,i)=>(i?'<em>›</em>':'')+tyre(k)).join('')+'</span>';}

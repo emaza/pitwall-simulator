@@ -1,9 +1,18 @@
-'use strict';
+import {SEASONS} from './data.js';
+import {$, clamp, esc, fmtLap, fmtM, num} from './util.js';
+import {CIRCUITS} from './calendar.js';
+import {AREAS, EXP, MODES, PT, R, RISKS, S, TYRES, TYRE_KEYS, avgCar, calLabel, carRank, circuitLife, fmtDate, standingsDrivers, standingsTeams, teamDrivers} from './state.js';
+import {lifeEst, tempWearFactor, wkSetup} from './game.js';
+import {buildStrategies, planEst, samePlan, stratName, tySeq} from './strategy.js';
+import {pc, pr, stopDelta, wearRate} from './physics.js';
+import {SPEEDS, classify, pendingPit, running, scVisible, shownLap} from './race.js';
+import {carState} from './tracks.js';
+import {traits, tyre} from './views.js';
 /* ---------- vista de campeonato y datos ---------- */
-const gpCountry=c=>c.country;
-const posMove=(grid,pos)=>{const d=grid-pos;return d>0?`<span class="up">▲${d}</span>`:d<0?`<span class="dn">▼${-d}</span>`:'<span class="muted">=</span>';};
-let SHEET={open:false,tab:'stand'};
-function sheetStand(){
+export const gpCountry=c=>c.country;
+export const posMove=(grid,pos)=>{const d=grid-pos;return d>0?`<span class="up">▲${d}</span>`:d<0?`<span class="dn">▼${-d}</span>`:'<span class="muted">=</span>';};
+export let SHEET={open:false,tab:'stand'};
+export function sheetStand(){
   const st=standingsTeams(),sd=standingsDrivers(),lt=S.teams[st[0]].points,ld=S.drivers[sd[0]].points;
   const wins=ti=>S.drivers.filter((d,i)=>Math.floor(i/2)===ti).reduce((a,d)=>a+d.wins,0);
   return `<div class="split">
@@ -12,7 +21,7 @@ function sheetStand(){
    <section class="panel"><h3 style="margin-bottom:8px">Pilotos</h3><div class="scroll"><table class="tbl"><thead><tr><th class="n">Pos</th><th></th><th>Piloto</th><th class="n">Pts</th><th class="n">Dif.</th><th class="n">Vict.</th><th class="n">Podios</th></tr></thead><tbody>
    ${sd.map((di,i)=>{const d=S.drivers[di],ti=Math.floor(di/2);return `<tr class="${ti===S.player?'me':''}"><td class="n">${i+1}</td><td class="sw" style="--tc:${S.teams[ti].color}"></td><td>${esc(d.name)} <span class="muted">${S.teams[ti].short}</span></td><td class="n">${d.points}</td><td class="n">${i?'−'+(ld-d.points):''}</td><td class="n">${d.wins}</td><td class="n">${d.podiums}</td></tr>`;}).join('')}</tbody></table></div></section></div>`;
 }
-function sheetResults(){
+export function sheetResults(){
   const H=S.history;const sd=standingsDrivers();
   if(!H.length)return `<section class="panel"><p class="muted">Todavía no se ha disputado ninguna carrera esta temporada.</p></section>`;
   const cell=(h,di)=>{if(!h.res)return '<span class="rp no">·</span>';const r=h.res.find(x=>x.di===di);if(!r)return '<span class="rp no">·</span>';
@@ -29,7 +38,7 @@ function sheetResults(){
    <section class="panel"><h3 style="margin-bottom:8px">Resumen de cada gran premio</h3><div class="scroll"><table class="tbl"><thead><tr><th>Ronda</th><th>Gran premio</th><th>Ganador</th><th>Podio</th><th>Vuelta rápida</th><th class="n">Tus puntos</th></tr></thead><tbody>
    ${H.map(h=>`<tr><td>${h.round+1}</td><td>${esc(CIRCUITS[h.ci].place)} · <span class="muted">${esc(gpCountry(CIRCUITS[h.ci]))}</span>${h.wet?' · lluvia':''}</td><td>${esc(S.drivers[h.winner].name)}</td><td>${h.res?h.res.slice(0,3).map(r=>S.drivers[r.di].code).join(' · '):'—'}</td><td>${h.fl?S.drivers[h.fl.di].code+' '+fmtLap(h.fl.t):'—'}</td><td class="n">${h.pts}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
-function sheetTeams(){
+export function sheetTeams(){
   const st=standingsTeams();
   return `<p class="muted" style="font-size:13px">Valores actuales de cada coche (sobre 100) y de sus pilotos. Los rivales también desarrollan su coche después de cada carrera.</p><div class="tgrid">${st.map((ti,i)=>{const t=S.teams[ti];
     return `<div class="tbox" style="--tc:${t.color}"><div class="row" style="justify-content:space-between"><b style="font:800 20px/1 var(--display);text-transform:uppercase">${esc(t.name)}</b><span class="mono">${i+1}.º · ${t.points} pts</span></div>
@@ -38,7 +47,7 @@ function sheetTeams(){
      <table class="tbl"><thead><tr><th>Piloto</th><th class="n">Ritmo</th><th class="n">Regul.</th><th class="n">Neum.</th><th class="n">Moral</th><th class="n">Pts</th></tr></thead><tbody>
      ${teamDrivers(ti).map(di=>{const d=S.drivers[di];return `<tr><td>${esc(d.name)}</td><td class="n">${d.pace}</td><td class="n">${d.cons}</td><td class="n">${d.tyre}</td><td class="n">${d.morale}</td><td class="n">${d.points}</td></tr>`;}).join('')}</tbody></table></div>`;}).join('')}</div>`;
 }
-function sheetMine(){
+export function sheetMine(){
   const t=PT(),L=S.last;
   return `<div class="split">
    <section class="panel stack"><h3>Tu equipo</h3><div class="kv">
@@ -59,13 +68,13 @@ function sheetMine(){
      <span>Moral</span><b>${L.morale.map(m=>S.drivers[m.di].code+' '+m.before+'→'+m.after).join(' · ')}</b></div>`:'<p class="muted">Aún no hay carreras.</p>'}</section></div>
    <section class="panel"><h3 style="margin-bottom:8px">Tus puntos por carrera</h3><div class="row">${S.history.length?S.history.map(h=>`<span class="tag">${CIRCUITS[h.ci].code} ${h.pts}</span>`).join(''):'<span class="muted">—</span>'}</div></section>`;
 }
-function sheetCal(){
+export function sheetCal(){
   const done=new Map(S.history.map(h=>[h.ci,h]));
   return `<section class="panel"><div class="scroll"><table class="tbl"><thead><tr><th>Ronda</th><th>Fecha</th><th>Gran premio</th><th class="n">Vueltas</th><th>Desgaste</th><th>Adelantar</th><th class="n">Safety Car</th><th class="n">Lluvia</th><th class="n">Boxes</th><th class="n">2 paradas vs 1</th><th>Estado</th></tr></thead><tbody>
    ${CIRCUITS.map((c,i)=>{const h=done.get(i);return `<tr class="${i===S.round&&!h?'me':''}"><td>${i+1}</td><td class="mono" style="font-size:12px;white-space:nowrap">${c.date?fmtDate(c.date):'—'}</td><td>${esc(c.name)}<br><span class="muted" style="font-size:12.5px">${esc(c.place)} · ${esc(gpCountry(c))}</span></td><td class="n">${c.laps} <span class="muted">(${c.realLaps})</span></td><td>${c.wear>=1.2?'Alto':c.wear>=0.95?'Medio':'Bajo'} (×${num(c.wear,2)})</td><td>${num(c.pass,2)}</td><td class="n">${pr(c.sc)}/v</td><td class="n">${Math.round(c.rain*100)} %</td><td class="n">${num(c.pitLoss+2.4,1)} s</td><td class="n">${(stopDelta(c)>=0?'+':'')+num(stopDelta(c),1)} s</td><td>${h?'Ganó '+S.drivers[h.winner].code:i===S.round?'Siguiente':'—'}</td></tr>`;}).join('')}</tbody></table></div>
    <p class="muted" style="font-size:12.5px;margin-top:8px">«2 paradas vs 1»: diferencia estimada entre la mejor estrategia de 2 paradas y la mejor de 1 (negativo = conviene parar dos veces). Es la que usan los rivales para decidir su plan.</p></section>`;
 }
-function sheetHidden(){
+export function sheetHidden(){
   const w=S.weekend;const rows=[];
   if(w){const c=CIRCUITS[w.ci];wkSetup(w);
     rows.push(['Fin de semana',esc(c.name)],['Carga ideal del circuito',w.ideal],
@@ -76,7 +85,7 @@ function sheetHidden(){
   rows.push(['Preferencia de carga de cada piloto',S.drivers.map(d=>d.code+' '+(d.pref==null?'?':(d.pref>0?'+':'')+d.pref)).join(' · ')]);
   return `<details class="spoil panel"><summary>Datos ocultos (destripan parte del juego)</summary><div class="kv" style="margin-top:10px">${rows.map(r=>`<span>${r[0]}</span><b>${r[1]}</b>`).join('')}</div></details>`;
 }
-function renderSheet(){
+export function renderSheet(){
   const el=document.getElementById('sheet');if(!el)return;
   if(!SHEET.open||!S.teams){el.innerHTML='';return;}
   const tabs={stand:'Clasificación',results:'Resultados',teams:'Equipos y pilotos',mine:'Tu equipo',cal:'Calendario'};
@@ -85,10 +94,10 @@ function renderSheet(){
     <div class="sheet-head"><b style="font:800 20px/1 var(--display);text-transform:uppercase">${calLabel(S.cal,S.season)}</b><div class="tabs">${Object.keys(tabs).map(k=>`<button class="btn sm ${SHEET.tab===k?'on':''}" data-act="sheettab" data-v="${k}">${tabs[k]}</button>`).join('')}</div><button class="btn sm" data-act="sheetclose">Cerrar</button></div>
     <div class="sheet-body">${body}${sheetHidden()}</div></div></div>`;
 }
-function openSheet(){SHEET.open=true;if(R&&R.started&&!R.paused&&!R.finished){R.paused=true;R._sheetPaused=true;updateRaceUI();}renderSheet();}
-function closeSheet(){SHEET.open=false;renderSheet();if(R&&R._sheetPaused){R._sheetPaused=false;R.paused=false;updateRaceUI();}}
-function steps(cur){const L=['Libres','Clasificación','Estrategia','Carrera'];const i=L.indexOf(cur);return `<div class="steps">${L.map((x,j)=>`<span class="${j===i?'on':j<i?'done':''}">${x}</span>`).join('')}</div>`;}
-function viewPractice(){
+export function openSheet(){SHEET.open=true;if(R&&R.started&&!R.paused&&!R.finished){R.paused=true;R._sheetPaused=true;updateRaceUI();}renderSheet();}
+export function closeSheet(){SHEET.open=false;renderSheet();if(R&&R._sheetPaused){R._sheetPaused=false;R.paused=false;updateRaceUI();}}
+export function steps(cur){const L=['Libres','Clasificación','Estrategia','Carrera'];const i=L.indexOf(cur);return `<div class="steps">${L.map((x,j)=>`<span class="${j===i?'on':j<i?'done':''}">${x}</span>`).join('')}</div>`;}
+export function viewPractice(){
   const w=S.weekend,c=CIRCUITS[w.ci];const left=3-w.runs.length;
   const arr=w.arrived.length?`<div class="notice">Piezas nuevas en el coche: ${w.arrived.map(a=>`${AREAS[a.area]} <b>+${num(a.gain)}</b>${a.kind==='major'&&a.gain<1.2?' (el paquete no ha dado lo esperado)':''}`).join(' · ')}</div>`:'';
   const ds=teamDrivers(S.player).map(i=>S.drivers[i]);
@@ -116,7 +125,7 @@ function viewPractice(){
    </section>
   </div>`;
 }
-function viewQuali(){
+export function viewQuali(){
   const w=S.weekend,c=CIRCUITS[w.ci];const mine=teamDrivers(S.player);
   let table='';
   if(w.quali){const p=w.quali[0].t;table=`<div class="scroll"><table class="tbl"><thead><tr><th class="n">Pos</th><th></th><th>Piloto</th><th>Equipo</th><th class="n">Tiempo</th><th class="n">Dif.</th></tr></thead><tbody>
@@ -133,7 +142,7 @@ function viewQuali(){
    <section class="panel">${w.quali?`<div class="panel-head"><h3>Parrilla de salida</h3></div>${table}`:`<div class="stack"><h3>Parrilla de salida</h3><p class="muted">Aún no hay tiempos. Los rivales también han trabajado su reglaje y algunos lo habrán clavado mejor que otros.</p></div>`}</section>
   </div>`;
 }
-function viewStrategy(){
+export function viewStrategy(){
   const w=S.weekend,c=CIRCUITS[w.ci];if(!w.strats||!w.plans||w.bestE==null)buildStrategies();const mine=teamDrivers(S.player);const fc=w.fc;
   const gridPos=di=>w.quali.findIndex(q=>q.di===di)+1;
   return `${steps('Estrategia')}
@@ -157,7 +166,7 @@ function viewStrategy(){
    </section>
   </div>`;
 }
-function planEditor(j){
+export function planEditor(j){
   const w=S.weekend,c=CIRCUITS[w.ci],pl=w.plans[j];const e=planEst(pl);
   const ks=[pl.start,...pl.stops.map(x=>x.tyre)];const dry=new Set(ks.filter(k=>!TYRES[k].wet));
   const warn=!ks.some(k=>TYRES[k].wet)&&dry.size<2&&!(w.fc&&w.fc.wetStart);
@@ -176,7 +185,7 @@ function planEditor(j){
     ${warn?'<p class="bad" style="font-size:13px">Con este plan solo usas un compuesto de seco: si la carrera es seca, recibirás 20 s de sanción.</p>':''}
   </div>`;
 }
-function viewRace(){
+export function viewRace(){
   return `<section class="race"><div class="rtitle"><div class="eyebrow">${esc(R.c.place)} · ${R.L} vueltas</div><h2>${esc(R.c.name)}</h2></div>
    <div class="rhead" id="rhead">
      <div class="lapc"><span>Vuelta</span><b id="lapn">0/${R.L}</b></div>
@@ -198,14 +207,14 @@ function viewRace(){
     </div>
    </div></section>`;
 }
-function wetLabel(w){if(w<0.08)return 'Seco';if(w<0.22)return 'Húmedo';if(w<0.45)return 'Mojado';if(w<0.72)return 'Lluvia';return 'Lluvia intensa';}
-function liveOrder(){
+export function wetLabel(w){if(w<0.08)return 'Seco';if(w<0.22)return 'Húmedo';if(w<0.45)return 'Mojado';if(w<0.72)return 'Lluvia';return 'Lluvia intensa';}
+export function liveOrder(){
   if(R.done)return classify().map(car=>({car,st:{finished:!car.dnf,parked:car.dnf},prog:0}));
   const arr=R.cars.map(car=>{const st=carState(car,R.clock);return {car,st,prog:st.prog};});
   arr.sort((a,b)=>b.prog-a.prog);return arr;
 }
-function lastK(car){return Math.min(car.cur-1,R.L);}
-function gapTxt(x,lead,ahead){
+export function lastK(car){return Math.min(car.cur-1,R.L);}
+export function gapTxt(x,lead,ahead){
   if(R.done){const avg=lead.car.total/R.L,g=x.car.total-lead.car.total;if(g>avg)return '+'+Math.floor(g/avg)+' V';return '+'+num(x.car.total-ahead.car.total,1);}
   const d=lead.prog-x.prog;if(d>=1)return '+'+Math.floor(d)+' V';
   if(!R.started)return '';
@@ -216,7 +225,7 @@ function gapTxt(x,lead,ahead){
   if(!a||a.e==null||!m||m.e==null||m.e-a.e<=0.05||ahead.st.lane||x.st.lane)return '+'+num(est,1);
   return '+'+num(m.e-a.e,1);
 }
-function visTyre(car,st){
+export function visTyre(car,st){
   const r=car.rec[car.cur];
   if(!R.started||!r||car.cur>R.L||(st&&(st.parked||st.finished)))return {k:car.tyre,age:car.age,wear:car.wear};
   if(r.pit&&st&&st.lane&&st.boxDone)return {k:r.pit.newTyre,age:0,wear:0};
@@ -226,7 +235,7 @@ function visTyre(car,st){
     w=r.wear+(end-r.wear)*clamp((R.clock-r.s)/(r.e-r.s),0,1);}
   return {k:r.tyre,age:r.age,wear:w};
 }
-function updateHead(){
+export function updateHead(){
   const lapn=$('#lapn');if(!lapn)return;
   lapn.textContent=`${shownLap()}/${R.L}`;
   const wx=$('#wx');wx.textContent=wetLabel(R.wet)+(R.wet>=0.08?' · '+Math.round(R.wet*100)+' %':'');wx.classList.toggle('wet',R.wet>=0.08);
@@ -238,18 +247,18 @@ function updateHead(){
   document.querySelectorAll('[data-act=speed]').forEach(b=>b.classList.toggle('on',+b.dataset.v===R.speed));
 }
 // mejor vuelta visible de cada coche (sin vueltas de parada ni de salida de boxes) y la mejor de todas
-function lapBests(){
+export function lapBests(){
   const bests=new Map();let bestAll=Infinity;
   if(R.started)R.cars.forEach(c=>{let b=Infinity;const K=lastK(c);for(let x=2;x<=K;x++){const q=c.rec[x];if(!q||q.e==null||q.pit||(c.rec[x-1]&&c.rec[x-1].pit))continue;b=Math.min(b,q.e-q.s);}if(b<Infinity){bests.set(c,b);bestAll=Math.min(bestAll,b);}});
   return {bests,bestAll};
 }
 // última vuelta completada y su color: 'fl' morado (la más rápida), 'pb' verde (mejor personal), '' gris
-function lastLapInfo(car,lb){
+export function lastLapInfo(car,lb){
   const k=R.started?lastK(car):0,lr=k>=1?car.rec[k]:null,lt=lr&&lr.e!=null?lr.e-lr.s:null;
   const cls=lt==null||lr.pit?'':Math.abs(lt-lb.bestAll)<1e-6?'fl':Math.abs(lt-(lb.bests.get(car)||0))<1e-6?'pb':'';
   return {lt,cls};
 }
-function renderTower(live){
+export function renderTower(live){
   const lead=live[0];
   const lb=lapBests();
   $('#tower').innerHTML=`<tbody>${live.map((x,i)=>{
@@ -265,24 +274,24 @@ function renderTower(live){
     const d0=car.grid-i;const mv=R.started&&!out?(d0>0?`<span class="up">▲${d0}</span>`:d0<0?`<span class="dn">▼${-d0}</span>`:''):'';
     return `<tr class="${car.player?'me':''} ${out?'dnf':''}"><td class="p">${i+1}</td><td class="sw" style="--tc:${car.team.color}"></td><td class="cd">${car.d.code}</td><td class="st">${mv}</td><td class="gp">${gap}</td><td class="lt ${ltc}">${lt==null||out?'':fmtLap(lt)}</td><td>${tyre(vt.k,false,1-vt.wear)}</td><td class="ag">${vt.age}</td></tr>`;}).join('')}</tbody>`;
 }
-function ctrlKeyOf(live){
+export function ctrlKeyOf(live){
   return R.pc.map(car=>{const i=live.findIndex(x=>x.car===car);const st=(live[i]&&live[i].st)||{};const r=car.rec[car.cur];
     return [i,car.cur,car.dnf&&(st.parked||R.done),car.req,car.mode,JSON.stringify(car.plan),st.lane?1:0,st.boxDone?1:0,st.stopped?1:0,r&&r.pit?1:0,JSON.stringify(R.started&&!car.dnf?pendingPit(car,st):null)].join(',');}).join('|')+'|'+R.finished+'|'+R.started+'|'+R.done+'|'+(()=>{const lb=lapBests();return R.pc.map(c=>lastLapInfo(c,lb).cls).join(',');})();
 }
-function renderCtrls(live){
+export function renderCtrls(live){
   let h=R.pc.map((car,k)=>dcard(car,k,live)).join('');
   const [a,b]=R.pc;const ia=live.findIndex(x=>x.car===a),ib=live.findIndex(x=>x.car===b);
   if(!a.dnf&&!b.dnf&&Math.abs(ia-ib)===1&&R.started&&!R.finished){const ah=ia<ib?a:b,bh=ah===a?b:a;
     h+=`<div class="panel row" style="grid-column:1/-1;justify-content:space-between"><span><span class="lbl">Orden de equipo</span><br><span style="font-size:14px">${ah.d.code} va justo delante de ${bh.d.code}.</span></span><button class="btn" data-act="swap">${ah.d.code}, deja pasar a ${bh.d.code}</button></div>`;}
   $('#ctrls').innerHTML=h;
 }
-function renderOverlay(){
+export function renderOverlay(){
   let ov='';
   if(!R.started)ov=`<div class="overlay"><div class="box"><div class="lights" aria-hidden="true"><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i></div><h2>Coches en parrilla</h2><p class="muted">A velocidad 1× cada vuelta dura lo mismo que en la realidad. Usa 4×, 16× o 60× para acelerar.</p><button class="btn primary big" data-act="go">Salida</button></div></div>`;
   else if(R.done){const top=running().slice(0,3);ov=`<div class="overlay"><div class="box"><div class="eyebrow">Bandera a cuadros</div><div class="podium">${top.map((car,i)=>`<div style="--tc:${car.team.color}"><span class="lbl">P${i+1}</span><b>${car.d.code}</b><span class="muted" style="font-size:12px">${car.team.short}</span></div>`).join('')}</div><button class="btn primary big" data-act="results">Ver resultados</button></div></div>`;}
   $('#overlay').innerHTML=ov;
 }
-function refreshUI(){
+export function refreshUI(){
   if(!R||!$('#rhead'))return;
   const live=liveOrder();
   updateHead();renderTower(live);
@@ -291,17 +300,17 @@ function refreshUI(){
   if(R.logDirty){R.logDirty=false;$('#log').innerHTML=R.log.map(l=>`<li class="${l.kind}"><span class="lv">V${l.lap}</span><span>${esc(l.text)}</span></li>`).join('');}
   const ok=(R.started?1:0)+'|'+(R.done?1:0);if(ok!==R.ovKey){R.ovKey=ok;renderOverlay();}
 }
-const DCATS={pit:'Paradas',strat:'Estrategia',pass:'Adelantamientos',inc:'Incidentes',race:'Carrera y clima'};
-function dlogRows(){const w=R.dwho;return R.dlog.filter(e=>R.dcats[e.cat]&&(w==='all'||(w==='mine'?e.me:(e.who||[]).includes(+w))));}
-function renderDlog(){
+export const DCATS={pit:'Paradas',strat:'Estrategia',pass:'Adelantamientos',inc:'Incidentes',race:'Carrera y clima'};
+export function dlogRows(){const w=R.dwho;return R.dlog.filter(e=>R.dcats[e.cat]&&(w==='all'||(w==='mine'?e.me:(e.who||[]).includes(+w))));}
+export function renderDlog(){
   const f=$('#dfil'),box=$('#dlog');if(!f||!box)return;
   f.innerHTML=Object.keys(DCATS).map(k=>`<button class="btn sm ${R.dcats[k]?'on':''}" data-act="dcat" data-v="${k}">${DCATS[k]} <span class="mono">${R.dlog.filter(e=>e.cat===k).length}</span></button>`).join('')+
     `<span class="seg" role="group" aria-label="Filtrar por piloto" style="margin-left:auto">${[['all','Todos'],['mine','Mis pilotos'],...R.pc.map(c=>[String(c.di),c.d.code])].map(([v,l])=>`<button class="btn sm ${String(R.dwho)===v?'on':''}" data-act="dwho" data-v="${v}">${l}</button>`).join('')}</span>`;
   const rows=dlogRows();const show=rows.slice(-300).reverse();
   box.innerHTML=show.length?show.map(e=>`<div class="dl ${e.cat}${e.me?' me':''}"><span class="lv">V${e.n}</span><span class="dc">${DCATS[e.cat]}</span><span class="tx">${esc(e.txt)}</span></div>`).join('')+(rows.length>300?`<p class="muted" style="font-size:12px;padding:6px">Se muestran las 300 más recientes de ${rows.length}. «Copiar registro» copia todas.</p>`:''):'<p class="muted" style="font-size:13px">Todavía no hay decisiones con estos filtros.</p>';
 }
-function updateRaceUI(){if(!R)return;R.ctrlKey='';R.ovKey='';R.logDirty=true;refreshUI();}
-function dcard(car,k,live){
+export function updateRaceUI(){if(!R)return;R.ctrlKey='';R.ovKey='';R.logDirty=true;refreshUI();}
+export function dcard(car,k,live){
   const d=car.d;const i=live.findIndex(x=>x.car===car);const x=live[i];const st=x.st||{};
   if(car.dnf&&(st.parked||R.done))return `<div class="panel dcard" style="--tc:${car.team.color}"><div class="dc-top"><span class="pos">—</span><span class="code">${d.code}</span><span class="muted">${esc(d.name)}</span></div><p class="bad">Retirado en la vuelta ${car.dnfLap}: ${esc(car.why.toLowerCase())}.</p></div>`;
   const pos=i+1,ah=live[i-1],bh=live[i+1];
@@ -333,7 +342,7 @@ function dcard(car,k,live){
    ${boxUI}
   </div>`;
 }
-function viewResults(){
+export function viewResults(){
   const L=S.last,c=CIRCUITS[L.ci];const f=L.fin;
   return `<div class="hq">
    <section class="panel" style="grid-column:1/-1">
@@ -361,7 +370,7 @@ function viewResults(){
    </section>
   </div>`;
 }
-function viewSeason(){
+export function viewSeason(){
   const se=S.seasonEnd;const st=standingsTeams();const sd=standingsDrivers();const champ=S.drivers[sd[0]];
   const verdict=se.diff>0?'Has superado el objetivo. La directiva amplía tu contrato y el presupuesto.':se.diff===0?'Objetivo cumplido. La directiva confía en ti para otra temporada.':'No has llegado al objetivo, pero la directiva te da otra oportunidad.';
   return `<div class="hq">
@@ -376,7 +385,7 @@ function viewSeason(){
    <section class="panel"><h3 style="margin-bottom:8px">Pilotos</h3><table class="tbl"><tbody>${sd.map((di,i)=>`<tr class="${Math.floor(di/2)===S.player?'me':''}"><td class="n">${i+1}</td><td class="sw" style="--tc:${S.teams[Math.floor(di/2)].color}"></td><td>${esc(S.drivers[di].name)}</td><td class="n">${S.drivers[di].points}</td></tr>`).join('')}</tbody></table></section>
   </div>`;
 }
-function viewFired(){
+export function viewFired(){
   const pos=standingsTeams().indexOf(S.player)+1;
   return `<section class="panel stack" style="max-width:640px;margin:8vh auto 0">
     <div class="eyebrow">Comunicado oficial</div><h2>${esc(PT().name)} prescinde de su director de equipo</h2>

@@ -1,21 +1,30 @@
-'use strict';
+import {REAL_WX} from './data.js';
+import {clamp, esc, fmtLap, num, pick, rand, randInt, rnd} from './util.js';
+import {CIRCUITS} from './calendar.js';
+import {sndRadio} from './sound.js';
+import {MODES, R, S, TYRES, save, setR, teamDrivers} from './state.js';
+import {realWxText, setupOff, tempWearFactor, wkSetup} from './game.js';
+import {WARM, aiPit, condTyre, degPen, dlog, duelMsgs, lapTime, pc, pitTime, playerPit, pr, slickRisk, stopDelta, tn, twoOk, wearRate, wetPen} from './physics.js';
+import {carState, getTrack} from './tracks.js';
+import {updateRaceUI, wetLabel} from './sheet.js';
+import {render} from './ui.js';
 /* ---------- carrera ---------- */
-const SPEEDS=[1,4,16,60];
-const PIT={span:0.085,gLine:0.62};PIT.fin=1-PIT.gLine*PIT.span;PIT.fout=(1-PIT.gLine)*PIT.span;
-const boxG=ti=>0.2+ti*0.036;
-function startRace(){
+export const SPEEDS=[1,4,16,60];
+export const PIT={span:0.085,gLine:0.62};PIT.fin=1-PIT.gLine*PIT.span;PIT.fout=(1-PIT.gLine)*PIT.span;
+export const boxG=ti=>0.2+ti*0.036;
+export function startRace(){
   const w=S.weekend,c=CIRCUITS[w.ci];
-  R={c,L:c.laps,lap:0,clock:0,speed:4,paused:true,started:false,finished:false,done:false,cars:[],sc:{active:false,left:0},scWin:{from:Infinity,to:Infinity},
-     tempWear:tempWearFactor(w.trackC),wet:w.rain&&w.rain.start===0?w.rain.wet0:0,maxWet:w.rain&&w.rain.start===0?w.rain.wet0:0,rain:w.rain,log:[],pend:[],autoPause:true,fastest:{t:Infinity,car:null},track:getTrack(w.ci),pc:[],duels:[],lapMsgs:[],dlog:[],dlogDirty:true,dcats:{pit:1,strat:1,pass:1,inc:1,race:1},dwho:'all',uiT:0,uiNow:true,ctrlKey:'',ovKey:'',logDirty:true};
+  setR({c,L:c.laps,lap:0,clock:0,speed:4,paused:true,started:false,finished:false,done:false,cars:[],sc:{active:false,left:0},scWin:{from:Infinity,to:Infinity},
+     tempWear:tempWearFactor(w.trackC),wet:w.rain&&w.rain.start===0?w.rain.wet0:0,maxWet:w.rain&&w.rain.start===0?w.rain.wet0:0,rain:w.rain,log:[],pend:[],autoPause:true,fastest:{t:Infinity,car:null},track:getTrack(w.ci),pc:[],duels:[],lapMsgs:[],dlog:[],dlogDirty:true,dcats:{pit:1,strat:1,pass:1,inc:1,race:1},dwho:'all',uiT:0,uiNow:true,ctrlKey:'',ovKey:'',logDirty:true});
   w.quali.forEach((q,i)=>{
     const ti=q.ti,team=S.teams[ti],d=S.drivers[q.di],player=ti===S.player;
     // la IA decide antes de la salida si hará 1 o 2 paradas según lo que conviene en este circuito
-    const dlt=stopDelta(c),p2=clamp(0.5-dlt/6,0.05,0.9),tgt=player?null:(Math.random()<p2?2:1);
+    const dlt=stopDelta(c),p2=clamp(0.5-dlt/6,0.05,0.9),tgt=player?null:(rnd()<p2?2:1);
     let tyreK;
     if(player)tyreK=w.plans[q.di%2].start;
     else if(R.wet>0.22)tyreK=R.wet>0.68+rand(-0.05,0.05)?'W':'I';
-    else if(tgt===2)tyreK=Math.random()<0.75?'S':'M';
-    else tyreK=i<10?(Math.random()<0.7?'M':'S'):pick(['H','H','M','M','S']);
+    else if(tgt===2)tyreK=rnd()<0.75?'S':'M';
+    else tyreK=i<10?(rnd()<0.7?'M':'S'):pick(['H','H','M','M','S']);
     const car={di:q.di,ti,team,d,player,grid:i,total:i*0.3,prev:i*0.3,tyre:tyreK,wear:0,age:0,stops:0,used:[tyreK],mode:'normal',
       plan:[],req:null,dnf:false,dnfLap:0,why:'',last:null,best:Infinity,
       setupPen:player?setupOff(q.di%2)*0.09:w.aiErr[ti]*0.07,
@@ -33,24 +42,24 @@ function startRace(){
   radio(`Bienvenido al muro. ${c.laps} vueltas en ${c.place}. Probabilidad de lluvia: ${fc.pct} %${fc.from?` (ventana probable: V${fc.from}–V${fc.to})`:''}.`,'info');
   S.phase='race';save();render();
 }
-function running(){return R.cars.filter(c=>!c.dnf).sort((a,b)=>a.total-b.total);}
-function classify(){return running().concat(R.cars.filter(c=>c.dnf).sort((a,b)=>b.dnfLap-a.dnfLap));}
-function shownLap(){if(!R.started)return 0;if(R.finished)return R.L;return clamp(R.lap,1,R.L);}
-function scVisible(){return R.clock>=R.scWin.from&&R.clock<R.scWin.to;}
-function radio(text,kind,o){o=o||{};const e={text,kind:kind||'info',at:o.at==null?R.clock:o.at,pause:!!o.pause,key:o.key,cond:o.cond};
+export function running(){return R.cars.filter(c=>!c.dnf).sort((a,b)=>a.total-b.total);}
+export function classify(){return running().concat(R.cars.filter(c=>c.dnf).sort((a,b)=>b.dnfLap-a.dnfLap));}
+export function shownLap(){if(!R.started)return 0;if(R.finished)return R.L;return clamp(R.lap,1,R.L);}
+export function scVisible(){return R.clock>=R.scWin.from&&R.clock<R.scWin.to;}
+export function radio(text,kind,o){o=o||{};const e={text,kind:kind||'info',at:o.at==null?R.clock:o.at,pause:!!o.pause,key:o.key,cond:o.cond};
   if(e.at<=R.clock)releaseMsg(e);else R.pend.push(e);}
-function releaseMsg(e){if(e.cond&&!e.cond())return;e.lap=shownLap();R.log.unshift(e);if(R.log.length>80)R.log.pop();toast(e);R.logDirty=true;
+export function releaseMsg(e){if(e.cond&&!e.cond())return;e.lap=shownLap();R.log.unshift(e);if(R.log.length>80)R.log.pop();toast(e);R.logDirty=true;
   if(R.started)sndRadio(e.pause);
   if(e.pause&&R.autoPause&&R.started&&!R.finished){R.paused=true;R.uiNow=true;}}
-function flushMsgs(){if(!R.pend.length)return;R.pend.sort((a,b)=>a.at-b.at);while(R.pend.length&&R.pend[0].at<=R.clock){releaseMsg(R.pend.shift());if(R.paused)break;}}
-function toast(e){const box=document.getElementById('toasts');if(!box)return;const el=document.createElement('div');el.className='toast '+e.kind;el.innerHTML=`<span class="lv">V${e.lap}</span><span>${esc(e.text)}</span>`;el.addEventListener('click',()=>el.remove());box.appendChild(el);while(box.children.length>3)box.firstElementChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),300);},4200);}
-function clearToasts(){const b=document.getElementById('toasts');if(b)b.innerHTML='';}
-function retire(car,n,why){
+export function flushMsgs(){if(!R.pend.length)return;R.pend.sort((a,b)=>a.at-b.at);while(R.pend.length&&R.pend[0].at<=R.clock){releaseMsg(R.pend.shift());if(R.paused)break;}}
+export function toast(e){const box=document.getElementById('toasts');if(!box)return;const el=document.createElement('div');el.className='toast '+e.kind;el.innerHTML=`<span class="lv">V${e.lap}</span><span>${esc(e.text)}</span>`;el.addEventListener('click',()=>el.remove());box.appendChild(el);while(box.children.length>3)box.firstElementChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),300);},4200);}
+export function clearToasts(){const b=document.getElementById('toasts');if(b)b.innerHTML='';}
+export function retire(car,n,why){
   car.dnf=true;car.dnfLap=n;car.why=why;car.dnfEst=car.last||R.c.base;car.dnfF=rand(0.1,0.9);car.dnfAt=car.total+car.dnfF*car.dnfEst;
   if(car.player)radio(`¡${car.d.code} se retira! ${why}.`,'bad',{at:car.dnfAt,pause:true});
   else radio(`Abandono de ${car.d.code} (${car.team.short}): ${why.toLowerCase()}.`,'info',{at:car.dnfAt});
 }
-function updateWeather(n){
+export function updateWeather(n){
   const rp=R.rain,before=R.wet;
   if(rp&&n===rp.warn)radio('Radar: se acerca lluvia, debería llegar en 2–4 vueltas.','warn');
   let target=0;if(rp&&n>=rp.start&&n<rp.start+rp.dur)target=rp.peak;
@@ -65,7 +74,7 @@ function updateWeather(n){
   if(before>=0.6&&w<0.6&&w>0.25)radio('Remite la lluvia: los intermedios ya van mejor que los de lluvia.','info');
   if(before>=0.22&&w<0.22)radio('Se forma la línea seca: los slicks ya son más rápidos.','warn',{pause:true});
 }
-function computeLap(){
+export function computeLap(){
   const n=++R.lap,c=R.c,L=R.L;
   const order=running();const startPos=new Map(order.map((car,i)=>[car,i]));
   const lead0=order[0].total;
@@ -77,7 +86,7 @@ function computeLap(){
   order.forEach(car=>{if(car.player)return;const m=!sc&&L-n<5&&car.wear<0.85&&R.wet<0.3?'push':'normal';
     if(m!==car.mode){dlog('strat',car,`${car.d.code}: cambia a ritmo ${MODES[m].label.toLowerCase()} (${m==='push'?'quedan '+(L-n+1)+' v. y gomas al '+pc(car.wear):'deja de atacar'}).`);car.mode=m;}});
   order.forEach(car=>{
-    if(!sc&&car.wear>1.05){const pp=(R.c.perLap||1)*(car.wear-1.0)*0.35,roll=Math.random();if(roll<pp){car.punct=true;dlog('inc',car,`${car.d.code}: PINCHAZO con gomas al ${pc(car.wear)} (prob. ${pr(pp)} por vuelta, dado ${pc(roll)}).`);}}
+    if(!sc&&car.wear>1.05){const pp=(R.c.perLap||1)*(car.wear-1.0)*0.35,roll=rnd();if(roll<pp){car.punct=true;dlog('inc',car,`${car.d.code}: PINCHAZO con gomas al ${pc(car.wear)} (prob. ${pr(pp)} por vuelta, dado ${pc(roll)}).`);}}
     let to=car.player?playerPit(car,n):aiPit(car,n);
     if(car.punct&&!to)to=car.player&&car.plan.length?car.plan.shift().tyre:condTyre(car,L-n);
     car.pitTo=to;
@@ -96,13 +105,13 @@ function computeLap(){
     const why=`regularidad ${d.cons}, ritmo ${M.label.toLowerCase()}${R.wet>0.05?', pista '+pc(R.wet):''}${slickRisk(car)>1?', slicks en mojado ×'+num(slickRisk(car),1):''}${n===1?', 1.ª vuelta ×4':''}`;
     if(!sc){
       const pm=(R.c.perLap||1)*0.010*(1+(90-d.cons)/15)*M.risk*(1+R.wet*3)*Math.sqrt(slickRisk(car));
-      if(Math.random()<pm){const loss=rand(0.8,3.5);t+=loss;dlog('inc',car,`${car.d.code}: error, pierde ${num(loss)} s (prob. ${pr(pm)} por vuelta: ${why}).`);if(car.player)radio(`${car.d.code} se pasa de frenada y pierde ${num(loss)} s.`,'warn',{at:s+t*0.5});}
+      if(rnd()<pm){const loss=rand(0.8,3.5);t+=loss;dlog('inc',car,`${car.d.code}: error, pierde ${num(loss)} s (prob. ${pr(pm)} por vuelta: ${why}).`);if(car.player)radio(`${car.d.code} se pasa de frenada y pierde ${num(loss)} s.`,'warn',{at:s+t*0.5});}
       const pcr=(R.c.perLap||1)*0.0006*(1+Math.max(0,90-d.cons)/10)*M.risk*(1+R.wet*7)*slickRisk(car)*(n===1?4:1);
-      if(Math.random()<pcr){retire(car,n,'Accidente');const roll=Math.random();const scY=roll<0.75&&crashAt==null;if(scY)crashAt=car.dnfAt;
+      if(rnd()<pcr){retire(car,n,'Accidente');const roll=rnd();const scY=roll<0.75&&crashAt==null;if(scY)crashAt=car.dnfAt;
         dlog('inc',car,`${car.d.code}: ACCIDENTE y abandono (prob. ${pr(pcr)} por vuelta: ${why}). ${scY?'Provoca Safety Car (prob. 75 %, dado '+pc(roll)+').':crashAt!=null&&roll<0.75?'Ya hay otro incidente que saca el Safety Car.':'No sale Safety Car (prob. 75 %, dado '+pc(roll)+').'}`);return;}
     }
     const pf=(R.c.perLap||1)*(100-car.team.rel)/100*0.004*M.rel;
-    if(Math.random()<pf){const why2=pick(['Motor','Caja de cambios','Hidráulica','Frenos','Electrónica','Sobrecalentamiento']);retire(car,n,why2);dlog('inc',car,`${car.d.code}: AVERÍA (${why2.toLowerCase()}) y abandono (prob. ${pr(pf)} por vuelta: fiabilidad ${Math.round(car.team.rel)}, ritmo ${M.label.toLowerCase()}).`);return;}
+    if(rnd()<pf){const why2=pick(['Motor','Caja de cambios','Hidráulica','Frenos','Electrónica','Sobrecalentamiento']);retire(car,n,why2);dlog('inc',car,`${car.d.code}: AVERÍA (${why2.toLowerCase()}) y abandono (prob. ${pr(pf)} por vuelta: fiabilidad ${Math.round(car.team.rel)}, ritmo ${M.label.toLowerCase()}).`);return;}
     if(car.pitTo){car.pitInfo=pitTime(car,s,t);car.driveT=t;t+=car.pitInfo.total;const pi=car.pitInfo;
       dlog('pit',car,`${car.d.code}: parada de ${num(pi.stop)} s${pi.slow?' (lenta: error de los mecánicos)':''}${pi.wait?', espera '+num(pi.wait)+' s a que su compañero deje el box':''}; pierde ${num(pi.total)} s en total${sc?' (con Safety Car el carril cuesta ×0,55)':''}. Mecánicos ${Math.round(car.team.crew)}.`);}
     car.lapT=t;car.newT=car.total+t;
@@ -119,14 +128,14 @@ function computeLap(){
       for(const bc of cands){
         const delta=bc.newT-car.newT;
         const p=clamp(0.08+(delta+0.1)*c.pass*(n===1?1.7:1)*(R.wet>0.3?1.25:1),0.03,0.92);
-        const roll=Math.random(),ok=roll<p;
+        const roll=rnd(),ok=roll<p;
         dlog('pass',[car,bc],`${car.d.code}${md(car)} ataca a ${bc.d.code}${md(bc)}: le habría sacado ${num(delta,2)} s en la vuelta → prob. ${pc(p)} = 0,08 + (${num(delta,2)} + 0,1) × facilidad ${num(c.pass,2)}${n===1?' × 1,7 (1.ª vuelta)':''}${R.wet>0.3?' × 1,25 (mojado)':''}${p>=0.92?', limitada al 92 %':p<=0.03?', mínimo 3 %':''}; dado ${pc(roll)} → ${ok?'ADELANTA':'se queda detrás'}.`);
         // si falla se queda detrás de este coche, pero sigue delante de los que ya había pasado
         if(!ok){car.newT=bc.newT+Math.min(rand(0.15,0.5),(lastPassT-bc.newT)/2);break;}
         passed.add(car.di+'>'+bc.di);lastPassT=bc.newT;
       }
       const ahead=done.reduce((m,x)=>x.newT<=car.newT&&x.newT>m?x.newT:m,-Infinity);
-      if(car.newT<ahead+0.15){let t2=ahead+0.15+Math.random()*0.1;if(t2>=lastPassT-0.02)t2=(Math.max(ahead,car.newT)+lastPassT)/2;car.newT=Math.max(car.newT,t2);}
+      if(car.newT<ahead+0.15){let t2=ahead+0.15+rnd()*0.1;if(t2>=lastPassT-0.02)t2=(Math.max(ahead,car.newT)+lastPassT)/2;car.newT=Math.max(car.newT,t2);}
     }
     done.push(car);
   }
@@ -170,7 +179,7 @@ function computeLap(){
   if(R.sc.active){R.sc.left--;if(R.sc.left<=0){dlog('race',null,`Safety Car: última vuelta en pista (V${n}); se retira al final.`);R.sc.active=false;const le=Math.min(...now.map(x=>x.total));R.scWin.inLap=lead0;R.scWin.to=le-2;
     radio('SAFETY CAR IN THIS LAP: el Safety Car entra en boxes al final de esta vuelta. Preparad la relanzada.','sc',{at:lead0});
     radio('Bandera verde: relanzada, se puede adelantar.','good',{at:le-2});}}
-  else if(n<L-1&&(crashAt!=null||Math.random()<c.sc*(c.perLap||1)*(1+R.wet*2))){
+  else if(n<L-1&&(crashAt!=null||rnd()<c.sc*(c.perLap||1)*(1+R.wet*2))){
     R.sc={active:true,left:randInt(1,3)};
     dlog('race',null,`Safety Car: ${crashAt!=null?'sale por un accidente':'sale por un incidente en pista (prob. '+pr(c.sc*(1+R.wet*2))+' por vuelta en este circuito'+(R.wet>0?', ×'+num(1+R.wet*2,2)+' por el mojado':'')+')'}; durará ${R.sc.left} ${R.sc.left===1?'vuelta':'vueltas'} (al azar entre 1 y 3).`);
     const le=Math.min(...now.map(x=>x.total));const at=crashAt!=null?crashAt+rand(3,8):lead0+rand(0.25,0.85)*(le-lead0);
@@ -178,12 +187,12 @@ function computeLap(){
     radio(`¡SAFETY CAR! Parar ahora cuesta unos ${num(c.pitLoss*0.55+2.4,0)} s en vez de ${num(c.pitLoss+2.4,0)}.`,'sc',{at,pause:true});
   }
 }
-function endRace(){
+export function endRace(){
   R.finished=true;
   if(R.maxWet<0.15)running().forEach(car=>{if(!twoOk(car)){car.total+=20;car.pen=20;radio(`${car.d.code} recibe 20 s de sanción por no usar dos compuestos.`,car.player?'bad':'info');}});
   const w=running()[0];if(w)radio(`¡Bandera a cuadros! Gana ${w.d.name} (${w.team.name}).`,'good');
 }
-function teamOrder(){
+export function teamOrder(){
   const [a,b]=R.pc;if(a.dnf||b.dnf)return;const run=running();const ia=run.indexOf(a),ib=run.indexOf(b);
   if(Math.abs(ia-ib)!==1)return;const ahead=ia<ib?a:b,behind=ia<ib?b:a;
   const t=ahead.total;ahead.total=behind.total+0.35;behind.total=t;
@@ -193,20 +202,20 @@ function teamOrder(){
   radio(`Orden de equipo: ${ahead.d.code} deja pasar a ${behind.d.code}. A ${ahead.d.code} no le ha hecho ninguna gracia.`,'warn');
   updateRaceUI();
 }
-function cancelNextPlanned(car){
+export function cancelNextPlanned(car){
   if(!car.plan.length)return null;const p=car.plan.shift();
   radio(`${car.d.code}: parada prevista en la V${p.lap} cancelada, la sustituye esta parada.${car.plan.length?' Sigue prevista la de la V'+car.plan[0].lap+'.':''}`,'info');
   return p;
 }
 // parada ya calculada (esta vuelta o la siguiente) y si todavía se puede anular
-function pendingPit(car,st){
+export function pendingPit(car,st){
   const m=car.cur,n=R.lap;
   for(const x of [m,m+1]){const r=car.rec[x];if(x>n||!r||!r.pit)continue;
     if(x===m&&(st.lane||st.f==null||st.f>=PIT.fin-0.01))return {lap:x,locked:true};
     return {lap:x,locked:false};}
   return null;
 }
-function cancelPit(car){
+export function cancelPit(car){
   if(car.dnf||R.finished||!R.started)return;
   const st=carState(car,R.clock),pp=pendingPit(car,st);if(!pp||pp.locked)return;
   const m=pp.lap,n=R.lap,r=car.rec[m],pit=r.pit,old=r.tyre;
@@ -225,7 +234,7 @@ function cancelPit(car){
   dlog('pit',car,`${car.d.code} (tú): cancela la parada de la V${m}; sigue con ${tn(old)} (${pc(car.wear)} de desgaste).`);
   radio(`${car.d.code}: parada cancelada, seguimos en pista con ${TYRES[old].name.toLowerCase()}.${pit.replaced&&pit.replaced.lap>n?' Recuperamos la parada prevista en la V'+pit.replaced.lap+'.':''}`,'info');
 }
-function boxNow(car,k){
+export function boxNow(car,k){
   if(car.dnf||R.finished)return;
   const n=R.lap;
   if(R.started){

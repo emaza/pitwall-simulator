@@ -12,6 +12,12 @@ python3 -m http.server
 
 y abre `http://localhost:8000`.
 
+Tests de la lógica, sin dependencias (Node 20 o posterior):
+
+```sh
+npm test
+```
+
 ## Documentación
 
 - [Guía del jugador](docs/GUIA.md): todo lo que necesitas saber para jugar.
