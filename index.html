@@ -220,6 +220,8 @@ table{border-collapse:collapse;width:100%}
 .mmenu hr{border:0;border-top:1px solid var(--line);margin:3px 0}
 .mmenu .btn{width:100%}
 .mmenu .mwarn{margin:0;font-size:12.5px;color:var(--bad)}
+.mmenu .btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,transparent);background:color-mix(in srgb,var(--bad) 10%,var(--panel-2))}
+.mmenu .btn.danger:hover{background:color-mix(in srgb,var(--bad) 20%,var(--panel-2));border-color:var(--bad)}
 #rc{width:100%;aspect-ratio:16/8.2;display:block;background:#090d11}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,9,12,.62);padding:16px}
 .overlay .box{text-align:center;display:grid;gap:14px;justify-items:center;max-width:460px}
@@ -1928,7 +1930,7 @@ const SND_LBL=[['imp','Notificaciones importantes'],['radio','Notificaciones de 
 function menuHTML(){const lose=S.phase==='race'&&R&&R.started&&!R.finished;
   return `<h4><span aria-hidden="true">${sndAny()?'🔊':'🔇'}</span>Sonido</h4>
     ${SND_LBL.map(([ch,l])=>`<label class="chk"><input type="checkbox" data-snd="${ch}" ${sndOn(ch)?'checked':''}> ${l}</label>`).join('')}
-    <hr><button class="btn sm" data-act="exit">⌂ Salir al menú</button>${lose?'<p class="mwarn">Se pierde la carrera.</p>':''}`;}
+    <hr>${lose?'<button class="btn sm danger" data-act="exit">✕ Cancelar carrera</button><p class="mwarn">Se pierde la carrera.</p>':'<button class="btn sm" data-act="exit">⌂ Salir al menú</button>'}`;}
 function openMenu(btn){closeMenu();const m=document.createElement('div');m.className='mmenu';m.setAttribute('role','dialog');m.setAttribute('aria-label','Menú');m.innerHTML=menuHTML();
   document.body.appendChild(m);MENU={el:m,btn};btn.setAttribute('aria-expanded','true');
   const r=btn.getBoundingClientRect(),w=m.offsetWidth;m.style.top=Math.round(r.bottom+6)+'px';m.style.left=Math.round(Math.max(12,Math.min(r.right-w,innerWidth-w-12)))+'px';
