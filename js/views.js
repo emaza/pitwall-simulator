@@ -66,27 +66,24 @@ function safetyCarLevel(chance) {
 // ficha de características del circuito (en la sede)
 export function circuitTraits(circuit) {
   return (
-    `<div class="traits">\n   <div class="trait">` +
-    `<span>Aerodinámica</span>${ratingDots(circuit.w[0] * 10)}</div>\n` +
-    `   <div class="trait">` +
-    `<span>Motor</span>${ratingDots(circuit.w[1] * 8)}</div>\n` +
-    `   <div class="trait">` +
-    `<span>Chasis</span>${ratingDots(circuit.w[2] * 8)}</div>\n` +
-    `   <div class="trait"><span>Vueltas</span>` +
-    `<b>${circuit.laps}</b></div>\n` +
-    `   <div class="trait"><span>Desgaste</span>` +
-    `<b>${wearLevel(circuit.wear)}</b></div>\n` +
-    `   <div class="trait"><span>Adelantar</span>` +
-    `<b>${overtakingLevel(circuit.pass)}</b></div>\n` +
-    `   <div class="trait">` +
-    `<span>Pérdida en boxes</span>` +
-    `<b>${formatNumber(circuit.pitLoss + 2.4, 0)} s</b></div>\n` +
-    `   <div class="trait"><span>Safety Car</span>` +
-    `<b>${safetyCarLevel(circuit.sc)}</b></div>\n` +
-    `   <div class="trait">` +
-    `<span>Lluvia (histórico)</span>` +
-    `<b>${Math.round(circuit.rain * 100)} %</b></div>\n` +
-    `  </div>`
+    `<div class="traits"><div class="trait">` +
+    `<span>Aerodinámica</span>${ratingDots(circuit.w[0] * 10)}</div>` +
+    `<div class="trait">` +
+    `<span>Motor</span>${ratingDots(circuit.w[1] * 8)}</div>` +
+    `<div class="trait">` +
+    `<span>Chasis</span>${ratingDots(circuit.w[2] * 8)}</div>` +
+    `<div class="trait"><span>Vueltas</span>` +
+    `<b>${circuit.laps}</b></div><div class="trait">` +
+    `<span>Desgaste</span>` +
+    `<b>${wearLevel(circuit.wear)}</b></div>` +
+    `<div class="trait"><span>Adelantar</span>` +
+    `<b>${overtakingLevel(circuit.pass)}</b></div>` +
+    `<div class="trait"><span>Pérdida en boxes</span>` +
+    `<b>${formatNumber(circuit.pitLoss + 2.4, 0)} s</b></div>` +
+    `<div class="trait"><span>Safety Car</span>` +
+    `<b>${safetyCarLevel(circuit.sc)}</b></div>` +
+    `<div class="trait"><span>Lluvia (histórico)</span>` +
+    `<b>${Math.round(circuit.rain * 100)} %</b></div></div>`
   );
 }
 
@@ -98,8 +95,8 @@ function boardLevel(board) {
 }
 
 const MENU_BUTTON =
-  '<button class="btn sm" data-act="menu" title="Sonido y ' +
-  'salir" aria-haspopup="true" aria-expanded="false">⌂ Menú ▾</button>';
+  `<button class="btn sm" data-act="menu" ` +
+  `title="Sonido y salir" aria-haspopup="true" aria-expanded="false">⌂ Menú ▾</button>`;
 
 // barra superior: equipo, ronda, presupuesto, objetivo, campeonato, menú y confianza de la directiva
 export function topBar() {
@@ -113,34 +110,34 @@ export function topBar() {
   if (game.mode === 'single')
     return (
       `<header class="${barClass}">` +
-      `<div class="bar-in gut">\n    <div class="brand">` +
-      `<span class="livery"></span>${escapeHtml(team.name)}</div>\n` +
-      `    <div class="bstat">` +
+      `<div class="bar-in gut"><div class="brand">` +
+      `<span class="livery"></span>${escapeHtml(team.name)}</div>` +
+      `<div class="bstat">` +
       `<span>${calendarLabel(game.cal)}</span>` +
-      `<b>${escapeHtml(CIRCUITS[0].name)}</b></div>\n` +
-      `    <div class="grow"></div>` +
+      `<b>${escapeHtml(CIRCUITS[0].name)}</b></div>` +
+      `<div class="grow"></div>` +
       `<button class="btn sm" data-act="sheet">Datos</button>${MENU_BUTTON}</div></header>`
     );
   const boardMeter =
     `<div class="conf"><div class="bstat">` +
     `<span>Confianza de la directiva</span>` +
     `<b>${Math.round(board)} / 100</b></div>` +
-    `<div class="meter ${boardLevel(board)}"><i style="width:${board}%"></i></div></div>`;
+    `<div class="meter ${boardLevel(board)}">` +
+    `<i style="width:${board}%"></i></div></div>`;
   return (
     `<header class="${barClass}">` +
-    `<div class="bar-in gut">\n    <div class="brand">` +
-    `<span class="livery"></span>${escapeHtml(team.name)}</div>\n` +
-    `    <div class="bstat">` +
+    `<div class="bar-in gut"><div class="brand">` +
+    `<span class="livery"></span>${escapeHtml(team.name)}</div>` +
+    `<div class="bstat">` +
     `<span>${calendarLabel(game.cal, game.season)}</span>` +
-    `<b>Ronda ${round}</b></div>\n` +
-    `    <div class="bstat"><span>Presupuesto</span>` +
-    `<b>${formatMoney(game.money)}</b></div>\n` +
-    `    <div class="bstat"><span>Objetivo</span>` +
-    `<b>P${game.target} constructores</b></div>\n` +
-    `    <div class="grow"></div>\n` +
-    `    <button class="btn sm" data-act="sheet">Campeonato</button>\n` +
-    `    ${MENU_BUTTON}\n    ${boardMeter}\n` +
-    `  </div></header>`
+    `<b>Ronda ${round}</b></div><div class="bstat">` +
+    `<span>Presupuesto</span>` +
+    `<b>${formatMoney(game.money)}</b></div>` +
+    `<div class="bstat"><span>Objetivo</span>` +
+    `<b>P${game.target} constructores</b></div>` +
+    `<div class="grow"></div>` +
+    `<button class="btn sm" data-act="sheet">Campeonato</button>` +
+    `${MENU_BUTTON}${boardMeter}</div></header>`
   );
 }
 
@@ -148,8 +145,8 @@ export function topBar() {
 function continueButton() {
   const roundText = saved.mode === 'single' ? '' : ' · R' + (saved.round + 1);
   return (
-    `<button class="btn primary big" ` +
-    `data-act="continue">Continuar · ${escapeHtml(saved.teams[saved.player].name)}` +
+    `<button class="btn primary big" data-act="continue">Continuar · ` +
+    `${escapeHtml(saved.teams[saved.player].name)}` +
     ` · ${calendarLabel(saved.cal, saved.season)}${roundText}</button>`
   );
 }
@@ -164,35 +161,32 @@ export function viewIntro() {
     'fiabilidad, preparas cada fin de semana y, el domingo, ' +
     'decides desde el muro cuándo parar, qué neumático poner y cuándo atacar.';
   return (
-    `<section class="hero"><div class="hero-in gut">\n` +
-    `    <div class="lights" aria-hidden="true">` +
+    `<section class="hero"><div class="hero-in gut">` +
+    `<div class="lights" aria-hidden="true">` +
     `<i class="lit"></i><i class="lit"></i>` +
     `<i class="lit"></i><i class="lit"></i>` +
-    `<i class="lit"></i></div>\n` +
-    `    <div class="eyebrow">Simulador de director de equipo</div>\n` +
-    `    <h1>Muro de<span>Boxes</span></h1>\n` +
-    `    <p class="lede">${intro}</p>\n` +
-    `    <div class="row">\n` +
-    `      ${canContinue ? continueButton() : ''}\n` +
-    `      <button class="btn ${canContinue ? '' : 'primary'} ` +
-    `big" data-act="choose">Nueva partida</button>\n` +
-    `    </div>\n  </div></section>\n` +
-    `  <main class="wrap gut"><div class="howto">\n` +
-    `    <div><b>La sede</b>` +
+    `<i class="lit"></i></div>` +
+    `<div class="eyebrow">Simulador de director de equipo</div>` +
+    `<h1>Muro de<span>Boxes</span></h1>` +
+    `<p class="lede">${intro}</p>` +
+    `<div class="row">${canContinue ? continueButton() : ''}<button ` +
+    `class="btn ${canContinue ? '' : 'primary'} big" ` +
+    `data-act="choose">Nueva partida</button></div></div></section>` +
+    `<main class="wrap gut"><div class="howto"><div>` +
+    `<b>La sede</b>` +
     `<p>Invierte en evoluciones rápidas o paquetes grandes, entrena a los ` +
     `mecánicos y cuida la confianza de la directiva. ` +
-    `Si llega a cero, estás fuera.</p></div>\n    <div>` +
+    `Si llega a cero, estás fuera.</p></div><div>` +
     `<b>Libres</b>` +
     `<p>Prueba reglajes de carga aerodinámica y escucha a tus pilotos. ` +
-    `Cada tanda también afina la estimación de vida de los neumáticos.</p></div>\n` +
-    `    <div><b>Clasificación</b>` +
+    `Cada tanda también afina la estimación de vida de los neumáticos.</p></div>` +
+    `<div><b>Clasificación</b>` +
     `<p>Elige el riesgo de la vuelta: una vuelta al límite gana décimas, pero ` +
-    `un error te manda al fondo de la parrilla.</p></div>\n` +
-    `    <div><b>Carrera</b>` +
+    `un error te manda al fondo de la parrilla.</p></div>` +
+    `<div><b>Carrera</b>` +
     `<p>Safety Car, lluvia, averías y desgaste. ` +
     `Cambia el plan de paradas en directo, ajusta el ritmo y da órdenes ` +
-    `de equipo.</p></div>\n` +
-    `  </div></main>`
+    `de equipo.</p></div></div></main>`
   );
 }
 
@@ -218,7 +212,8 @@ function classicSeasonCard() {
   const codes = CLASSIC.map(([grandPrix]) => GPS[grandPrix].code).join(' ');
   return (
     `<button class="mcard" data-act="pickmode" data-kind="classic">` +
-    `<span class="mbig">Clásica</span><span>10 grandes premios</span>` +
+    `<span class="mbig">Clásica</span>` +
+    `<span>10 grandes premios</span>` +
     `<span class="muted">La temporada corta original del juego</span>` +
     `<span class="mcodes">${codes}</span></button>`
   );
@@ -232,7 +227,8 @@ function yearSeasonCard(year) {
   const codes = races.map(([, grandPrix]) => (GPS[grandPrix] || {}).code).join(' ');
   return (
     `<button class="mcard" data-act="pickmode" data-kind="year" data-v="${year}">` +
-    `<span class="mbig">${year}</span><span>${races.length} grandes premios</span>` +
+    `<span class="mbig">${year}</span>` +
+    `<span>${races.length} grandes premios</span>` +
     `<span class="muted">${formatDate(firstDate)} – ${formatDate(lastDate)}</span>` +
     `<span class="mcodes">${codes}</span></button>`
   );
@@ -258,7 +254,8 @@ function circuitCard(trackKey) {
     return (
       `<button class="ychip" data-act="pickmode" data-kind="single" ` +
       `data-v="${trackKey}" data-year="${run.y}" data-round="${run.rd}" ` +
-      `title="${escapeHtml(grandPrixInfo.name || '')} ${run.y}">${label}</button>`
+      `title="${escapeHtml(grandPrixInfo.name || '')} ${run.y}">` +
+      `${label}</button>`
     );
   };
   const mainButton =
@@ -267,14 +264,17 @@ function circuitCard(trackKey) {
     `<canvas class="trk" data-track="${trackKey}" aria-hidden="true"></canvas>` +
     `<b>${escapeHtml(trackInfo.place)}</b>` +
     `<span class="muted">${escapeHtml(trackInfo.country)}</span></button>`;
-  return `<div class="ccard">${mainButton}
-      <div class="cyears">${runs.map(yearButton).join('')}</div></div>`;
+  return (
+    `<div class="ccard">${mainButton}` +
+    `<div class="cyears">${runs.map(yearButton).join('')}</div></div>`
+  );
 }
 
 // aviso en «Nueva partida» si hay una temporada guardada
 function savedGameNotice() {
   return (
-    `<div class="obj" style="border-color:var(--amber);border-style:solid"><div>` +
+    `<div class="obj" style="border-color:var(--amber);border-style:solid">` +
+    `<div>` +
     `<div class="eyebrow" style="color:var(--amber)">Tienes una temporada guardada</div>` +
     `<p>${escapeHtml(savedLabel())}. ` +
     `Si empiezas otra temporada, se borrará. ` +
@@ -299,24 +299,23 @@ export function viewMode() {
     `<h2>¿Qué quieres correr?</h2></div>` +
     `<button class="btn sm" data-act="intro">Volver</button></div>`;
   return (
-    `<main class="wrap gut stack">\n   ${header}\n` +
-    `   ${hasSaved() ? savedGameNotice() : ''}\n` +
-    `   <h3>Temporada completa</h3>\n` +
-    `   <p class="muted" style="font-size:13.5px">El calendario real de cada ` +
-    `año, con sus fechas y circuitos. ` +
-    `Al terminar puedes seguir con la temporada siguiente.</p>\n` +
-    `   <div class="mgrid">${seasonCards}</div>\n` +
-    `   <h3 style="margin-top:12px">Carrera suelta</h3>\n` +
-    `   <p class="muted" style="font-size:13.5px">Un solo fin de semana ` +
+    `<main class="wrap gut stack">${header}` +
+    `${hasSaved() ? savedGameNotice() : ''}<h3>Temporada completa</h3>` +
+    `<p class="muted" style="font-size:13.5px">El calendario real de cada año, ` +
+    `con sus fechas y circuitos. ` +
+    `Al terminar puedes seguir con la temporada siguiente.</p>` +
+    `<div class="mgrid">${seasonCards}</div>` +
+    `<h3 style="margin-top:12px">Carrera suelta</h3>` +
+    `<p class="muted" style="font-size:13.5px">Un solo fin de semana ` +
     `(libres, clasificación, estrategia y carrera) en el circuito que elijas. ` +
     `Pulsa un año para correr ese gran premio con sus datos reales (nombre, ` +
     `fecha, vueltas y el tiempo que hizo ese día); pulsando el circuito, el ` +
-    `tiempo sale al azar.</p>\n` +
-    `   <div class="cgrid">${circuitCards}</div>\n` +
-    `   <p class="muted" style="font-size:12px">Calendarios: F1DB (CC BY 4.0). ` +
+    `tiempo sale al azar.</p>` +
+    `<div class="cgrid">${circuitCards}</div>` +
+    `<p class="muted" style="font-size:12px">Calendarios: F1DB (CC BY 4.0). ` +
     `Tiempo real: OpenF1 (estación del circuito) y Open-Meteo.com (CC BY 4.0). ` +
     `Trazados: f1-circuits de Tomislav Bacinger (MIT). ` +
-    `Equipos y pilotos ficticios.</p>\n  </main>`
+    `Equipos y pilotos ficticios.</p></main>`
   );
 }
 
@@ -349,19 +348,18 @@ export function viewSingleEnd() {
     `${escapeHtml(circuit.country)}` +
     `${circuit.date ? ' · ' + formatDate(circuit.date) : ''}`;
   const buttons =
-    '<button class="btn primary big" data-act="again">Repetir esta carrera</button>' +
-    '<button class="btn" data-act="choose">Elegir otra</button>' +
-    '<button class="btn" data-act="intro">Menú</button>';
+    `<button class="btn primary big" data-act="again">Repetir esta carrera</button>` +
+    `<button class="btn" data-act="choose">Elegir otra</button>` +
+    `<button class="btn" data-act="intro">Menú</button>`;
   return (
-    `<section class="panel stack" style="max-width:720px;margin:4vh auto 0">\n` +
-    `    <div class="eyebrow">${where}</div>` +
-    `<h2>${escapeHtml(circuit.name)}</h2>\n` +
-    `    <div class="row" ` +
-    `style="gap:28px">${myResults.map(singleRaceDriverResult).join('')}</div>\n` +
-    `    <p>Ganador: <b>${escapeHtml(game.drivers[winner.di].name)}` +
-    `</b> (${escapeHtml(game.teams[winner.ti].name)}).</p>\n` +
-    `    <div class="row">${buttons}</div>\n` +
-    `  </section>`
+    `<section class="panel stack" style="max-width:720px;margin:4vh auto 0">` +
+    `<div class="eyebrow">${where}</div>` +
+    `<h2>${escapeHtml(circuit.name)}</h2>` +
+    `<div class="row" style="gap:28px">` +
+    `${myResults.map(singleRaceDriverResult).join('')}</div>` +
+    `<p>Ganador: <b>${escapeHtml(game.drivers[winner.di].name)}` +
+    `</b> (${escapeHtml(game.teams[winner.ti].name)}).</p>` +
+    `<div class="row">${buttons}</div></section>`
   );
 }
 
@@ -406,21 +404,18 @@ function confirmOverwriteModal() {
     `data-i="${game.confirm}" ` +
     `style="background:var(--bad);border-color:var(--bad);color:#fff">Empezar ` +
     `y borrar la anterior</button>` +
-    '<button class="btn" data-act="cancelpick">Cancelar</button>' +
-    '<button class="btn" data-act="continue">Continuar la guardada</button>';
+    `<button class="btn" data-act="cancelpick">Cancelar</button>` +
+    `<button class="btn" data-act="continue">Continuar la guardada</button>`;
   return (
     `<div class="modal-bg">` +
     `<div class="modal" role="alertdialog" aria-modal="true" ` +
-    `aria-labelledby="mdl-t" aria-describedby="mdl-d">\n` +
-    `     <div class="eyebrow" id="mdl-t" style="color:var(--bad)">Se borrará ` +
-    `tu partida guardada</div>\n` +
-    `     <p ` +
-    `id="mdl-d">Vas a empezar con <b>` +
-    `${escapeHtml(TEAM_DEFS[game.confirm].name)}</b>. ` +
+    `aria-labelledby="mdl-t" aria-describedby="mdl-d">` +
+    `<div class="eyebrow" id="mdl-t" style="color:var(--bad)">Se borrará tu ` +
+    `partida guardada</div>` +
+    `<p id="mdl-d">Vas a empezar con <b>${escapeHtml(TEAM_DEFS[game.confirm].name)}</b>. ` +
     `La partida en curso (<b>${escapeHtml(savedLabel())}</b>) se perderá y no ` +
-    `se puede recuperar.</p>\n` +
-    `     <div class="modal-acts">${buttons}</div>\n` +
-    `   </div></div>`
+    `se puede recuperar.</p>` +
+    `<div class="modal-acts">${buttons}</div></div></div>`
   );
 }
 
@@ -439,35 +434,31 @@ function teamCard(team, teamIndex) {
   return (
     `<button class="tcard" style="--tc:${team.color}" data-act="pickteam" ` +
     `data-i="${teamIndex}">` +
-    `<div class="stripe"></div><div class="tc-body">\n` +
-    `      ${header}\n` +
-    `      <div class="tname">${escapeHtml(team.name)}</div>\n` +
-    `      <div class="muted" style="font-size:13.5px">${escapeHtml(firstDriver[0])}` +
-    ` · ${escapeHtml(secondDriver[0])}</div>\n` +
-    `      <div class="stats">` +
-    `${statBar('Aero', team.aero)}` +
+    `<div class="stripe"></div>` +
+    `<div class="tc-body">${header}<div class="tname">${escapeHtml(team.name)}</div>` +
+    `<div class="muted" style="font-size:13.5px">${escapeHtml(firstDriver[0])}` +
+    ` · ${escapeHtml(secondDriver[0])}</div>` +
+    `<div class="stats">${statBar('Aero', team.aero)}` +
     `${statBar('Motor', team.engine)}` +
-    `${statBar('Chasis', team.chassis)}${statBar('Fiabilidad', team.rel)}</div>\n` +
-    `      <div class="muted" ` +
-    `style="font-size:12.5px">Objetivo de la directiva: P` +
-    `${teamIndex >= 5 ? teamIndex : teamIndex + 1}</div>\n` +
-    `    </div></button>`
+    `${statBar('Chasis', team.chassis)}${statBar('Fiabilidad', team.rel)}</div>` +
+    `<div class="muted" style="font-size:12.5px">Objetivo de la directiva: P` +
+    `${teamIndex >= 5 ? teamIndex : teamIndex + 1}</div></div></button>`
   );
 }
 
 export function viewTeams() {
   const header =
-    `<div class="row" style="justify-content:space-between"><div>` +
+    `<div class="row" style="justify-content:space-between">` +
+    `<div>` +
     `<div class="eyebrow">Nueva partida · ${pendingCalendarText()}</div>` +
     `<h2>Elige tu escudería</h2></div>` +
     `<button class="btn sm" data-act="choose">Volver</button></div>`;
   return (
-    `<main class="wrap gut stack">\n   ${header}\n` +
-    `   ${game.confirm != null && hasSaved() ? confirmOverwriteModal() : ''}\n` +
-    `   <p class="muted">Cuanto más modesto el equipo, menos presupuesto y ` +
-    `peor coche, pero también menos exigencia de la directiva.</p>\n` +
-    `   <div class="teams">${TEAM_DEFS.map(teamCard).join('')}</div>\n` +
-    `  </main>`
+    `<main class="wrap gut stack">` +
+    `${header}${game.confirm != null && hasSaved() ? confirmOverwriteModal() : ''}` +
+    `<p class="muted">Cuanto más modesto el equipo, menos presupuesto y peor ` +
+    `coche, pero también menos exigencia de la directiva.</p>` +
+    `<div class="teams">${TEAM_DEFS.map(teamCard).join('')}</div></main>`
   );
 }
 
@@ -495,21 +486,20 @@ function developmentArea(area, team, bestAt) {
     actions =
       `<button class="btn sm" data-act="proj" data-a="${area}" ` +
       `data-k="evo" ${game.money < evoCost ? 'disabled' : ''}>Evolución · ` +
-      `${formatMoney(evoCost)}</button>\n` +
-      `         <button class="btn sm" data-act="proj" data-a="${area}" ` +
+      `${formatMoney(evoCost)}</button>` +
+      `<button class="btn sm" data-act="proj" data-a="${area}" ` +
       `data-k="major" ${game.money < majorCost ? 'disabled' : ''}>Paquete mayor · ` +
       `${formatMoney(majorCost)}</button>`;
   }
   return (
-    `<div class="area">\n` +
-    `      <div class="nm">${AREAS[area]}</div>` +
-    `<div class="val">${Math.round(level)}</div>\n` +
-    `      <div class="cmp" title="La marca blanca es el mejor equipo en esta área">` +
+    `<div class="area">` +
+    `<div class="nm">${AREAS[area]}</div>` +
+    `<div class="val">${Math.round(level)}</div>` +
+    `<div class="cmp" title="La marca blanca es el mejor equipo en esta área">` +
     `<i style="width:${levelPercent(level)}%"></i>` +
-    `<u style="left:${levelPercent(bestAt(area))}%"></u></div>\n` +
-    `      <div class="rk">${areaRank(area, game.player)}.º de 10</div>\n` +
-    `      <div class="acts">${actions}</div>\n` +
-    `    </div>`
+    `<u style="left:${levelPercent(bestAt(area))}%"></u></div>` +
+    `<div class="rk">${areaRank(area, game.player)}.º de 10</div>` +
+    `<div class="acts">${actions}</div></div>`
   );
 }
 
@@ -535,21 +525,20 @@ function driverBox(driverIndex) {
     `<div class="muted" style="font-size:12px">${championshipPosition}.º ` +
     `del mundial</div></div></div>`;
   return (
-    `<div class="dbox">${header}\n` +
-    `     <div class="stats" style="--tc:var(--team)">` +
+    `<div class="dbox">${header}<div class="stats" style="--tc:var(--team)">` +
     `<span>Ritmo</span><div class="meter">` +
     `<i style="width:${skillWidth(driver.pace)}%"></i></div>` +
-    `<b>${driver.pace}</b>\n` +
-    `     <span>Regularidad</span><div class="meter">` +
+    `<b>${driver.pace}</b><span>Regularidad</span>` +
+    `<div class="meter">` +
     `<i style="width:${skillWidth(driver.cons)}%"></i></div>` +
-    `<b>${driver.cons}</b>\n` +
-    `     <span>Neumáticos</span><div class="meter">` +
+    `<b>${driver.cons}</b><span>Neumáticos</span>` +
+    `<div class="meter">` +
     `<i style="width:${skillWidth(driver.tyre)}%"></i></div>` +
-    `<b>${driver.tyre}</b>\n     <span>Moral</span>` +
+    `<b>${driver.tyre}</b><span>Moral</span>` +
     `<div class="meter ${moraleLevel(driver.morale)}">` +
     `<i style="width:${driver.morale}%"></i></div>` +
-    `<b>${driver.morale}</b></div>\n` +
-    `     <div class="muted" style="font-size:12.5px">${driver.wins}` +
+    `<b>${driver.morale}</b></div>` +
+    `<div class="muted" style="font-size:12.5px">${driver.wins}` +
     ` victorias · ${driver.podiums} podios</div></div>`
   );
 }
@@ -564,9 +553,9 @@ function realWeatherCheckbox(circuit) {
   else source = '(datos del tiempo de ese día)';
   return (
     `<label class="chk" style="color:var(--fg);font-size:14px">` +
-    `<input type="checkbox" ` +
-    `id="realwx" ${game.realWeather ? 'checked' : ''}> Tiempo real de ese día <span ` +
-    `class="muted">${source}</span></label>`
+    `<input type="checkbox" id="realwx" ${game.realWeather ? 'checked' : ''}> ` +
+    `Tiempo real de ese día ` +
+    `<span class="muted">${source}</span></label>`
   );
 }
 
@@ -575,8 +564,8 @@ function realLapsCheckbox(circuit) {
   const minutes = Math.round((circuit.realLaps * circuit.base * 1.04) / 60);
   return (
     `<label class="chk" style="color:var(--fg);font-size:14px">` +
-    `<input type="checkbox" ` +
-    `id="reallaps" ${game.realLaps ? 'checked' : ''}> Correr el número de vueltas real: ` +
+    `<input type="checkbox" id="reallaps" ${game.realLaps ? 'checked' : ''}> ` +
+    `Correr el número de vueltas real: ` +
     `${circuit.realLaps} en vez de ${circuit.short} <span class="muted">(≈ ` +
     `${minutes} min a velocidad 1×; misma estrategia)</span></label>`
   );
@@ -593,11 +582,10 @@ function crewRow(team, bestAt) {
   return (
     `<div class="area" style="border-top:1px solid var(--line);margin-top:8px">` +
     `<div class="nm">Mecánicos</div>` +
-    `<div class="val">${team.crew}</div>${meter}<div ` +
-    `class="rk">${areaRank('crew', game.player)}.º de 10</div>\n` +
-    `       <div class="acts">` +
-    `<button class="btn sm" ` +
-    `data-act="crew" ${cannotTrain ? 'disabled' : ''}>` +
+    `<div class="val">${team.crew}</div>${meter}` +
+    `<div class="rk">${areaRank('crew', game.player)}.º de 10</div>` +
+    `<div class="acts">` +
+    `<button class="btn sm" data-act="crew" ${cannotTrain ? 'disabled' : ''}>` +
     `${trainedThisRound ? 'Ya han entrenado esta semana' : 'Entrenar paradas · 1,5 M€'}` +
     `</button>` +
     `<span class="muted" style="font-size:12.5px">Paradas más rápidas y ` +
@@ -633,8 +621,8 @@ function winnersList() {
   const winners = game.history
     .map(
       race =>
-        `${CIRCUITS[race.ci].place}: <b ` +
-        `style="color:var(--fg)">${game.drivers[race.winner].code}</b>`
+        `${CIRCUITS[race.ci].place}: ` +
+        `<b style="color:var(--fg)">${game.drivers[race.winner].code}</b>`
     )
     .join(' · ');
   return (
@@ -670,51 +658,43 @@ export function viewHQ() {
   const startButton =
     `<div class="row">` +
     `<button class="btn primary big" data-act="weekend">Empezar el fin de semana</button>` +
-    `<span class="muted" ` +
-    `style="font-size:13px">Por carrera: patrocinio ${formatMoney(team.sponsor)} ` +
-    `· operaciones −2,2 M€ · 0,2 M€ por punto</span></div>`;
+    `<span class="muted" style="font-size:13px">Por carrera: patrocinio ` +
+    `${formatMoney(team.sponsor)} · operaciones −2,2 M€ · 0,2 M€ por punto</span></div>`;
   const tableHead = name =>
     `<table class="tbl"><thead><tr><th></th><th></th>` +
     `<th>${name}</th>` +
     `<th class="n">Pts</th></tr></thead><tbody>`;
   return (
-    `<div class="hq">\n` +
-    `   <section class="panel next">\n` +
-    `     ${nextRaceTitle}\n` +
-    `     <canvas class="trk" data-c="${game.round}" aria-label="Trazado ` +
-    `de ${circuit.place}"></canvas>\n` +
-    `     ${circuitTraits(circuit)}\n` +
-    `     ${objective}\n` +
-    `     ${game.cal && game.cal.type === 'year' ? realWeatherCheckbox(circuit) : ''}\n` +
-    `     ${realLapsCheckbox(circuit)}\n` +
-    `     ${startButton}\n   </section>\n` +
-    `   <section class="panel">\n` +
-    `     <div class="panel-head">` +
+    `<div class="hq">` +
+    `<section class="panel next">${nextRaceTitle}` +
+    `<canvas class="trk" data-c="${game.round}" aria-label="Trazado ` +
+    `de ${circuit.place}"></canvas>` +
+    `${circuitTraits(circuit)}` +
+    `${objective}` +
+    `${game.cal && game.cal.type === 'year' ? realWeatherCheckbox(circuit) : ''}` +
+    `${realLapsCheckbox(circuit)}${startButton}</section>` +
+    `<section class="panel"><div class="panel-head">` +
     `<h3>Desarrollo del coche</h3>` +
-    `<span class="mono" style="font-size:13px">${carRank(game.player) + 1}.º ` +
-    `coche más rápido de media</span></div>\n` +
-    `     ${areas}\n` +
-    `     <p class="muted" style="font-size:12.5px;margin-top:8px">Evolución: +1 ` +
-    `a +3 puntos, se monta en el siguiente GP. ` +
+    `<span class="mono" style="font-size:13px">${carRank(game.player) + 1}` +
+    `.º coche más rápido de media</span></div>${areas}<p ` +
+    `class="muted" style="font-size:12.5px;margin-top:8px">Evolución: +1 a ` +
+    `+3 puntos, se monta en el siguiente GP. ` +
     `Paquete mayor: +3 a +7 tras dos carreras, con un 15 % de riesgo de que no funcione. ` +
-    `La fiabilidad reduce las averías.</p>\n` +
-    `     ${crewRow(team, bestAt)}\n   </section>\n` +
-    `   <section class="panel"><div class="panel-head">` +
+    `La fiabilidad reduce las averías.</p>${crewRow(team, bestAt)}</section>` +
+    `<section class="panel"><div class="panel-head">` +
     `<h3>Pilotos</h3></div>` +
-    `<div class="drv">${drivers}</div></section>\n` +
-    `   <section class="panel"><div class="split">\n` +
-    `     <div><div class="panel-head">` +
-    `<h3>Constructores</h3></div>${tableHead('Equipo')}\n` +
-    `      ${teamStandings.map(teamStandingRow).join('')}</tbody></table></div>\n` +
-    `     <div><div class="panel-head">` +
-    `<h3>Pilotos</h3></div>${tableHead('Piloto')}\n` +
-    `      ` +
+    `<div class="drv">${drivers}</div></section>` +
+    `<section class="panel"><div class="split"><div>` +
+    `<div class="panel-head">` +
+    `<h3>Constructores</h3></div>` +
+    `${tableHead('Equipo')}` +
+    `${teamStandings.map(teamStandingRow).join('')}</tbody></table></div>` +
+    `<div><div class="panel-head">` +
+    `<h3>Pilotos</h3></div>` +
+    `${tableHead('Piloto')}` +
     `${driverStandings.slice(0, 10).map(driverStandingRow).join('')}` +
-    `</tbody></table></div>\n` +
-    `   </div>\n` +
-    `   ${game.history.length ? winnersList() : ''}\n` +
-    `   <div class="row" style="margin-top:14px">` +
-    `<button class="btn sm" data-act="quit">Abandonar partida</button></div>\n` +
-    `   </section>\n  </div>`
+    `</tbody></table></div></div>${game.history.length ? winnersList() : ''}` +
+    `<div class="row" style="margin-top:14px">` +
+    `<button class="btn sm" data-act="quit">Abandonar partida</button></div></section></div>`
   );
 }

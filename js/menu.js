@@ -36,18 +36,25 @@ const soundIcon = () => (isAnySoundOn() ? '🔊' : '🔇');
 function exitButton() {
   const losesRace = game.phase === 'race' && race && race.started && !race.finished;
   if (losesRace)
-    return '<button class="btn sm danger" data-act="exit">✕ Cancelar carrera</button><p class="mwarn">Se pierde la carrera.</p>';
+    return (
+      `<button class="btn sm danger" data-act="exit">✕ Cancelar carrera</button>` +
+      `<p class="mwarn">Se pierde la carrera.</p>`
+    );
   return '<button class="btn sm" data-act="exit">⌂ Ir al inicio</button>';
 }
 
 export function menuHTML() {
   const soundCheckboxes = SOUND_LABELS.map(
     ([channel, label]) =>
-      `<label class="chk"><input type="checkbox" data-snd="${channel}" ${isSoundOn(channel) ? 'checked' : ''}> ${label}</label>`
+      `<label class="chk">` +
+      `<input type="checkbox" data-snd="${channel}" ${isSoundOn(channel) ? 'checked' : ''}> ` +
+      `${label}</label>`
   ).join('');
-  return `<h4><span aria-hidden="true">${soundIcon()}</span>Sonido</h4>
-    ${soundCheckboxes}
-    <hr>${exitButton()}`;
+  return (
+    `<h4>` +
+    `<span aria-hidden="true">${soundIcon()}</span>Sonido</h4>${soundCheckboxes}` +
+    `<hr>${exitButton()}`
+  );
 }
 
 // abre el menú debajo del botón, alineado a su derecha y sin salirse de la ventana

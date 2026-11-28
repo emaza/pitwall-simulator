@@ -26,7 +26,8 @@ function speedButtons() {
   return SPEEDS.map(
     speed =>
       `<button class="btn sm ${speed === race.speed ? 'on' : ''}" ` +
-      `data-act="speed" data-v="${speed}">${speed}×</button>`
+      `data-act="speed" data-v="${speed}">` +
+      `${speed}×</button>`
   ).join('');
 }
 
@@ -37,7 +38,8 @@ export function viewRace() {
     `<div class="eyebrow">${escapeHtml(race.circuit.place)} · ${race.totalLaps} vueltas</div>` +
     `<h2>${escapeHtml(race.circuit.name)}</h2></div>`;
   const chips =
-    `<div class="chips"><span class="chip" id="wx">Seco</span>` +
+    `<div class="chips">` +
+    `<span class="chip" id="wx">Seco</span>` +
     `<span class="chip sc" id="scchip" hidden>Safety Car</span>` +
     `<span class="chip flag" id="flag" hidden>Bandera a cuadros</span></div>`;
   const controls =
@@ -47,16 +49,16 @@ export function viewRace() {
     `title="Barra espaciadora" aria-keyshortcuts="Space">▶ Salida</button>`;
   const speeds =
     `<div class="seg speeds" role="group" aria-label="Velocidad" title="Teclas + y ` +
-    `− para cambiar la velocidad">${speedButtons()}</div></div>`;
+    `− para cambiar la velocidad">` +
+    `${speedButtons()}</div></div>`;
   const tower =
     `<div class="panel tower-wrap" style="padding:8px">` +
     `<div class="scroll">` +
     `<table class="tower" id="tower"></table></div>` +
-    `<p class="muted" style="font-size:12px;padding:8px 4px ` +
-    `2px">Última vuelta: <span ` +
-    `style="color:#c084ff;font-weight:700">morado</span> = vuelta rápida de ` +
-    `la carrera, <span ` +
-    `class="good">verde</span> = mejor vuelta del piloto. ` +
+    `<p class="muted" style="font-size:12px;padding:8px 4px 2px">Última vuelta: ` +
+    `<span style="color:#c084ff;font-weight:700">morado</span> = vuelta rápida de ` +
+    `la carrera, ` +
+    `<span class="good">verde</span> = mejor vuelta del piloto. ` +
     `El aro de color del neumático es la vida que le queda.</p></div>`;
   const autoPause =
     `<label class="chk">` +
@@ -64,38 +66,32 @@ export function viewRace() {
     `id="autop" ${race && race.autoPause ? 'checked' : ''}> Pausar en ` +
     `momentos clave</label>`;
   return (
-    `<section class="race">${title}\n` +
-    `   <div class="rhead" id="rhead">\n` +
-    `     <div class="lapc"><span>Vuelta</span>` +
-    `<b id="lapn">0/${race.totalLaps}</b></div>\n` +
-    `     ${chips}\n     ${controls}\n` +
-    `       ${speeds}\n   </div>\n` +
-    `   <div class="race-grid">\n    ${tower}\n` +
-    `    <div class="race-main" style="min-width:0">\n` +
-    `      <div class="panel track-panel">` +
+    `<section class="race">${title}<div class="rhead" id="rhead">` +
+    `<div class="lapc"><span>Vuelta</span>` +
+    `<b id="lapn">0/${race.totalLaps}</b></div>${chips}${controls}${speeds}</div>` +
+    `<div class="race-grid">${tower}<div class="race-main" style="min-width:0">` +
+    `<div class="panel track-panel">` +
     `<canvas id="rc"></canvas>` +
-    `<div id="overlay"></div></div>\n` +
-    `      <div class="ctrls" id="ctrls"></div>\n` +
-    `      <div class="panel radio-panel">` +
+    `<div id="overlay"></div></div>` +
+    `<div class="ctrls" id="ctrls"></div>` +
+    `<div class="panel radio-panel">` +
     `<div class="panel-head">` +
     `<h3>Radio del equipo</h3>${autoPause}</div>` +
-    `<ol class="log" id="log"></ol></div>\n` +
-    `      <div class="panel dlog-panel">` +
+    `<ol class="log" id="log"></ol></div>` +
+    `<div class="panel dlog-panel">` +
     `<div class="panel-head">` +
     `<h3>Registro de decisiones</h3>` +
-    `<button class="btn sm" data-act="dcopy">Copiar registro</button></div>\n` +
-    `        <p class="muted" ` +
-    `style="font-size:12.5px;margin-bottom:10px">Cada decisión de la simulación ` +
-    `con sus números: por qué para cada coche, qué neumático elige, undercuts ` +
-    `y overcuts, cada intento de adelantamiento con su probabilidad y el ` +
-    `dado, incidentes, clima y Safety Car. ` +
+    `<button class="btn sm" data-act="dcopy">Copiar registro</button></div>` +
+    `<p class="muted" style="font-size:12.5px;margin-bottom:10px">Cada decisión ` +
+    `de la simulación con sus números: por qué para cada coche, qué neumático ` +
+    `elige, undercuts y overcuts, cada intento de adelantamiento con su ` +
+    `probabilidad y el dado, incidentes, clima y Safety Car. ` +
     `Se calcula cuando el líder empieza cada vuelta, así que puede ir un poco ` +
-    `por delante de lo que ves en pista.</p>\n` +
-    `        <div class="row" style="margin-bottom:10px" id="dfil"></div>\n` +
-    `        <textarea id="dcopybox" class="dcopy" hidden ` +
-    `readonly aria-label="Registro para copiar"></textarea>\n` +
-    `        <div class="dlog" id="dlog"></div></div>\n` +
-    `    </div>\n   </div></section>`
+    `por delante de lo que ves en pista.</p>` +
+    `<div class="row" style="margin-bottom:10px" id="dfil"></div>` +
+    `<textarea id="dcopybox" class="dcopy" hidden readonly aria-label="Registro ` +
+    `para copiar"></textarea>` +
+    `<div class="dlog" id="dlog"></div></div></div></div></section>`
   );
 }
 
@@ -464,9 +460,10 @@ export function decisionLogRows() {
 function categoryButton(category) {
   const count = race.decisionLog.filter(entry => entry.cat === category).length;
   return (
-    `<button class="btn sm ${race.decisionCategoryFilter[category] ? 'on' : ''}" ` +
-    `data-act="dcat" data-v="${category}">${DECISION_CATEGORIES[category]}` +
-    ` <span class="mono">${count}</span></button>`
+    `<button ` +
+    `class="btn sm ${race.decisionCategoryFilter[category] ? 'on' : ''}" ` +
+    `data-act="dcat" data-v="${category}">` +
+    `${DECISION_CATEGORIES[category]} <span class="mono">${count}</span></button>`
   );
 }
 
@@ -479,14 +476,15 @@ function driverFilterButtons() {
   const buttons = options
     .map(
       ([value, label]) =>
-        `<button class="btn ` +
-        `sm ${String(race.decisionDriverFilter) === value ? 'on' : ''}" data-act="dwho" ` +
-        `data-v="${value}">${label}</button>`
+        `<button ` +
+        `class="btn sm ${String(race.decisionDriverFilter) === value ? 'on' : ''}" ` +
+        `data-act="dwho" data-v="${value}">` +
+        `${label}</button>`
     )
     .join('');
   return (
-    `<span class="seg" role="group" aria-label="Filtrar por ` +
-    `piloto" style="margin-left:auto">${buttons}</span>`
+    `<span class="seg" role="group" aria-label="Filtrar por piloto" style="margin-left:auto">` +
+    `${buttons}</span>`
   );
 }
 
@@ -515,9 +513,8 @@ export function renderDecisionLog() {
   }
   const truncatedNote =
     rows.length > DECISION_LOG_VISIBLE
-      ? `<p class="muted" ` +
-        `style="font-size:12px;padding:6px">Se muestran las ${DECISION_LOG_VISIBLE}` +
-        ` más recientes de ${rows.length}. ` +
+      ? `<p class="muted" style="font-size:12px;padding:6px">Se muestran las ` +
+        `${DECISION_LOG_VISIBLE} más recientes de ${rows.length}. ` +
         `«Copiar registro» copia todas.</p>`
       : '';
   box.innerHTML = shown.map(decisionRow).join('') + truncatedNote;
@@ -552,20 +549,20 @@ function tyreLifeText(car, tyre) {
   return 'aguanta hasta la V' + untilLap;
 }
 
-// una parada del plan con sus botones (los saltos de línea del HTML se ven como espacios entre botones)
+// una parada del plan: vuelta, neumático y botones para moverla, cambiar el compuesto o quitarla
 function plannedStopRow(stop, stopIndex, slot, isLocked) {
   const disabled = isLocked ? 'disabled' : '';
   const data = `data-car="${slot}" data-i="${stopIndex}"`;
   return (
     `<div class="stop">` +
-    `<span class="lapv">V${stop.lap}</span>→ ${tyreBadge(stop.tyre)}\n` +
-    `     <button class="btn sm" data-act="plan" ` +
-    `data-op="minus" ${data} aria-label="Una vuelta antes" ${disabled}>−1</button>\n` +
-    `     <button class="btn sm" data-act="plan" ` +
-    `data-op="plus" ${data} aria-label="Una vuelta después" ${disabled}>+1</button>\n` +
-    `     <button class="btn sm" data-act="plan" data-op="cycle" ${data} ` +
-    `${disabled}>Compuesto</button>\n` +
-    `     <button class="btn sm" data-act="plan" data-op="del" ${data} ` +
+    `<span class="lapv">V${stop.lap}</span>→ ${tyreBadge(stop.tyre)}` +
+    `<button class="btn sm" data-act="plan" data-op="minus" ${data} ` +
+    `aria-label="Una vuelta antes" ${disabled}>−1</button>` +
+    `<button class="btn sm" data-act="plan" data-op="plus" ${data} ` +
+    `aria-label="Una vuelta después" ${disabled}>+1</button>` +
+    `<button class="btn sm" data-act="plan" data-op="cycle" ${data} ` +
+    `${disabled}>Compuesto</button>` +
+    `<button class="btn sm" data-act="plan" data-op="del" ${data} ` +
     `${disabled}>Quitar</button></div>`
   );
 }
@@ -596,8 +593,8 @@ function boxControls(car, slot, st) {
     return (
       `<div class="boxed">` +
       `<span>Box en la próxima vuelta · ${TYRES[car.requestedTyre].name}</span>` +
-      `<button class="btn sm" data-act="box" data-car="${slot}" data-v="` +
-      `${car.requestedTyre}">Cancelar</button></div>`
+      `<button class="btn sm" data-act="box" data-car="${slot}" ` +
+      `data-v="${car.requestedTyre}">Cancelar</button></div>`
     );
   const tyreButtons = TYRE_KEYS.map(
     tyreKey =>
@@ -618,8 +615,8 @@ function lastLapLabel(car) {
   if (info.lt == null)
     return `<span class="muted" style="font-size:13px">Sale P${car.grid + 1}</span>`;
   return (
-    `<span class="muted" style="font-size:13px">Última: <span ` +
-    `class="lapt ${info.cls}">${formatLapTime(info.lt)}</span></span>`
+    `<span class="muted" style="font-size:13px">Última: ` +
+    `<span class="lapt ${info.cls}">${formatLapTime(info.lt)}</span></span>`
   );
 }
 
@@ -628,8 +625,8 @@ function modeButtons(car, slot, isLocked) {
     .map(
       mode =>
         `<button class="btn sm ${car.mode === mode ? 'on' : ''}" ` +
-        `data-act="mode" data-car="${slot}" ` +
-        `data-v="${mode}" ${isLocked ? 'disabled' : ''}>${MODES[mode].label}</button>`
+        `data-act="mode" data-car="${slot}" data-v="${mode}" ${isLocked ? 'disabled' : ''}>` +
+        `${MODES[mode].label}</button>`
     )
     .join('');
 }
@@ -679,23 +676,20 @@ export function driverCard(car, slot, live) {
         `data-car="${slot}">+ Añadir parada</button></div>`
       : '';
   return (
-    `<div class="panel dcard" style="--tc:${car.team.color}">\n` +
-    `   <div class="dc-top">` +
+    `<div class="panel dcard" style="--tc:${car.team.color}">` +
+    `<div class="dc-top">` +
     `<span class="pos">P${index + 1}</span>` +
-    `<span class="code">${driver.code}</span>${lastLapLabel(car)}\n` +
-    `     <span class="gaps">${gaps}</span></div>\n` +
-    `   <div class="dc-ty">${tyreBadge(tyre.k, true, 1 - tyre.wear)}` +
-    `<div style="flex:1;display:grid;gap:4px">${tyreInfo}${wearMeter}</div></div>\n` +
-    `   <div>` +
+    `<span class="code">${driver.code}</span>${lastLapLabel(car)}` +
+    `<span class="gaps">${gaps}</span></div>` +
+    `<div class="dc-ty">${tyreBadge(tyre.k, true, 1 - tyre.wear)}` +
+    `<div style="flex:1;display:grid;gap:4px">${tyreInfo}${wearMeter}</div></div>` +
+    `<div>` +
     `<div class="lbl" style="margin-bottom:5px">Ritmo</div>` +
-    `<div class="seg">${modeButtons(car, slot, isLocked)}</div></div>\n` +
-    `   <div>` +
+    `<div class="seg">${modeButtons(car, slot, isLocked)}</div></div>` +
+    `<div>` +
     `<div class="lbl" style="margin-bottom:5px">Paradas planificadas</div>` +
-    `<div class="stack" ` +
-    `style="gap:6px">` +
+    `<div class="stack" style="gap:6px">` +
     `${plan || '<span class="muted" style="font-size:13px">Sin paradas previstas.</span>'}` +
-    `\n` +
-    `     ${addStop}</div></div>\n` +
-    `   ${boxControls(car, slot, st)}\n  </div>`
+    `${addStop}</div></div>${boxControls(car, slot, st)}</div>`
   );
 }
