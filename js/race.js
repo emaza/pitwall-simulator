@@ -5,17 +5,17 @@ const PIT={span:0.085,gLine:0.62};PIT.fin=1-PIT.gLine*PIT.span;PIT.fout=(1-PIT.g
 const boxG=ti=>0.2+ti*0.036;
 function startRace(){
   const w=S.weekend,c=CIRCUITS[w.ci];
-  R={c,L:c.laps,lap:0,clock:0,speed:4,paused:true,started:false,finished:false,done:false,cars:[],sc:{active:false,left:0},scWin:{from:Infinity,to:Infinity},
-     tempWear:tempWearFactor(w.trackC),wet:w.rain&&w.rain.start===0?w.rain.wet0:0,maxWet:w.rain&&w.rain.start===0?w.rain.wet0:0,rain:w.rain,log:[],pend:[],autoPause:true,fastest:{t:Infinity,car:null},track:getTrack(w.ci),pc:[],duels:[],lapMsgs:[],dlog:[],dlogDirty:true,dcats:{pit:1,strat:1,pass:1,inc:1,race:1},dwho:'all',uiT:0,uiNow:true,ctrlKey:'',ovKey:'',logDirty:true};
+  setR({c,L:c.laps,lap:0,clock:0,speed:4,paused:true,started:false,finished:false,done:false,cars:[],sc:{active:false,left:0},scWin:{from:Infinity,to:Infinity},
+     tempWear:tempWearFactor(w.trackC),wet:w.rain&&w.rain.start===0?w.rain.wet0:0,maxWet:w.rain&&w.rain.start===0?w.rain.wet0:0,rain:w.rain,log:[],pend:[],autoPause:true,fastest:{t:Infinity,car:null},track:getTrack(w.ci),pc:[],duels:[],lapMsgs:[],dlog:[],dlogDirty:true,dcats:{pit:1,strat:1,pass:1,inc:1,race:1},dwho:'all',uiT:0,uiNow:true,ctrlKey:'',ovKey:'',logDirty:true});
   w.quali.forEach((q,i)=>{
     const ti=q.ti,team=S.teams[ti],d=S.drivers[q.di],player=ti===S.player;
     // la IA decide antes de la salida si hará 1 o 2 paradas según lo que conviene en este circuito
-    const dlt=stopDelta(c),p2=clamp(0.5-dlt/6,0.05,0.9),tgt=player?null:(Math.random()<p2?2:1);
+    const dlt=stopDelta(c),p2=clamp(0.5-dlt/6,0.05,0.9),tgt=player?null:(rnd()<p2?2:1);
     let tyreK;
     if(player)tyreK=w.plans[q.di%2].start;
     else if(R.wet>0.22)tyreK=R.wet>0.68+rand(-0.05,0.05)?'W':'I';
-    else if(tgt===2)tyreK=Math.random()<0.75?'S':'M';
-    else tyreK=i<10?(Math.random()<0.7?'M':'S'):pick(['H','H','M','M','S']);
+    else if(tgt===2)tyreK=rnd()<0.75?'S':'M';
+    else tyreK=i<10?(rnd()<0.7?'M':'S'):pick(['H','H','M','M','S']);
     const car={di:q.di,ti,team,d,player,grid:i,total:i*0.3,prev:i*0.3,tyre:tyreK,wear:0,age:0,stops:0,used:[tyreK],mode:'normal',
       plan:[],req:null,dnf:false,dnfLap:0,why:'',last:null,best:Infinity,
       setupPen:player?setupOff(q.di%2)*0.09:w.aiErr[ti]*0.07,
@@ -77,7 +77,7 @@ function computeLap(){
   order.forEach(car=>{if(car.player)return;const m=!sc&&L-n<5&&car.wear<0.85&&R.wet<0.3?'push':'normal';
     if(m!==car.mode){dlog('strat',car,`${car.d.code}: cambia a ritmo ${MODES[m].label.toLowerCase()} (${m==='push'?'quedan '+(L-n+1)+' v. y gomas al '+pc(car.wear):'deja de atacar'}).`);car.mode=m;}});
   order.forEach(car=>{
-    if(!sc&&car.wear>1.05){const pp=(R.c.perLap||1)*(car.wear-1.0)*0.35,roll=Math.random();if(roll<pp){car.punct=true;dlog('inc',car,`${car.d.code}: PINCHAZO con gomas al ${pc(car.wear)} (prob. ${pr(pp)} por vuelta, dado ${pc(roll)}).`);}}
+    if(!sc&&car.wear>1.05){const pp=(R.c.perLap||1)*(car.wear-1.0)*0.35,roll=rnd();if(roll<pp){car.punct=true;dlog('inc',car,`${car.d.code}: PINCHAZO con gomas al ${pc(car.wear)} (prob. ${pr(pp)} por vuelta, dado ${pc(roll)}).`);}}
     let to=car.player?playerPit(car,n):aiPit(car,n);
     if(car.punct&&!to)to=car.player&&car.plan.length?car.plan.shift().tyre:condTyre(car,L-n);
     car.pitTo=to;
@@ -96,13 +96,13 @@ function computeLap(){
     const why=`regularidad ${d.cons}, ritmo ${M.label.toLowerCase()}${R.wet>0.05?', pista '+pc(R.wet):''}${slickRisk(car)>1?', slicks en mojado ×'+num(slickRisk(car),1):''}${n===1?', 1.ª vuelta ×4':''}`;
     if(!sc){
       const pm=(R.c.perLap||1)*0.010*(1+(90-d.cons)/15)*M.risk*(1+R.wet*3)*Math.sqrt(slickRisk(car));
-      if(Math.random()<pm){const loss=rand(0.8,3.5);t+=loss;dlog('inc',car,`${car.d.code}: error, pierde ${num(loss)} s (prob. ${pr(pm)} por vuelta: ${why}).`);if(car.player)radio(`${car.d.code} se pasa de frenada y pierde ${num(loss)} s.`,'warn',{at:s+t*0.5});}
+      if(rnd()<pm){const loss=rand(0.8,3.5);t+=loss;dlog('inc',car,`${car.d.code}: error, pierde ${num(loss)} s (prob. ${pr(pm)} por vuelta: ${why}).`);if(car.player)radio(`${car.d.code} se pasa de frenada y pierde ${num(loss)} s.`,'warn',{at:s+t*0.5});}
       const pcr=(R.c.perLap||1)*0.0006*(1+Math.max(0,90-d.cons)/10)*M.risk*(1+R.wet*7)*slickRisk(car)*(n===1?4:1);
-      if(Math.random()<pcr){retire(car,n,'Accidente');const roll=Math.random();const scY=roll<0.75&&crashAt==null;if(scY)crashAt=car.dnfAt;
+      if(rnd()<pcr){retire(car,n,'Accidente');const roll=rnd();const scY=roll<0.75&&crashAt==null;if(scY)crashAt=car.dnfAt;
         dlog('inc',car,`${car.d.code}: ACCIDENTE y abandono (prob. ${pr(pcr)} por vuelta: ${why}). ${scY?'Provoca Safety Car (prob. 75 %, dado '+pc(roll)+').':crashAt!=null&&roll<0.75?'Ya hay otro incidente que saca el Safety Car.':'No sale Safety Car (prob. 75 %, dado '+pc(roll)+').'}`);return;}
     }
     const pf=(R.c.perLap||1)*(100-car.team.rel)/100*0.004*M.rel;
-    if(Math.random()<pf){const why2=pick(['Motor','Caja de cambios','Hidráulica','Frenos','Electrónica','Sobrecalentamiento']);retire(car,n,why2);dlog('inc',car,`${car.d.code}: AVERÍA (${why2.toLowerCase()}) y abandono (prob. ${pr(pf)} por vuelta: fiabilidad ${Math.round(car.team.rel)}, ritmo ${M.label.toLowerCase()}).`);return;}
+    if(rnd()<pf){const why2=pick(['Motor','Caja de cambios','Hidráulica','Frenos','Electrónica','Sobrecalentamiento']);retire(car,n,why2);dlog('inc',car,`${car.d.code}: AVERÍA (${why2.toLowerCase()}) y abandono (prob. ${pr(pf)} por vuelta: fiabilidad ${Math.round(car.team.rel)}, ritmo ${M.label.toLowerCase()}).`);return;}
     if(car.pitTo){car.pitInfo=pitTime(car,s,t);car.driveT=t;t+=car.pitInfo.total;const pi=car.pitInfo;
       dlog('pit',car,`${car.d.code}: parada de ${num(pi.stop)} s${pi.slow?' (lenta: error de los mecánicos)':''}${pi.wait?', espera '+num(pi.wait)+' s a que su compañero deje el box':''}; pierde ${num(pi.total)} s en total${sc?' (con Safety Car el carril cuesta ×0,55)':''}. Mecánicos ${Math.round(car.team.crew)}.`);}
     car.lapT=t;car.newT=car.total+t;
@@ -119,14 +119,14 @@ function computeLap(){
       for(const bc of cands){
         const delta=bc.newT-car.newT;
         const p=clamp(0.08+(delta+0.1)*c.pass*(n===1?1.7:1)*(R.wet>0.3?1.25:1),0.03,0.92);
-        const roll=Math.random(),ok=roll<p;
+        const roll=rnd(),ok=roll<p;
         dlog('pass',[car,bc],`${car.d.code}${md(car)} ataca a ${bc.d.code}${md(bc)}: le habría sacado ${num(delta,2)} s en la vuelta → prob. ${pc(p)} = 0,08 + (${num(delta,2)} + 0,1) × facilidad ${num(c.pass,2)}${n===1?' × 1,7 (1.ª vuelta)':''}${R.wet>0.3?' × 1,25 (mojado)':''}${p>=0.92?', limitada al 92 %':p<=0.03?', mínimo 3 %':''}; dado ${pc(roll)} → ${ok?'ADELANTA':'se queda detrás'}.`);
         // si falla se queda detrás de este coche, pero sigue delante de los que ya había pasado
         if(!ok){car.newT=bc.newT+Math.min(rand(0.15,0.5),(lastPassT-bc.newT)/2);break;}
         passed.add(car.di+'>'+bc.di);lastPassT=bc.newT;
       }
       const ahead=done.reduce((m,x)=>x.newT<=car.newT&&x.newT>m?x.newT:m,-Infinity);
-      if(car.newT<ahead+0.15){let t2=ahead+0.15+Math.random()*0.1;if(t2>=lastPassT-0.02)t2=(Math.max(ahead,car.newT)+lastPassT)/2;car.newT=Math.max(car.newT,t2);}
+      if(car.newT<ahead+0.15){let t2=ahead+0.15+rnd()*0.1;if(t2>=lastPassT-0.02)t2=(Math.max(ahead,car.newT)+lastPassT)/2;car.newT=Math.max(car.newT,t2);}
     }
     done.push(car);
   }
@@ -170,7 +170,7 @@ function computeLap(){
   if(R.sc.active){R.sc.left--;if(R.sc.left<=0){dlog('race',null,`Safety Car: última vuelta en pista (V${n}); se retira al final.`);R.sc.active=false;const le=Math.min(...now.map(x=>x.total));R.scWin.inLap=lead0;R.scWin.to=le-2;
     radio('SAFETY CAR IN THIS LAP: el Safety Car entra en boxes al final de esta vuelta. Preparad la relanzada.','sc',{at:lead0});
     radio('Bandera verde: relanzada, se puede adelantar.','good',{at:le-2});}}
-  else if(n<L-1&&(crashAt!=null||Math.random()<c.sc*(c.perLap||1)*(1+R.wet*2))){
+  else if(n<L-1&&(crashAt!=null||rnd()<c.sc*(c.perLap||1)*(1+R.wet*2))){
     R.sc={active:true,left:randInt(1,3)};
     dlog('race',null,`Safety Car: ${crashAt!=null?'sale por un accidente':'sale por un incidente en pista (prob. '+pr(c.sc*(1+R.wet*2))+' por vuelta en este circuito'+(R.wet>0?', ×'+num(1+R.wet*2,2)+' por el mojado':'')+')'}; durará ${R.sc.left} ${R.sc.left===1?'vuelta':'vueltas'} (al azar entre 1 y 3).`);
     const le=Math.min(...now.map(x=>x.total));const at=crashAt!=null?crashAt+rand(3,8):lead0+rand(0.25,0.85)*(le-lead0);

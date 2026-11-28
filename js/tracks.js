@@ -99,6 +99,7 @@ function advance(sec){
   }
   if(R.finished&&!R.done){const run=running();const mx=run.length?Math.max(...run.map(c=>c.rec[R.L].e)):0;if(R.clock>=mx+1.5){R.done=true;R.paused=true;R.uiNow=true;}}
 }
+function startLoop(){if(!rafId){lastTs=0;rafId=requestAnimationFrame(raceLoop);}}
 function stopLoop(){if(rafId)cancelAnimationFrame(rafId);rafId=null;}
 function carState(car,T){
   if(!R.started)return {prog:-car.grid*0.001,f:car.gridF,grid:true};

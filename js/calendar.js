@@ -24,4 +24,5 @@ function setCalendar(){CIRCUITS=calendarFor(S.cal,!!S.realLaps);}
 // preferencias del jugador (no forman parte de la partida)
 const PKEY='muro-de-boxes-prefs';let PREFS={};
 try{PREFS=JSON.parse(localStorage.getItem(PKEY)||'{}')||{};}catch(e){PREFS={};}
+delete PREFS.sound;delete PREFS.sndAll; // interruptores de sonido de versiones anteriores
 function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify(PREFS));}catch(e){}}

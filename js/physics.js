@@ -36,7 +36,7 @@ function lapTime(car,n){
 function pitTime(car,s,dr){
   const base=R.c.pitLoss*(R.sc.active?0.55:1);
   let stop=1.9+(100-car.team.crew)*0.035+Math.abs(gauss())*0.25;let slow=false,wait=0;
-  if(Math.random()<0.05*(1.6-car.team.crew/100)){stop+=rand(2,6);slow=true;}
+  if(rnd()<0.05*(1.6-car.team.crew/100)){stop+=rand(2,6);slow=true;}
   // llegada al garaje: entrada a boxes + recorrido del carril hasta su box
   const travel=base+dr*(1-PIT.fin);
   const arrive=s+dr*PIT.fin+travel*boxG(car.ti)/PIT.gLine;
@@ -81,7 +81,7 @@ function aiPit(car,n){
   if(car.tyre==='W'&&w<0.55-car.react*0.5&&left>2){dlog('pit',car,`${c}: la lluvia baja a ${pc(w)} < ${pc(0.55-car.react*0.5)} → cambia lluvia por intermedios.`);return 'I';}
   if(T.wet&&w<0.13-car.react*0.4&&left>2){const k=dryChoice(car,left);dlog('pit',car,`${c}: pista casi seca ${pc(w)} < ${pc(0.13-car.react*0.4)} → vuelve a slicks: ${car._why}.`);return k;}
   if(T.wet||left<=1)return null;
-  if(R.sc.active&&car.wear>0.35&&left>6&&car.age>5){const roll=Math.random(),ok=roll<0.75;
+  if(R.sc.active&&car.wear>0.35&&left>6&&car.age>5){const roll=rnd(),ok=roll<0.75;
     if(ok){const k=dryChoice(car,left);dlog('pit',car,`${c}: Safety Car con gomas al ${pc(car.wear)} → aprovecha la parada barata (prob. 75 %, dado ${pc(roll)}): ${car._why}.`);return k;}
     dlog('pit',car,`${c}: Safety Car con gomas al ${pc(car.wear)} → decide no parar (prob. 75 %, dado ${pc(roll)}).`);}
   const st=aiStrategy(car,n,left);if(st!==undefined)return st;
@@ -98,7 +98,7 @@ function aiStrategy(car,n,left){
   // respuesta a un undercut del coche que venía detrás
   const ev=R.duels.find(d=>d.kind==='uc'&&d.tgt===car&&d.lap===n-1&&!d.reacted);
   if(ev){ev.reacted=true;const a=ev.att.d.code;
-    if(left>6&&car.wear<0.62){const pOc=0.35+0.45*car.ocAgg,roll=Math.random();
+    if(left>6&&car.wear<0.62){const pOc=0.35+0.45*car.ocAgg,roll=rnd();
       if(roll<pOc){car.ocUntil=n+randInt(2,4);const d={kind:'oc',att:car,tgt:ev.att,lap:n,top:ev.top,sa:car.stops,st:ev.att.stops-1};R.duels.push(d);ev.done=true;
         dlog('strat',[car,ev.att],`${c}: ${a} le hizo undercut. Gomas al ${pc(car.wear)} (< 62 %) → responde con overcut hasta la V${car.ocUntil} (prob. ${pc(pOc)} por su carácter, dado ${pc(roll)}).`);
         R.lapMsgs.push({car,d,type:'ocReact'});return null;}
@@ -111,7 +111,7 @@ function aiStrategy(car,n,left){
   const a=ah.d.code;
   // overcut: el rival de delante para y yo alargo la tanda con aire limpio
   if(ah.pitTo&&!TYRES[ah.pitTo].wet&&car.gapAhead<2.5&&car.wear>=car.thresh-0.25&&car.wear<0.82){
-    const pOc=0.25+0.45*car.ocAgg,roll=Math.random();
+    const pOc=0.25+0.45*car.ocAgg,roll=rnd();
     if(roll<pOc){car.ocUntil=n+randInt(2,4);const d={kind:'oc',att:car,tgt:ah,lap:n,top:car.startIdx<10,sa:car.stops,st:ah.stops};R.duels.push(d);
       dlog('strat',[car,ah],`${c}: ${a} (a ${num(car.gapAhead)} s delante) para; gomas al ${pc(car.wear)} → overcut hasta la V${car.ocUntil} (prob. ${pc(pOc)}, dado ${pc(roll)}).`);
       R.lapMsgs.push({car,d,type:'ocStart'});return null;}
@@ -122,7 +122,7 @@ function aiStrategy(car,n,left){
     const nt=dryChoice(car,left);const why=car._why;
     const gain=degPen(ah.wear+0.04)-degPen(0.04)+TYRES[ah.tyre].pace-TYRES[nt].pace,need=car.gapAhead+0.15;
     const base=`${c} evalúa undercut sobre ${a}: hueco ${num(car.gapAhead)} s; ganancia estimada ${num(gain,2)} s/v × 1,4 = ${num(gain*1.4,2)} s frente a ${num(need,2)} s necesarios`;
-    if(gain*1.4>need){const pUc=0.3+0.5*car.ucAgg,roll=Math.random();
+    if(gain*1.4>need){const pUc=0.3+0.5*car.ucAgg,roll=rnd();
       if(roll<pUc){car.ucIntent=true;dlog('strat',[car,ah],`${base} → compensa; lo intenta (prob. ${pc(pUc)}, dado ${pc(roll)}): ${why}.`);return nt;}
       dlog('strat',[car,ah],`${base} → compensaría, pero no se arriesga (prob. ${pc(pUc)}, dado ${pc(roll)}).`);}
     else dlog('strat',[car,ah],`${base} → no compensa.`);

@@ -31,7 +31,7 @@ function processResults(){
   S.last={ci:w.ci,res,fin,total,ok,obj:S.objective,bd,morale,fl};
   S.round++;S.weekend=null;
   S.objective=S.round<CIRCUITS.length?genObjective():null;
-  S.phase='results';R=null;save();render();window.scrollTo(0,0);
+  S.phase='results';setR(null);save();render();window.scrollTo(0,0);
 }
 function afterResults(){
   if(S.mode==='single'){S.phase='singleEnd';save();render();window.scrollTo(0,0);return;}

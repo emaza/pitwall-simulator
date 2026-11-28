@@ -3,7 +3,7 @@
 const SND={ctx:null,master:null,noise:null,lastPass:0};
 // tres interruptores independientes: 'imp' (notificaciones importantes), 'track' (coches en meta) y 'radio' (avisos normales de radio)
 const SND_CH=['imp','track','radio'],SND_KEY={imp:'sndImp',track:'sndTrack',radio:'sndRadio'};
-delete PREFS.sound;delete PREFS.sndAll;
+
 function sndOn(ch){return PREFS[SND_KEY[ch]]!==false;}
 function sndAny(){return SND_CH.some(sndOn);}
 function sndInit(){

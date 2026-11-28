@@ -23,6 +23,9 @@ const RISKS={safe:{label:'Segura',mean:0.12,err:0.02},normal:{label:'Normal',mea
 /* ---------- estado ---------- */
 let S={phase:'intro'};
 let R=null; // carrera en curso (no se guarda)
+// S y R solo se reasignan aquí; desde otros archivos se usa setS / setR
+function setS(v){S=v;}
+function setR(v){R=v;}
 // solo se guarda la temporada: una carrera suelta nunca se guarda ni toca la temporada guardada,
 // y una temporada terminada (fin de temporada o despedido) se borra
 const ENDED=['season','singleEnd','fired'];

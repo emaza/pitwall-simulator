@@ -2,11 +2,11 @@
 /* ---------- nueva partida ---------- */
 function newGame(ti){
   const cal=(S&&S.pending)||{type:'classic'};
-  S={phase:'hq',season:1,round:0,player:ti,cal,mode:cal.type==='single'?'single':'season',realLaps:!!PREFS.realLaps,realWeather:!!PREFS.realWeather,
+  setS({phase:'hq',season:1,round:0,player:ti,cal,mode:cal.type==='single'?'single':'season',realLaps:!!PREFS.realLaps,realWeather:!!PREFS.realWeather,
     teams:TEAM_DEFS.map(t=>({...t,points:0})),
     drivers:DRIVER_DEFS.map(d=>({name:d[0],code:d[1],pace:d[2],cons:d[3],tyre:d[4],morale:72,points:0,wins:0,podiums:0})),
     money:TEAM_DEFS[ti].money,board:60,target:ti>=5?ti:ti+1,
-    projects:[],crewTrainedRound:-1,history:[],weekend:null,last:null,objective:null,seasonEnd:null};
+    projects:[],crewTrainedRound:-1,history:[],weekend:null,last:null,objective:null,seasonEnd:null});
   setCalendar();
   S.objective=genObjective();
   if(S.mode==='single'){startWeekend();return;}
@@ -37,7 +37,7 @@ function startProject(area,kind){
   const cost=projCost(area,kind);if(S.money<cost)return;
   let gain;
   if(kind==='evo')gain=area==='rel'?rand(2,5):rand(1,3);
-  else gain=Math.random()<0.15?rand(0,1):(area==='rel'?rand(5,10):rand(3,7));
+  else gain=rnd()<0.15?rand(0,1):(area==='rel'?rand(5,10):rand(3,7));
   S.money-=cost;
   S.projects.push({area,kind,gain,ready:kind==='evo'?S.round:S.round+2,cost});
   save();render();
@@ -52,8 +52,8 @@ function startWeekend(){
   let rain=null;
   const RW=realWxFor(c);
   if(RW)rain=realRain(RW,c);
-  else if(Math.random()<c.rain){
-    if(Math.random()<0.4){rain={start:0,dur:Math.round(randInt(4,Math.min(16,c.short-8))*(c.lifeMul||1)),peak:rand(0.35,1),warn:-1};rain.wet0=clamp(rain.peak*rand(0.85,1.05),0.3,1);}
+  else if(rnd()<c.rain){
+    if(rnd()<0.4){rain={start:0,dur:Math.round(randInt(4,Math.min(16,c.short-8))*(c.lifeMul||1)),peak:rand(0.35,1),warn:-1};rain.wet0=clamp(rain.peak*rand(0.85,1.05),0.3,1);}
     else{const start=randInt(5,Math.max(6,c.laps-10));rain={start,dur:Math.round(randInt(5,18)*(c.lifeMul||1)),peak:rand(0.3,1)};rain.warn=Math.max(1,start-randInt(2,4));}
   }
   const pct=rain?(rain.start===0?100:randInt(50,90)):randInt(0,Math.round(c.rain*55));
@@ -102,7 +102,7 @@ function wkSetup(w){
 }
 function setupOff(j){const w=wkSetup(S.weekend);return Math.abs(w.setupD[j]-w.idealD[j]);}
 function feedback(diff,d){
-  let p=diff;if(d.cons<86&&Math.random()<0.15)p+=pick([-1,1]);
+  let p=diff;if(d.cons<86&&rnd()<0.15)p+=pick([-1,1]);
   const a=Math.abs(p);
   if(a===0)return 'El coche está clavado. Yo no tocaría nada.';
   if(p>0){if(a===1)return 'Casi perfecto, aunque me vendría bien un punto más de carga.';if(a<=3)return 'Falta carga: el coche desliza en las curvas lentas.';return 'Falta muchísima carga, no puedo atacar ninguna curva.';}
@@ -120,7 +120,7 @@ function qualiTime(di,ti,riskKey){
   const w=S.weekend,c=CIRCUITS[w.ci],t=S.teams[ti],d=S.drivers[di];const rk=RISKS[riskKey];
   const setupPen=ti===S.player?setupOff(di%2)*0.09:w.aiErr[ti]*0.07;
   let q=c.base-1.6+(95-perf(t,c))*0.065+(95-d.pace)*0.035-(d.morale-70)*0.004+setupPen+TYRES.S.pace+gauss()*(0.08+(100-d.cons)*0.004)+rk.mean;
-  let err=false;if(Math.random()<rk.err){q+=rand(0.5,2.2);err=true;}
+  let err=false;if(rnd()<rk.err){q+=rand(0.5,2.2);err=true;}
   return {di,ti,t:q,err};
 }
 function runQuali(){
