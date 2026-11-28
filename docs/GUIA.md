@@ -19,6 +19,7 @@ En cualquier momento puedes pulsar **⌂ Menú** (arriba) para volver al inicio:
 - **Próxima carrera**: circuito, fecha y sus características: qué pesa más (aerodinámica, motor o chasis), desgaste, facilidad para adelantar, probabilidad de Safety Car y de lluvia, y lo que cuesta una parada.
 - **Objetivo del patrocinador**: si lo cumples en la carrera cobras un extra.
 - **Correr el número de vueltas real**: casilla para que la carrera dure lo mismo que la real. La estrategia no cambia, solo la duración.
+- **Tiempo real de ese día** (temporadas por año, desmarcada por defecto): la lluvia y la temperatura de la pista son las del día real del gran premio (2020–2026). La previsión sigue teniendo su margen de error, así que no lo sabrás todo de antemano. Con la pista caliente los slicks se gastan algo más, y con la pista fría algo menos.
 - **Desarrollo del coche**: en cada área (aerodinámica, motor, chasis, fiabilidad) puedes encargar:
   - **Evolución**: barata, mejora poco (+1 a +3) y se monta en este mismo gran premio.
   - **Paquete mayor**: caro, mejora más (+3 a +7) pero tarda dos carreras y tiene un 15 % de riesgo de no funcionar.

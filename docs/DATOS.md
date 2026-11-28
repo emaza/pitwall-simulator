@@ -6,7 +6,7 @@ Todo el juego está en `index.html`: estilos, datos y lógica en JavaScript sin 
 
 | Sección | Qué contiene |
 |---|---|
-| Datos | Equipos y pilotos ficticios, circuitos (`TRACKS`), grandes premios (`GPS`), calendarios (`SEASONS`), neumáticos, puntos, modos de ritmo. |
+| Datos | Equipos y pilotos ficticios, circuitos (`TRACKS`), grandes premios (`GPS`), calendarios (`SEASONS`), tiempo real de cada GP (`REAL_WX`), neumáticos, puntos, modos de ritmo. |
 | Calendario | `makeCircuit`, `calendarFor`, `setCalendar`: construyen la lista de carreras de la partida (`CIRCUITS`). |
 | Estado | Partida (`S`), carrera en curso (`R`), guardado. |
 | Sede y fin de semana | Desarrollo, libres, clasificación, estrategias. |
@@ -19,7 +19,7 @@ Todo el juego está en `index.html`: estilos, datos y lógica en JavaScript sin 
 ## Guardado
 
 - **Partida**: `localStorage`, clave `muro-de-boxes-v1`, cada vez que cambia algo fuera de la carrera. También se conserva en memoria mientras la página está abierta, por si el navegador no deja guardar.
-- **Preferencias**: clave `muro-de-boxes-prefs` (por ahora, si se corren las vueltas reales).
+- **Preferencias**: clave `muro-de-boxes-prefs`: si se corren las vueltas reales y si se usa el tiempo real de ese día.
 - **La carrera en curso no se guarda**: si se recarga o se sale al menú a mitad de carrera, se vuelve a la pantalla de estrategia de ese gran premio.
 
 ## Estado de la partida (`S`)
@@ -27,7 +27,7 @@ Todo el juego está en `index.html`: estilos, datos y lógica en JavaScript sin 
 | Campo | Contenido |
 |---|---|
 | `phase` | Pantalla actual: `intro`, `mode`, `teams`, `hq`, `practice`, `quali`, `strategy`, `race`, `results`, `season`, `singleEnd`, `fired`. |
-| `cal`, `mode`, `realLaps` | Calendario elegido (`{type:'year',year}`, `{type:'classic'}` o `{type:'single',track}`), modo (`season` / `single`) y si se corren las vueltas reales. |
+| `cal`, `mode`, `realLaps`, `realWeather` | Calendario elegido (`{type:'year',year}`, `{type:'classic'}` o `{type:'single',track}`), modo (`season` / `single`), si se corren las vueltas reales y si se usa el tiempo real de ese día. |
 | `season`, `round` | Número de temporada de la partida y ronda actual. |
 | `player` | Índice de tu equipo. |
 | `money`, `board`, `target` | Presupuesto, confianza de la directiva (0–100) y objetivo de constructores. |
@@ -50,7 +50,8 @@ Todo el juego está en `index.html`: estilos, datos y lógica en JavaScript sin 
 | `runs[]` | Tandas de libres: carga, tiempos y comentarios. |
 | `noise` | Error de la estimación de vida de los neumáticos. |
 | `aiErr[]` | Error de reglaje de cada rival. |
-| `rain`, `fc` | Lluvia real prevista (oculta) y la previsión que se muestra. |
+| `rain`, `fc` | Lluvia prevista (oculta: al azar o del tiempo real, con tramos extra en `rain.more`) y la previsión que se muestra. |
+| `realWx`, `trackC` | Si este fin de semana usa el tiempo real y la temperatura de la pista. |
 | `risk[]`, `quali[]` | Riesgo elegido en clasificación y parrilla resultante. |
 | `strats[]`, `plans[]`, `lives` | Estrategias propuestas, plan de cada piloto y vidas estimadas usadas. |
 | `arrived[]` | Mejoras que se estrenan este fin de semana. |
@@ -67,6 +68,11 @@ Todo el juego está en `index.html`: estilos, datos y lógica en JavaScript sin 
 - **Calendarios 2020–2026, fechas, nombre del gran premio y distancia**: [F1DB](https://github.com/f1db/f1db) (CC BY 4.0).
   - Las vueltas reales de cada carrera se calculan como `distancia / longitud del trazado actual`. Así, el GP de Sakhir 2020, que se corrió en el óvalo exterior, usa las vueltas del trazado principal.
   - El calendario 2026 es el que trae la base de datos, incluidos sus cambios (por ejemplo, el GP de Baréin disputado en Sepang).
+- **Tiempo real de cada GP** (`REAL_WX`, opcional): ver `tools/clima/`.
+  - **2023–2026:** estación meteorológica del circuito vía [OpenF1](https://openf1.org): lluvia minuto a minuto y temperatura de la pista.
+  - **Intensidad de la lluvia:** [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
+  - **2020–2022:** datos recopilados a mano (`tools/clima/datos-2020-2022.csv`): salida en mojado, vueltas con lluvia, intensidad y temperatura de la pista.
+  - **Sin datos:** Catar y Abu Dabi 2026, porque aún no se habían disputado.
 - **Características de cada circuito**: estimación propia (tabla de abajo). La pérdida en boxes es la del carril en la carrera real; en el juego se escala con la duración (ver [LOGICA.md](LOGICA.md)).
 - **Calendario Clásico**: 10 carreras (Baréin, Australia, España, Mónaco, Canadá, Gran Bretaña, Bélgica, Italia, Singapur y Brasil).
 

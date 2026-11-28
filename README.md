@@ -33,5 +33,6 @@ La partida se guarda en el almacenamiento local del navegador.
 
 - Trazados de los circuitos: [f1-circuits](https://github.com/bacinger/f1-circuits), © 2019-2025 Tomislav Bacinger, licencia MIT.
 - Calendarios, fechas y número de vueltas: [F1DB](https://github.com/f1db/f1db), licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Tiempo real de cada gran premio (opcional): estación meteorológica del circuito vía [OpenF1](https://openf1.org) y lluvia por hora de [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). Ver `tools/clima/`.
 - Las características de cada circuito en el juego (desgaste, facilidad para adelantar, lluvia, Safety Car…) son una estimación propia.
 - Los equipos y los pilotos son ficticios. Proyecto no oficial, sin relación con la Fórmula 1 ni con sus marcas.

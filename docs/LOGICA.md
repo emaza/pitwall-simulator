@@ -138,6 +138,28 @@ Limitada entre 3 % y 92 %. `ventaja` es cuánto antes habría acabado la vuelta.
 - **Evolución de la humedad**: sube 0,10–0,20 por vuelta hacia la intensidad y baja 0,04–0,08 por vuelta al parar de llover.
 - **Previsión**: 50–90 % si va a llover (100 % si ya llueve), con una ventana aproximada; si no, hasta el 55 % de la probabilidad del circuito.
 
+### Tiempo real de ese día (opcional)
+
+- **Cuándo se aplica:** solo en las temporadas por año y con la casilla «Tiempo real de ese día» de la sede marcada (desmarcada por defecto). Si no hay datos de ese GP, o en la Clásica y la carrera suelta, el tiempo sale al azar como arriba.
+- **De dónde sale cada GP** (constante `REAL_WX`):
+  - `w0`: humedad al salir;
+  - `seg`: hasta 3 tramos de lluvia `[desde, hasta, humedad máxima]`, en fracción de carrera;
+  - `track`: temperatura media de la pista.
+- **Conversión al juego:** las fracciones se multiplican por las vueltas de esa carrera, así que funciona igual con vueltas cortas y reales. El primer tramo ocupa el lugar de la lluvia al azar; los demás van en `rain.more`. Con cada tramo:
+  - la humedad sube y baja con las mismas reglas de siempre;
+  - el radar avisa 2–4 vueltas antes;
+  - la previsión mantiene su margen de error.
+- **Datos de 2020–2022** (recopilados a mano):
+  - las vueltas de lluvia, que son vueltas reales, se convierten en fracción de carrera;
+  - intensidad: ligera → 30 %, moderada → 55 %, intensa → 85 %;
+  - salida en mojado («Sí»): humedad 35 / 50 / 70 % según esa intensidad.
+- **Mínimo de 18 vueltas** también con vueltas reales: Bélgica 2021 se suspendió tras 1 vuelta.
+- **Cómo se generan los datos de 2023–2026** (`tools/clima/build.py`):
+  - salida en mojado si llovió al menos el 30 % de las 3 h previas o desde el primer minuto, con humedad 35 / 50 / 70 % según los mm previos (< 1 / 1–3 / > 3);
+  - tramos con los minutos con lluvia de la estación del circuito: se unen los huecos de menos del 5 % de la carrera, se ignoran los tramos de menos del 3 % y las carreras con lluvia menos del 5 % del tiempo;
+  - intensidad según los mm/h de Open-Meteo en esas horas: < 0,3 → 30 %, 0,3–1 → 45 %, 1–2,5 → 65 %, > 2,5 → 85 %; sin dato, 45 %.
+- **Temperatura de la pista:** con dato real, el desgaste de los slicks se multiplica por `clamp(1 + (pista − 35) × 0,005, 0,9, 1,15)`. Se aplica a la carrera y a las estimaciones de vida (estrategias, IA y «aguanta hasta»). Sin dato, ×1.
+
 ## 10. Inteligencia de los rivales
 
 **Carácter de cada coche** (al azar en cada carrera):

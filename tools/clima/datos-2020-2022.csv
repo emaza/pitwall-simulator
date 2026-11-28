@@ -1,0 +1,62 @@
+año;ronda;gran_premio;fecha;mojado_salida;lluvia_desde;lluvia_hasta;intensidad;segundo_tramo;temp_pista
+2020;1;Austria;2020-07-05;No;;;Seco;;54
+2020;2;Estiria;2020-07-12;No;;;Seco;;38
+2020;3;Hungría;2020-07-19;Sí;1;5;Lluvia ligera;;27
+2020;4;Gran Bretaña;2020-08-02;No;;;Seco;;40
+2020;5;70.º Aniversario;2020-08-09;No;;;Seco;;44
+2020;6;España;2020-08-16;No;;;Seco;;48
+2020;7;Bélgica;2020-08-30;No;;;Seco;;29
+2020;8;Italia;2020-09-06;No;;;Seco;;44
+2020;9;Toscana;2020-09-13;No;;;Seco;;46
+2020;10;Rusia;2020-09-27;No;;;Seco;;36
+2020;11;Eifel;2020-10-11;No;;;Seco;;15
+2020;12;Portugal;2020-10-25;No;2;6;Lluvia ligera;;28
+2020;13;Emilia-Romaña;2020-11-01;No;;;Seco;;24
+2020;14;Turquía;2020-11-15;Sí;1;58;Lluvia moderada;;15
+2020;15;Baréin;2020-11-29;No;;;Seco;;29
+2020;16;Sakhir;2020-12-06;No;;;Seco;;25
+2020;17;Abu Dabi;2020-12-13;No;;;Seco;;31
+2021;1;Baréin;2021-03-28;No;;;Seco;;29
+2021;2;Emilia-Romaña;2021-04-18;Sí;1;28;Lluvia moderada;;17
+2021;3;Portugal;2021-05-02;No;;;Seco;;36
+2021;4;España;2021-05-09;No;;;Seco;;33
+2021;5;Mónaco;2021-05-23;No;;;Seco;;36
+2021;6;Azerbaiyán;2021-06-06;No;;;Seco;;44
+2021;7;Francia;2021-06-20;No;;;Seco;;35
+2021;8;Estiria;2021-06-27;No;;;Seco;;51
+2021;9;Austria;2021-07-04;No;;;Seco;;33
+2021;10;Gran Bretaña;2021-07-18;No;;;Seco;;50
+2021;11;Hungría;2021-08-01;Sí;1;5;Lluvia moderada;;31
+2021;12;Bélgica;2021-08-29;Sí;1;1;Lluvia intensa;;15
+2021;13;Países Bajos;2021-09-05;No;;;Seco;;34
+2021;14;Italia;2021-09-12;No;;;Seco;;44
+2021;15;Rusia;2021-09-26;No;46;53;Lluvia intensa;;21
+2021;16;Turquía;2021-10-10;Sí;1;58;Lluvia ligera;;19
+2021;17;Estados Unidos;2021-10-24;No;;;Seco;;37
+2021;18;México;2021-11-07;No;;;Seco;;45
+2021;19;São Paulo;2021-11-14;No;;;Seco;;51
+2021;20;Qatar;2021-11-21;No;;;Seco;;30
+2021;21;Arabia Saudí;2021-12-05;No;;;Seco;;31
+2021;22;Abu Dabi;2021-12-12;No;;;Seco;;29
+2022;1;Baréin;2022-03-20;No;;;Seco;;28
+2022;2;Arabia Saudí;2022-03-27;No;;;Seco;;32
+2022;3;Australia;2022-04-10;No;;;Seco;;38
+2022;4;Emilia-Romaña;2022-04-24;Sí;1;18;Lluvia moderada;;18
+2022;5;Miami;2022-05-08;No;;;Seco;;46
+2022;6;España;2022-05-22;No;;;Seco;;48
+2022;7;Mónaco;2022-05-29;Sí;1;22;Lluvia intensa;;27
+2022;8;Azerbaiyán;2022-06-12;No;;;Seco;;51
+2022;9;Canadá;2022-06-19;No;;;Seco;;40
+2022;10;Gran Bretaña;2022-07-03;No;;;Seco;;31
+2022;11;Austria;2022-07-10;No;;;Seco;;33
+2022;12;Francia;2022-07-24;No;;;Seco;;55
+2022;13;Hungría;2022-07-31;No;68;70;Lluvia ligera;;27
+2022;14;Bélgica;2022-08-28;No;;;Seco;;34
+2022;15;Países Bajos;2022-09-04;No;;;Seco;;35
+2022;16;Italia;2022-09-11;No;;;Seco;;43
+2022;17;Singapur;2022-10-02;Sí;1;35;Lluvia moderada;;31
+2022;18;Japón;2022-10-09;Sí;1;28;Lluvia intensa;;21
+2022;19;Estados Unidos;2022-10-23;No;;;Seco;;35
+2022;20;México;2022-10-30;No;;;Seco;;47
+2022;21;São Paulo;2022-11-13;No;;;Seco;;49
+2022;22;Abu Dabi;2022-11-20;No;;;Seco;;33

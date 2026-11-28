@@ -1,0 +1,4375 @@
+{
+ "2020-1": {
+  "gp": "austria",
+  "date": "2020-07-05",
+  "lat": 47.219722,
+  "lon": 14.764722,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Vienna",
+   "air_c": 26.0
+  },
+  "real_laps": 71
+ },
+ "2020-2": {
+  "gp": "styria",
+  "date": "2020-07-12",
+  "lat": 47.219722,
+  "lon": 14.764722,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Vienna",
+   "air_c": 18.5
+  },
+  "real_laps": 71
+ },
+ "2020-3": {
+  "gp": "hungary",
+  "date": "2020-07-19",
+  "lat": 47.582222,
+  "lon": 19.251111,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 2.1,
+   "rain_hours_mm": [
+    0.4,
+    0.1,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Budapest",
+   "air_c": 19.9
+  },
+  "real_laps": 70
+ },
+ "2020-4": {
+  "gp": "great-britain",
+  "date": "2020-08-02",
+  "lat": 52.078611,
+  "lon": -1.016944,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/London",
+   "air_c": 20.7
+  },
+  "real_laps": 52
+ },
+ "2020-5": {
+  "gp": "70th-anniversary",
+  "date": "2020-08-09",
+  "lat": 52.078611,
+  "lon": -1.016944,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/London",
+   "air_c": 27.2
+  },
+  "real_laps": 52
+ },
+ "2020-6": {
+  "gp": "spain",
+  "date": "2020-08-16",
+  "lat": 41.57,
+  "lon": 2.261111,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 1.2,
+   "rain_hours_mm": [
+    0.1,
+    0.1,
+    0.6
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Madrid",
+   "air_c": 27.0
+  },
+  "real_laps": 66
+ },
+ "2020-7": {
+  "gp": "belgium",
+  "date": "2020-08-30",
+  "lat": 50.437222,
+  "lon": 5.971389,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.3,
+   "rain_hours_mm": [
+    0.1,
+    0,
+    0.9
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Brussels",
+   "air_c": 16.2
+  },
+  "real_laps": 44
+ },
+ "2020-8": {
+  "gp": "italy",
+  "date": "2020-09-06",
+  "lat": 45.620556,
+  "lon": 9.289444,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Rome",
+   "air_c": 24.9
+  },
+  "real_laps": 53
+ },
+ "2020-9": {
+  "gp": "tuscany",
+  "date": "2020-09-13",
+  "lat": 43.9975,
+  "lon": 11.371944,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Rome",
+   "air_c": 28.8
+  },
+  "real_laps": 59
+ },
+ "2020-10": {
+  "gp": "russia",
+  "date": "2020-09-27",
+  "lat": 43.410278,
+  "lon": 39.968271,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "Europe/Moscow",
+   "air_c": 29.1
+  },
+  "real_laps": 53
+ },
+ "2020-11": {
+  "gp": "eifel",
+  "date": "2020-10-11",
+  "lat": 50.335556,
+  "lon": 6.9475,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "Europe/Berlin",
+   "air_c": 8.3
+  },
+  "real_laps": 60
+ },
+ "2020-12": {
+  "gp": "portugal",
+  "date": "2020-10-25",
+  "lat": 37.221944,
+  "lon": -8.629444,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.5,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "Europe/Lisbon",
+   "air_c": 19.5
+  },
+  "real_laps": 66
+ },
+ "2020-13": {
+  "gp": "emilia-romagna",
+  "date": "2020-11-01",
+  "lat": 44.341111,
+  "lon": 11.713333,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 13,
+   "start_src": "habitual",
+   "tz": "Europe/Rome",
+   "air_c": 17.6
+  },
+  "real_laps": 63
+ },
+ "2020-14": {
+  "gp": "turkey",
+  "date": "2020-11-15",
+  "lat": 40.951667,
+  "lon": 29.405,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.2,
+   "rain_hours_mm": [
+    0.1,
+    0,
+    0.1
+   ],
+   "start_local": 13,
+   "start_src": "habitual",
+   "tz": "Europe/Istanbul",
+   "air_c": 12.9
+  },
+  "real_laps": 58
+ },
+ "2020-15": {
+  "gp": "bahrain",
+  "date": "2020-11-29",
+  "lat": 26.0325,
+  "lon": 50.510556,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 17,
+   "start_src": "habitual",
+   "tz": "Asia/Bahrain",
+   "air_c": 25.3
+  },
+  "real_laps": 57
+ },
+ "2020-16": {
+  "gp": "sakhir",
+  "date": "2020-12-06",
+  "lat": 26.0325,
+  "lon": 50.510556,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 20.5,
+   "start_src": "habitual",
+   "tz": "Asia/Bahrain",
+   "air_c": 19.8
+  },
+  "real_laps": 57
+ },
+ "2020-17": {
+  "gp": "abu-dhabi",
+  "date": "2020-12-13",
+  "lat": 24.467222,
+  "lon": 54.603056,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 17,
+   "start_src": "habitual",
+   "tz": "Asia/Dubai",
+   "air_c": 22.5
+  },
+  "real_laps": 58
+ },
+ "2021-1": {
+  "gp": "bahrain",
+  "date": "2021-03-28",
+  "lat": 26.0325,
+  "lon": 50.510556,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 18,
+   "start_src": "habitual",
+   "tz": "Asia/Bahrain",
+   "air_c": 20.0
+  },
+  "real_laps": 56
+ },
+ "2021-2": {
+  "gp": "emilia-romagna",
+  "date": "2021-04-18",
+  "lat": 44.341111,
+  "lon": 11.713333,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.2,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Rome",
+   "air_c": 12.3
+  },
+  "real_laps": 63
+ },
+ "2021-3": {
+  "gp": "portugal",
+  "date": "2021-05-02",
+  "lat": 37.221944,
+  "lon": -8.629444,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Lisbon",
+   "air_c": 17.4
+  },
+  "real_laps": 66
+ },
+ "2021-4": {
+  "gp": "spain",
+  "date": "2021-05-09",
+  "lat": 41.57,
+  "lon": 2.261111,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.1,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Madrid",
+   "air_c": 21.3
+  },
+  "real_laps": 66
+ },
+ "2021-5": {
+  "gp": "monaco",
+  "date": "2021-05-23",
+  "lat": 43.734722,
+  "lon": 7.420556,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Monaco",
+   "air_c": 19.8
+  },
+  "real_laps": 78
+ },
+ "2021-6": {
+  "gp": "azerbaijan",
+  "date": "2021-06-06",
+  "lat": 40.3725,
+  "lon": 49.853333,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 16,
+   "start_src": "habitual",
+   "tz": "Asia/Baku",
+   "air_c": 22.4
+  },
+  "real_laps": 51
+ },
+ "2021-7": {
+  "gp": "france",
+  "date": "2021-06-20",
+  "lat": 43.250556,
+  "lon": 5.791667,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.2,
+   "rain_hours_mm": [
+    0,
+    0,
+    0.1
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Paris",
+   "air_c": 24.3
+  },
+  "real_laps": 53
+ },
+ "2021-8": {
+  "gp": "styria",
+  "date": "2021-06-27",
+  "lat": 47.219722,
+  "lon": 14.764722,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0.1,
+    0.7,
+    0.1
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Vienna",
+   "air_c": 23.9
+  },
+  "real_laps": 71
+ },
+ "2021-9": {
+  "gp": "austria",
+  "date": "2021-07-04",
+  "lat": 47.219722,
+  "lon": 14.764722,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Vienna",
+   "air_c": 20.5
+  },
+  "real_laps": 71
+ },
+ "2021-10": {
+  "gp": "great-britain",
+  "date": "2021-07-18",
+  "lat": 52.078611,
+  "lon": -1.016944,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/London",
+   "air_c": 28.1
+  },
+  "real_laps": 52
+ },
+ "2021-11": {
+  "gp": "hungary",
+  "date": "2021-08-01",
+  "lat": 47.582222,
+  "lon": 19.251111,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.6,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Budapest",
+   "air_c": 28.3
+  },
+  "real_laps": 70
+ },
+ "2021-12": {
+  "gp": "belgium",
+  "date": "2021-08-29",
+  "lat": 50.437222,
+  "lon": 5.971389,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 1.5,
+   "rain_hours_mm": [
+    0.4,
+    0.5,
+    0.8
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Brussels",
+   "air_c": 12.9
+  },
+  "real_laps": 1
+ },
+ "2021-13": {
+  "gp": "netherlands",
+  "date": "2021-09-05",
+  "lat": 52.388819,
+  "lon": 4.540922,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Amsterdam",
+   "air_c": 21.2
+  },
+  "real_laps": 72
+ },
+ "2021-14": {
+  "gp": "italy",
+  "date": "2021-09-12",
+  "lat": 45.620556,
+  "lon": 9.289444,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Rome",
+   "air_c": 28.4
+  },
+  "real_laps": 53
+ },
+ "2021-15": {
+  "gp": "russia",
+  "date": "2021-09-26",
+  "lat": 43.410278,
+  "lon": 39.968271,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.2,
+   "rain_hours_mm": [
+    0.2,
+    0.1,
+    0.1
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "Europe/Moscow",
+   "air_c": 17.6
+  },
+  "real_laps": 53
+ },
+ "2021-16": {
+  "gp": "turkey",
+  "date": "2021-10-10",
+  "lat": 40.951667,
+  "lon": 29.405,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "Europe/Istanbul",
+   "air_c": 17.3
+  },
+  "real_laps": 58
+ },
+ "2021-17": {
+  "gp": "united-states",
+  "date": "2021-10-24",
+  "lat": 30.132778,
+  "lon": -97.641111,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.4,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "America/Chicago",
+   "air_c": 29.8
+  },
+  "real_laps": 56
+ },
+ "2021-18": {
+  "gp": "mexico",
+  "date": "2021-11-07",
+  "lat": 19.404197,
+  "lon": -99.088747,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "America/Mexico_City",
+   "air_c": 22.5
+  },
+  "real_laps": 71
+ },
+ "2021-19": {
+  "gp": "sao-paulo",
+  "date": "2021-11-14",
+  "lat": -23.701111,
+  "lon": -46.697222,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "America/Sao_Paulo",
+   "air_c": 20.3
+  },
+  "real_laps": 71
+ },
+ "2021-20": {
+  "gp": "qatar",
+  "date": "2021-11-21",
+  "lat": 25.49,
+  "lon": 51.454167,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 18,
+   "start_src": "habitual",
+   "tz": "Asia/Qatar",
+   "air_c": 25.4
+  },
+  "real_laps": 57
+ },
+ "2021-21": {
+  "gp": "saudi-arabia",
+  "date": "2021-12-05",
+  "lat": 21.543333,
+  "lon": 39.172778,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 20,
+   "start_src": "habitual",
+   "tz": "Asia/Riyadh",
+   "air_c": 26.9
+  },
+  "real_laps": 50
+ },
+ "2021-22": {
+  "gp": "abu-dhabi",
+  "date": "2021-12-12",
+  "lat": 24.467222,
+  "lon": 54.603056,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 17.5,
+   "start_src": "habitual",
+   "tz": "Asia/Dubai",
+   "air_c": 24.4
+  },
+  "real_laps": 58
+ },
+ "2022-1": {
+  "gp": "bahrain",
+  "date": "2022-03-20",
+  "lat": 26.0325,
+  "lon": 50.510556,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 18,
+   "start_src": "habitual",
+   "tz": "Asia/Bahrain",
+   "air_c": 20.6
+  },
+  "real_laps": 57
+ },
+ "2022-2": {
+  "gp": "saudi-arabia",
+  "date": "2022-03-27",
+  "lat": 21.543333,
+  "lon": 39.172778,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 20,
+   "start_src": "habitual",
+   "tz": "Asia/Riyadh",
+   "air_c": 25.3
+  },
+  "real_laps": 50
+ },
+ "2022-3": {
+  "gp": "australia",
+  "date": "2022-04-10",
+  "lat": -37.849722,
+  "lon": 144.968333,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Australia/Melbourne",
+   "air_c": 26.2
+  },
+  "real_laps": 58
+ },
+ "2022-4": {
+  "gp": "emilia-romagna",
+  "date": "2022-04-24",
+  "lat": 44.341111,
+  "lon": 11.713333,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 1.2,
+   "rain_hours_mm": [
+    0.1,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Rome",
+   "air_c": 14.2
+  },
+  "real_laps": 63
+ },
+ "2022-5": {
+  "gp": "miami",
+  "date": "2022-05-08",
+  "lat": 25.958056,
+  "lon": -80.238889,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.5,
+   "start_src": "habitual",
+   "tz": "America/New_York",
+   "air_c": 31.3
+  },
+  "real_laps": 57
+ },
+ "2022-6": {
+  "gp": "spain",
+  "date": "2022-05-22",
+  "lat": 41.57,
+  "lon": 2.261111,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Madrid",
+   "air_c": 33.7
+  },
+  "real_laps": 66
+ },
+ "2022-7": {
+  "gp": "monaco",
+  "date": "2022-05-29",
+  "lat": 43.734722,
+  "lon": 7.420556,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.8,
+   "rain_hours_mm": [
+    0.1,
+    0,
+    0.1
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Monaco",
+   "air_c": 22.8
+  },
+  "real_laps": 64
+ },
+ "2022-8": {
+  "gp": "azerbaijan",
+  "date": "2022-06-12",
+  "lat": 40.3725,
+  "lon": 49.853333,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Asia/Baku",
+   "air_c": 26.5
+  },
+  "real_laps": 51
+ },
+ "2022-9": {
+  "gp": "canada",
+  "date": "2022-06-19",
+  "lat": 45.500578,
+  "lon": -73.522461,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "America/Toronto",
+   "air_c": 20.8
+  },
+  "real_laps": 70
+ },
+ "2022-10": {
+  "gp": "great-britain",
+  "date": "2022-07-03",
+  "lat": 52.078611,
+  "lon": -1.016944,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.4,
+   "rain_hours_mm": [
+    0.4,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/London",
+   "air_c": 17.0
+  },
+  "real_laps": 52
+ },
+ "2022-11": {
+  "gp": "austria",
+  "date": "2022-07-10",
+  "lat": 47.219722,
+  "lon": 14.764722,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.1,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Vienna",
+   "air_c": 19.1
+  },
+  "real_laps": 71
+ },
+ "2022-12": {
+  "gp": "france",
+  "date": "2022-07-24",
+  "lat": 43.250556,
+  "lon": 5.791667,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Paris",
+   "air_c": 30.9
+  },
+  "real_laps": 53
+ },
+ "2022-13": {
+  "gp": "hungary",
+  "date": "2022-07-31",
+  "lat": 47.582222,
+  "lon": 19.251111,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.5,
+   "rain_hours_mm": [
+    0.7,
+    0.9,
+    1.5
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Budapest",
+   "air_c": 18.0
+  },
+  "real_laps": 70
+ },
+ "2022-14": {
+  "gp": "belgium",
+  "date": "2022-08-28",
+  "lat": 50.437222,
+  "lon": 5.971389,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Brussels",
+   "air_c": 20.6
+  },
+  "real_laps": 44
+ },
+ "2022-15": {
+  "gp": "netherlands",
+  "date": "2022-09-04",
+  "lat": 52.388819,
+  "lon": 4.540922,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.3,
+   "rain_hours_mm": [
+    1.0,
+    0.5,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Amsterdam",
+   "air_c": 21.6
+  },
+  "real_laps": 72
+ },
+ "2022-16": {
+  "gp": "italy",
+  "date": "2022-09-11",
+  "lat": 45.620556,
+  "lon": 9.289444,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Rome",
+   "air_c": 25.7
+  },
+  "real_laps": 53
+ },
+ "2022-17": {
+  "gp": "singapore",
+  "date": "2022-10-02",
+  "lat": 1.291531,
+  "lon": 103.86385,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.8,
+   "rain_hours_mm": [
+    0.1,
+    0.1,
+    0
+   ],
+   "start_local": 20,
+   "start_src": "habitual",
+   "tz": "Asia/Singapore",
+   "air_c": 25.7
+  },
+  "real_laps": 61
+ },
+ "2022-18": {
+  "gp": "japan",
+  "date": "2022-10-09",
+  "lat": 34.843056,
+  "lon": 136.540556,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.6,
+   "rain_hours_mm": [
+    1.0,
+    2.4,
+    2.2
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "Asia/Tokyo",
+   "air_c": 18.6
+  },
+  "real_laps": 28
+ },
+ "2022-19": {
+  "gp": "united-states",
+  "date": "2022-10-23",
+  "lat": 30.132778,
+  "lon": -97.641111,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "America/Chicago",
+   "air_c": 30.0
+  },
+  "real_laps": 56
+ },
+ "2022-20": {
+  "gp": "mexico",
+  "date": "2022-10-30",
+  "lat": 19.404197,
+  "lon": -99.088747,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0.6,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "America/Mexico_City",
+   "air_c": 23.4
+  },
+  "real_laps": 71
+ },
+ "2022-21": {
+  "gp": "sao-paulo",
+  "date": "2022-11-13",
+  "lat": -23.701111,
+  "lon": -46.697222,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "America/Sao_Paulo",
+   "air_c": 23.2
+  },
+  "real_laps": 71
+ },
+ "2022-22": {
+  "gp": "abu-dhabi",
+  "date": "2022-11-20",
+  "lat": 24.467222,
+  "lon": 54.603056,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 17,
+   "start_src": "habitual",
+   "tz": "Asia/Dubai",
+   "air_c": 27.8
+  },
+  "real_laps": 58
+ },
+ "2023-1": {
+  "gp": "bahrain",
+  "date": "2023-03-05",
+  "lat": 26.0325,
+  "lon": 50.510556,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 18,
+   "start_src": "habitual",
+   "tz": "Asia/Bahrain",
+   "air_c": 26.4
+  },
+  "openf1": {
+   "session_key": 7953,
+   "start": "2023-03-05T15:00:00+00:00",
+   "end": "2023-03-05T17:00:00+00:00",
+   "samples": 102,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 29.9,
+   "air_c": 26.7
+  },
+  "real_laps": 57
+ },
+ "2023-2": {
+  "gp": "saudi-arabia",
+  "date": "2023-03-19",
+  "lat": 21.543333,
+  "lon": 39.172778,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 20,
+   "start_src": "habitual",
+   "tz": "Asia/Riyadh",
+   "air_c": 24.1
+  },
+  "openf1": {
+   "session_key": 7779,
+   "start": "2023-03-19T17:00:00+00:00",
+   "end": "2023-03-19T19:00:00+00:00",
+   "samples": 90,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 31.0,
+   "air_c": 26.1
+  },
+  "real_laps": 50
+ },
+ "2023-3": {
+  "gp": "australia",
+  "date": "2023-04-02",
+  "lat": -37.849722,
+  "lon": 144.968333,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Australia/Melbourne",
+   "air_c": 16.9
+  },
+  "openf1": {
+   "session_key": 7787,
+   "start": "2023-04-02T05:00:00+00:00",
+   "end": "2023-04-02T07:00:00+00:00",
+   "samples": 120,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 31.2,
+   "air_c": 17.7
+  },
+  "real_laps": 58
+ },
+ "2023-4": {
+  "gp": "azerbaijan",
+  "date": "2023-04-30",
+  "lat": 40.3725,
+  "lon": 49.853333,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Asia/Baku",
+   "air_c": 26.0
+  },
+  "openf1": {
+   "session_key": 9070,
+   "start": "2023-04-30T11:00:00+00:00",
+   "end": "2023-04-30T13:00:00+00:00",
+   "samples": 101,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 40.3,
+   "air_c": 25.1
+  },
+  "real_laps": 51
+ },
+ "2023-5": {
+  "gp": "miami",
+  "date": "2023-05-07",
+  "lat": 25.958056,
+  "lon": -80.238889,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.4,
+   "rain_hours_mm": [
+    0.1,
+    0,
+    0
+   ],
+   "start_local": 15.5,
+   "start_src": "habitual",
+   "tz": "America/New_York",
+   "air_c": 26.2
+  },
+  "openf1": {
+   "session_key": 9078,
+   "start": "2023-05-07T19:30:00+00:00",
+   "end": "2023-05-07T21:30:00+00:00",
+   "samples": 96,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 34.8,
+   "air_c": 27.1
+  },
+  "real_laps": 57
+ },
+ "2023-6": {
+  "gp": "monaco",
+  "date": "2023-05-28",
+  "lat": 43.734722,
+  "lon": 7.420556,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.4,
+   "rain_hours_mm": [
+    0.1,
+    0.1,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Monaco",
+   "air_c": 23.8
+  },
+  "openf1": {
+   "session_key": 9094,
+   "start": "2023-05-28T13:00:00+00:00",
+   "end": "2023-05-28T15:00:00+00:00",
+   "samples": 117,
+   "rain_at": [
+    0.606,
+    0.614,
+    0.623,
+    0.631,
+    0.639,
+    0.648,
+    0.656,
+    0.664,
+    0.673,
+    0.681,
+    0.689,
+    0.698,
+    0.706,
+    0.714,
+    0.723,
+    0.731,
+    0.739,
+    0.748,
+    0.756,
+    0.764,
+    0.773,
+    0.781,
+    0.789,
+    0.798,
+    0.806,
+    0.814
+   ],
+   "pre_rain_frac": 0.0,
+   "track_c": 35.5,
+   "air_c": 24.7
+  },
+  "real_laps": 78
+ },
+ "2023-7": {
+  "gp": "spain",
+  "date": "2023-06-04",
+  "lat": 41.57,
+  "lon": 2.261111,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.1,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Madrid",
+   "air_c": 22.4
+  },
+  "openf1": {
+   "session_key": 9102,
+   "start": "2023-06-04T13:00:00+00:00",
+   "end": "2023-06-04T15:00:00+00:00",
+   "samples": 95,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 30.2,
+   "air_c": 22.0
+  },
+  "real_laps": 66
+ },
+ "2023-8": {
+  "gp": "canada",
+  "date": "2023-06-18",
+  "lat": 45.500578,
+  "lon": -73.522461,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "America/Toronto",
+   "air_c": 19.4
+  },
+  "openf1": {
+   "session_key": 9110,
+   "start": "2023-06-18T18:00:00+00:00",
+   "end": "2023-06-18T20:00:00+00:00",
+   "samples": 103,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 30.9,
+   "air_c": 19.0
+  },
+  "real_laps": 70
+ },
+ "2023-9": {
+  "gp": "austria",
+  "date": "2023-07-02",
+  "lat": 47.219722,
+  "lon": 14.764722,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Vienna",
+   "air_c": 22.7
+  },
+  "openf1": {
+   "session_key": 9118,
+   "start": "2023-07-02T13:00:00+00:00",
+   "end": "2023-07-02T15:00:00+00:00",
+   "samples": 94,
+   "rain_at": [],
+   "pre_rain_frac": 0.05,
+   "track_c": 32.1,
+   "air_c": 22.7
+  },
+  "real_laps": 71
+ },
+ "2023-10": {
+  "gp": "great-britain",
+  "date": "2023-07-09",
+  "lat": 52.078611,
+  "lon": -1.016944,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.2,
+   "rain_hours_mm": [
+    0,
+    0,
+    0.1
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/London",
+   "air_c": 21.4
+  },
+  "openf1": {
+   "session_key": 9126,
+   "start": "2023-07-09T14:00:00+00:00",
+   "end": "2023-07-09T16:00:00+00:00",
+   "samples": 92,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 29.8,
+   "air_c": 21.1
+  },
+  "real_laps": 52
+ },
+ "2023-11": {
+  "gp": "hungary",
+  "date": "2023-07-23",
+  "lat": 47.582222,
+  "lon": 19.251111,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Budapest",
+   "air_c": 28.7
+  },
+  "openf1": {
+   "session_key": 9133,
+   "start": "2023-07-23T13:00:00+00:00",
+   "end": "2023-07-23T15:00:00+00:00",
+   "samples": 105,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 48.0,
+   "air_c": 29.2
+  },
+  "real_laps": 70
+ },
+ "2023-12": {
+  "gp": "belgium",
+  "date": "2023-07-30",
+  "lat": 50.437222,
+  "lon": 5.971389,
+  "time_utc": null,
+  "openf1": {
+   "session_key": 9141,
+   "start": "2023-07-30T13:00:00+00:00",
+   "end": "2023-07-30T15:00:00+00:00",
+   "samples": 91,
+   "rain_at": [
+    0.337,
+    0.345,
+    0.353,
+    0.362,
+    0.37,
+    0.378,
+    0.387,
+    0.395,
+    0.403,
+    0.412
+   ],
+   "pre_rain_frac": 0.02,
+   "track_c": 28.7,
+   "air_c": 18.1
+  },
+  "real_laps": 44
+ },
+ "2023-13": {
+  "gp": "netherlands",
+  "date": "2023-08-27",
+  "lat": 52.388819,
+  "lon": 4.540922,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.7,
+   "rain_hours_mm": [
+    0.3,
+    0.1,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Amsterdam",
+   "air_c": 16.8
+  },
+  "openf1": {
+   "session_key": 9149,
+   "start": "2023-08-27T13:00:00+00:00",
+   "end": "2023-08-27T15:00:00+00:00",
+   "samples": 120,
+   "rain_at": [
+    0.04,
+    0.048,
+    0.057,
+    0.065,
+    0.073,
+    0.082,
+    0.09,
+    0.182,
+    0.19,
+    0.198,
+    0.207,
+    0.215,
+    0.223,
+    0.232,
+    0.24,
+    0.323,
+    0.74,
+    0.748,
+    0.757,
+    0.765,
+    0.773,
+    0.782,
+    0.79,
+    0.798,
+    0.807,
+    0.815,
+    0.823,
+    0.832,
+    0.84,
+    0.848,
+    0.857,
+    0.865,
+    0.873,
+    0.882,
+    0.89,
+    0.898,
+    0.907,
+    0.915,
+    0.923,
+    0.932,
+    0.94,
+    0.948,
+    0.957
+   ],
+   "pre_rain_frac": 0.0,
+   "track_c": 24.9,
+   "air_c": 16.6
+  },
+  "real_laps": 72
+ },
+ "2023-14": {
+  "gp": "italy",
+  "date": "2023-09-03",
+  "lat": 45.620556,
+  "lon": 9.289444,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15,
+   "start_src": "habitual",
+   "tz": "Europe/Rome",
+   "air_c": 27.6
+  },
+  "openf1": {
+   "session_key": 9157,
+   "start": "2023-09-03T13:00:00+00:00",
+   "end": "2023-09-03T15:00:00+00:00",
+   "samples": 97,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 43.0,
+   "air_c": 29.7
+  },
+  "real_laps": 51
+ },
+ "2023-15": {
+  "gp": "singapore",
+  "date": "2023-09-17",
+  "lat": 1.291531,
+  "lon": 103.86385,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.4,
+   "rain_hours_mm": [
+    0.1,
+    0,
+    0
+   ],
+   "start_local": 20,
+   "start_src": "habitual",
+   "tz": "Asia/Singapore",
+   "air_c": 27.8
+  },
+  "openf1": {
+   "session_key": 9165,
+   "start": "2023-09-17T12:00:00+00:00",
+   "end": "2023-09-17T14:00:00+00:00",
+   "samples": 117,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 35.8,
+   "air_c": 29.8
+  },
+  "real_laps": 62
+ },
+ "2023-16": {
+  "gp": "japan",
+  "date": "2023-09-24",
+  "lat": 34.843056,
+  "lon": 136.540556,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "Asia/Tokyo",
+   "air_c": 26.3
+  },
+  "openf1": {
+   "session_key": 9173,
+   "start": "2023-09-24T05:00:00+00:00",
+   "end": "2023-09-24T07:00:00+00:00",
+   "samples": 99,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 40.1,
+   "air_c": 27.2
+  },
+  "real_laps": 53
+ },
+ "2023-17": {
+  "gp": "qatar",
+  "date": "2023-10-08",
+  "lat": 25.49,
+  "lon": 51.454167,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 20,
+   "start_src": "habitual",
+   "tz": "Asia/Qatar",
+   "air_c": 31.5
+  },
+  "openf1": {
+   "session_key": 9221,
+   "start": "2023-10-08T17:00:00+00:00",
+   "end": "2023-10-08T19:00:00+00:00",
+   "samples": 100,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 36.5,
+   "air_c": 31.3
+  },
+  "real_laps": 57
+ },
+ "2023-18": {
+  "gp": "united-states",
+  "date": "2023-10-22",
+  "lat": 30.132778,
+  "lon": -97.641111,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "America/Chicago",
+   "air_c": 30.8
+  },
+  "openf1": {
+   "session_key": 9213,
+   "start": "2023-10-22T19:00:00+00:00",
+   "end": "2023-10-22T21:00:00+00:00",
+   "samples": 109,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 41.1,
+   "air_c": 30.4
+  },
+  "real_laps": 56
+ },
+ "2023-19": {
+  "gp": "mexico",
+  "date": "2023-10-29",
+  "lat": 19.404197,
+  "lon": -99.088747,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "America/Mexico_City",
+   "air_c": 25.1
+  },
+  "openf1": {
+   "session_key": 9181,
+   "start": "2023-10-29T20:00:00+00:00",
+   "end": "2023-10-29T22:00:00+00:00",
+   "samples": 120,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 45.4,
+   "air_c": 26.0
+  },
+  "real_laps": 71
+ },
+ "2023-20": {
+  "gp": "sao-paulo",
+  "date": "2023-11-05",
+  "lat": -23.701111,
+  "lon": -46.697222,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0.1,
+   "rain_hours_mm": [
+    0.1,
+    0,
+    0
+   ],
+   "start_local": 14,
+   "start_src": "habitual",
+   "tz": "America/Sao_Paulo",
+   "air_c": 20.0
+  },
+  "openf1": {
+   "session_key": 9205,
+   "start": "2023-11-05T17:00:00+00:00",
+   "end": "2023-11-05T19:00:00+00:00",
+   "samples": 120,
+   "rain_at": [
+    0.183
+   ],
+   "pre_rain_frac": 0.0,
+   "track_c": 46.0,
+   "air_c": 20.5
+  },
+  "real_laps": 71
+ },
+ "2023-21": {
+  "gp": "las-vegas",
+  "date": "2023-11-19",
+  "lat": 36.175,
+  "lon": -115.136389,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 22,
+   "start_src": "habitual",
+   "tz": "America/Los_Angeles",
+   "air_c": 11.0
+  },
+  "openf1": {
+   "session_key": 9189,
+   "start": "2023-11-19T06:00:00+00:00",
+   "end": "2023-11-19T07:59:59+00:00",
+   "samples": 98,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 17.9,
+   "air_c": 18.1
+  },
+  "real_laps": 50
+ },
+ "2023-22": {
+  "gp": "abu-dhabi",
+  "date": "2023-11-26",
+  "lat": 24.467222,
+  "lon": 54.603056,
+  "time_utc": null,
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 17,
+   "start_src": "habitual",
+   "tz": "Asia/Dubai",
+   "air_c": 26.6
+  },
+  "openf1": {
+   "session_key": 9197,
+   "start": "2023-11-26T13:00:00+00:00",
+   "end": "2023-11-26T15:00:00+00:00",
+   "samples": 97,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 32.0,
+   "air_c": 26.7
+  },
+  "real_laps": 58
+ },
+ "2024-1": {
+  "gp": "bahrain",
+  "date": "2024-03-02",
+  "lat": 26.0325,
+  "lon": 50.510556,
+  "time_utc": "15:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 18.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Bahrain",
+   "air_c": 17.5
+  },
+  "openf1": {
+   "session_key": 9472,
+   "start": "2024-03-02T15:00:00+00:00",
+   "end": "2024-03-02T17:00:00+00:00",
+   "samples": 100,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 22.8,
+   "air_c": 18.0
+  },
+  "real_laps": 57
+ },
+ "2024-2": {
+  "gp": "saudi-arabia",
+  "date": "2024-03-09",
+  "lat": 21.543333,
+  "lon": 39.172778,
+  "time_utc": "17:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 20.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Riyadh",
+   "air_c": 23.2
+  },
+  "openf1": {
+   "session_key": 9480,
+   "start": "2024-03-09T17:00:00+00:00",
+   "end": "2024-03-09T19:00:00+00:00",
+   "samples": 90,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 30.9,
+   "air_c": 25.5
+  },
+  "real_laps": 50
+ },
+ "2024-3": {
+  "gp": "australia",
+  "date": "2024-03-24",
+  "lat": -37.849722,
+  "lon": 144.968333,
+  "time_utc": "04:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Australia/Melbourne",
+   "air_c": 20.7
+  },
+  "openf1": {
+   "session_key": 9488,
+   "start": "2024-03-24T04:00:00+00:00",
+   "end": "2024-03-24T06:00:00+00:00",
+   "samples": 88,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 38.5,
+   "air_c": 21.2
+  },
+  "real_laps": 58
+ },
+ "2024-4": {
+  "gp": "japan",
+  "date": "2024-04-07",
+  "lat": 34.843056,
+  "lon": 136.540556,
+  "time_utc": "05:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Tokyo",
+   "air_c": 20.5
+  },
+  "openf1": {
+   "session_key": 9496,
+   "start": "2024-04-07T05:00:00+00:00",
+   "end": "2024-04-07T07:00:00+00:00",
+   "samples": 120,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 36.5,
+   "air_c": 21.5
+  },
+  "real_laps": 53
+ },
+ "2024-5": {
+  "gp": "china",
+  "date": "2024-04-21",
+  "lat": 31.338889,
+  "lon": 121.219722,
+  "time_utc": "07:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Shanghai",
+   "air_c": 19.2
+  },
+  "openf1": {
+   "session_key": 9673,
+   "start": "2024-04-21T07:00:00+00:00",
+   "end": "2024-04-21T09:00:00+00:00",
+   "samples": 114,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 29.1,
+   "air_c": 18.5
+  },
+  "real_laps": 56
+ },
+ "2024-6": {
+  "gp": "miami",
+  "date": "2024-05-05",
+  "lat": 25.958056,
+  "lon": -80.238889,
+  "time_utc": "20:00",
+  "open_meteo": {
+   "rain_before_mm": 0.2,
+   "rain_hours_mm": [
+    0.1,
+    0,
+    0
+   ],
+   "start_local": 16.0,
+   "start_src": "F1DB",
+   "tz": "America/New_York",
+   "air_c": 26.8
+  },
+  "openf1": {
+   "session_key": 9507,
+   "start": "2024-05-05T20:00:00+00:00",
+   "end": "2024-05-05T22:00:00+00:00",
+   "samples": 98,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 43.6,
+   "air_c": 28.5
+  },
+  "real_laps": 57
+ },
+ "2024-7": {
+  "gp": "emilia-romagna",
+  "date": "2024-05-19",
+  "lat": 44.341111,
+  "lon": 11.713333,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0.2,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Rome",
+   "air_c": 23.5
+  },
+  "openf1": {
+   "session_key": 9515,
+   "start": "2024-05-19T13:00:00+00:00",
+   "end": "2024-05-19T15:00:00+00:00",
+   "samples": 91,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 41.5,
+   "air_c": 25.4
+  },
+  "real_laps": 63
+ },
+ "2024-8": {
+  "gp": "monaco",
+  "date": "2024-05-26",
+  "lat": 43.734722,
+  "lon": 7.420556,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Monaco",
+   "air_c": 20.2
+  },
+  "openf1": {
+   "session_key": 9523,
+   "start": "2024-05-26T13:00:00+00:00",
+   "end": "2024-05-26T15:00:00+00:00",
+   "samples": 119,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 46.8,
+   "air_c": 21.7
+  },
+  "real_laps": 78
+ },
+ "2024-9": {
+  "gp": "canada",
+  "date": "2024-06-09",
+  "lat": 45.500578,
+  "lon": -73.522461,
+  "time_utc": "18:00",
+  "open_meteo": {
+   "rain_before_mm": 2.5,
+   "rain_hours_mm": [
+    0.3,
+    0.1,
+    0
+   ],
+   "start_local": 14.0,
+   "start_src": "F1DB",
+   "tz": "America/Toronto",
+   "air_c": 18.1
+  },
+  "openf1": {
+   "session_key": 9531,
+   "start": "2024-06-09T18:00:00+00:00",
+   "end": "2024-06-09T20:00:00+00:00",
+   "samples": 112,
+   "rain_at": [
+    0.002,
+    0.01,
+    0.018,
+    0.027,
+    0.035,
+    0.043,
+    0.052,
+    0.06,
+    0.068,
+    0.077,
+    0.085,
+    0.093,
+    0.102,
+    0.11,
+    0.118,
+    0.127,
+    0.135,
+    0.143,
+    0.393,
+    0.402,
+    0.41,
+    0.427,
+    0.435,
+    0.443,
+    0.452,
+    0.46,
+    0.468,
+    0.477,
+    0.485,
+    0.493
+   ],
+   "pre_rain_frac": 1.0,
+   "track_c": 24.6,
+   "air_c": 17.8
+  },
+  "real_laps": 70
+ },
+ "2024-10": {
+  "gp": "spain",
+  "date": "2024-06-23",
+  "lat": 41.57,
+  "lon": 2.261111,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0.7,
+   "rain_hours_mm": [
+    0.5,
+    0.2,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Madrid",
+   "air_c": 21.3
+  },
+  "openf1": {
+   "session_key": 9539,
+   "start": "2024-06-23T13:00:00+00:00",
+   "end": "2024-06-23T15:00:00+00:00",
+   "samples": 100,
+   "rain_at": [
+    0.055
+   ],
+   "pre_rain_frac": 0.0,
+   "track_c": 41.2,
+   "air_c": 24.1
+  },
+  "real_laps": 66
+ },
+ "2024-11": {
+  "gp": "austria",
+  "date": "2024-06-30",
+  "lat": 47.219722,
+  "lon": 14.764722,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Vienna",
+   "air_c": 27.2
+  },
+  "openf1": {
+   "session_key": 9550,
+   "start": "2024-06-30T13:00:00+00:00",
+   "end": "2024-06-30T15:00:00+00:00",
+   "samples": 91,
+   "rain_at": [],
+   "pre_rain_frac": 0.02,
+   "track_c": 46.3,
+   "air_c": 29.7
+  },
+  "real_laps": 71
+ },
+ "2024-12": {
+  "gp": "great-britain",
+  "date": "2024-07-07",
+  "lat": 52.078611,
+  "lon": -1.016944,
+  "time_utc": "14:00",
+  "open_meteo": {
+   "rain_before_mm": 0.4,
+   "rain_hours_mm": [
+    0.5,
+    0.1,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/London",
+   "air_c": 15.6
+  },
+  "openf1": {
+   "session_key": 9558,
+   "start": "2024-07-07T14:00:00+00:00",
+   "end": "2024-07-07T16:00:00+00:00",
+   "samples": 92,
+   "rain_at": [
+    0.25,
+    0.259,
+    0.267,
+    0.275,
+    0.284,
+    0.292,
+    0.3,
+    0.309,
+    0.317,
+    0.325,
+    0.334,
+    0.342,
+    0.35,
+    0.359,
+    0.367,
+    0.375,
+    0.384,
+    0.392,
+    0.4,
+    0.409,
+    0.417,
+    0.425,
+    0.434,
+    0.442,
+    0.45,
+    0.459,
+    0.467,
+    0.475,
+    0.484,
+    0.492,
+    0.5,
+    0.509,
+    0.517,
+    0.525,
+    0.534,
+    0.609,
+    0.617
+   ],
+   "pre_rain_frac": 0.25,
+   "track_c": 24.4,
+   "air_c": 15.6
+  },
+  "real_laps": 52
+ },
+ "2024-13": {
+  "gp": "hungary",
+  "date": "2024-07-21",
+  "lat": 47.582222,
+  "lon": 19.251111,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0.1
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Budapest",
+   "air_c": 27.9
+  },
+  "openf1": {
+   "session_key": 9566,
+   "start": "2024-07-21T13:00:00+00:00",
+   "end": "2024-07-21T15:00:00+00:00",
+   "samples": 103,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 45.0,
+   "air_c": 29.3
+  },
+  "real_laps": 70
+ },
+ "2024-14": {
+  "gp": "belgium",
+  "date": "2024-07-28",
+  "lat": 50.437222,
+  "lon": 5.971389,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Brussels",
+   "air_c": 19.5
+  },
+  "openf1": {
+   "session_key": 9574,
+   "start": "2024-07-28T13:00:00+00:00",
+   "end": "2024-07-28T15:00:00+00:00",
+   "samples": 85,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 43.0,
+   "air_c": 21.6
+  },
+  "real_laps": 44
+ },
+ "2024-15": {
+  "gp": "netherlands",
+  "date": "2024-08-25",
+  "lat": 52.388819,
+  "lon": 4.540922,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0.3
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Amsterdam",
+   "air_c": 18.0
+  },
+  "openf1": {
+   "session_key": 9582,
+   "start": "2024-08-25T13:00:00+00:00",
+   "end": "2024-08-25T15:00:00+00:00",
+   "samples": 99,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 31.5,
+   "air_c": 19.3
+  },
+  "real_laps": 72
+ },
+ "2024-16": {
+  "gp": "italy",
+  "date": "2024-09-01",
+  "lat": 45.620556,
+  "lon": 9.289444,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0.7,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Rome",
+   "air_c": 28.2
+  },
+  "openf1": {
+   "session_key": 9590,
+   "start": "2024-09-01T13:00:00+00:00",
+   "end": "2024-09-01T15:00:00+00:00",
+   "samples": 81,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 46.7,
+   "air_c": 32.8
+  },
+  "real_laps": 53
+ },
+ "2024-17": {
+  "gp": "azerbaijan",
+  "date": "2024-09-15",
+  "lat": 40.3725,
+  "lon": 49.853333,
+  "time_utc": "11:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Baku",
+   "air_c": 25.5
+  },
+  "openf1": {
+   "session_key": 9598,
+   "start": "2024-09-15T11:00:00+00:00",
+   "end": "2024-09-15T13:00:00+00:00",
+   "samples": 100,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 43.3,
+   "air_c": 26.5
+  },
+  "real_laps": 51
+ },
+ "2024-18": {
+  "gp": "singapore",
+  "date": "2024-09-22",
+  "lat": 1.291531,
+  "lon": 103.86385,
+  "time_utc": "12:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 20.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Singapore",
+   "air_c": 29.0
+  },
+  "openf1": {
+   "session_key": 9606,
+   "start": "2024-09-22T12:00:00+00:00",
+   "end": "2024-09-22T14:00:00+00:00",
+   "samples": 107,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 35.9,
+   "air_c": 30.8
+  },
+  "real_laps": 62
+ },
+ "2024-19": {
+  "gp": "united-states",
+  "date": "2024-10-20",
+  "lat": 30.132778,
+  "lon": -97.641111,
+  "time_utc": "19:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14.0,
+   "start_src": "F1DB",
+   "tz": "America/Chicago",
+   "air_c": 29.3
+  },
+  "openf1": {
+   "session_key": 9617,
+   "start": "2024-10-20T19:00:00+00:00",
+   "end": "2024-10-20T21:00:00+00:00",
+   "samples": 102,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 47.1,
+   "air_c": 28.6
+  },
+  "real_laps": 56
+ },
+ "2024-20": {
+  "gp": "mexico",
+  "date": "2024-10-27",
+  "lat": 19.404197,
+  "lon": -99.088747,
+  "time_utc": "20:00",
+  "open_meteo": {
+   "rain_before_mm": 0.1,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14.0,
+   "start_src": "F1DB",
+   "tz": "America/Mexico_City",
+   "air_c": 20.9
+  },
+  "openf1": {
+   "session_key": 9625,
+   "start": "2024-10-27T20:00:00+00:00",
+   "end": "2024-10-27T22:00:00+00:00",
+   "samples": 107,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 35.5,
+   "air_c": 20.3
+  },
+  "real_laps": 71
+ },
+ "2024-21": {
+  "gp": "sao-paulo",
+  "date": "2024-11-03",
+  "lat": -23.701111,
+  "lon": -46.697222,
+  "time_utc": "15:30",
+  "open_meteo": {
+   "rain_before_mm": 1.7,
+   "rain_hours_mm": [
+    0.9,
+    1.7,
+    2.5
+   ],
+   "start_local": 12.5,
+   "start_src": "F1DB",
+   "tz": "America/Sao_Paulo",
+   "air_c": 20.9
+  },
+  "openf1": {
+   "session_key": 9636,
+   "start": "2024-11-03T15:30:00+00:00",
+   "end": "2024-11-03T17:30:00+00:00",
+   "samples": 120,
+   "rain_at": [
+    0.17,
+    0.179,
+    0.187,
+    0.195,
+    0.204,
+    0.212,
+    0.22,
+    0.229,
+    0.237,
+    0.245,
+    0.254,
+    0.262,
+    0.27,
+    0.279,
+    0.287,
+    0.295,
+    0.304,
+    0.312,
+    0.32,
+    0.329,
+    0.337,
+    0.345,
+    0.354,
+    0.362,
+    0.37,
+    0.379,
+    0.387,
+    0.395,
+    0.404,
+    0.412,
+    0.42,
+    0.429,
+    0.437,
+    0.445,
+    0.454,
+    0.462,
+    0.47,
+    0.479,
+    0.487,
+    0.495,
+    0.504,
+    0.512,
+    0.52,
+    0.529,
+    0.537,
+    0.545,
+    0.554,
+    0.562,
+    0.57,
+    0.579,
+    0.587,
+    0.595,
+    0.604,
+    0.612,
+    0.62,
+    0.629,
+    0.637,
+    0.645,
+    0.654,
+    0.662,
+    0.67,
+    0.679,
+    0.687,
+    0.695,
+    0.712,
+    0.72,
+    0.729,
+    0.737,
+    0.745,
+    0.754,
+    0.762,
+    0.77,
+    0.779,
+    0.787,
+    0.795,
+    0.804,
+    0.812,
+    0.82,
+    0.829,
+    0.837,
+    0.845,
+    0.854,
+    0.862,
+    0.87,
+    0.879,
+    0.912,
+    0.92,
+    0.937,
+    0.945,
+    0.954,
+    0.962,
+    0.97,
+    0.979,
+    0.987,
+    0.995
+   ],
+   "pre_rain_frac": 0.38,
+   "track_c": 25.1,
+   "air_c": 21.5
+  },
+  "real_laps": 69
+ },
+ "2024-22": {
+  "gp": "las-vegas",
+  "date": "2024-11-24",
+  "lat": 36.175,
+  "lon": -115.136389,
+  "time_utc": "06:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 22.0,
+   "start_src": "F1DB",
+   "tz": "America/Los_Angeles",
+   "air_c": 9.0
+  },
+  "openf1": {
+   "session_key": 9644,
+   "start": "2024-11-24T06:00:00+00:00",
+   "end": "2024-11-24T07:59:59+00:00",
+   "samples": 90,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 17.2,
+   "air_c": 17.5
+  },
+  "real_laps": 50
+ },
+ "2024-23": {
+  "gp": "qatar",
+  "date": "2024-12-01",
+  "lat": 25.49,
+  "lon": 51.454167,
+  "time_utc": "16:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 19.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Qatar",
+   "air_c": 19.1
+  },
+  "openf1": {
+   "session_key": 9655,
+   "start": "2024-12-01T16:00:00+00:00",
+   "end": "2024-12-01T18:00:00+00:00",
+   "samples": 100,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 22.4,
+   "air_c": 18.7
+  },
+  "real_laps": 57
+ },
+ "2024-24": {
+  "gp": "abu-dhabi",
+  "date": "2024-12-08",
+  "lat": 24.467222,
+  "lon": 54.603056,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 17.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Dubai",
+   "air_c": 25.2
+  },
+  "openf1": {
+   "session_key": 9662,
+   "start": "2024-12-08T13:00:00+00:00",
+   "end": "2024-12-08T15:00:00+00:00",
+   "samples": 95,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 30.7,
+   "air_c": 26.4
+  },
+  "real_laps": 58
+ },
+ "2025-1": {
+  "gp": "australia",
+  "date": "2025-03-16",
+  "lat": -37.849722,
+  "lon": 144.968333,
+  "time_utc": "04:00",
+  "open_meteo": {
+   "rain_before_mm": 7.1,
+   "rain_hours_mm": [
+    1.6,
+    0.4,
+    0.1
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Australia/Melbourne",
+   "air_c": 16.2
+  },
+  "openf1": {
+   "session_key": 9693,
+   "start": "2025-03-16T04:00:00+00:00",
+   "end": "2025-03-16T06:00:00+00:00",
+   "samples": 120,
+   "rain_at": [
+    0.179,
+    0.188,
+    0.204,
+    0.213,
+    0.221,
+    0.229,
+    0.238,
+    0.246,
+    0.379,
+    0.388,
+    0.404,
+    0.413,
+    0.421,
+    0.429,
+    0.438,
+    0.446,
+    0.454,
+    0.463,
+    0.471,
+    0.479,
+    0.488,
+    0.496,
+    0.504,
+    0.538,
+    0.813,
+    0.821,
+    0.829,
+    0.838,
+    0.846,
+    0.854,
+    0.863,
+    0.871,
+    0.879
+   ],
+   "pre_rain_frac": 0.47,
+   "track_c": 19.1,
+   "air_c": 15.8
+  },
+  "real_laps": 57
+ },
+ "2025-2": {
+  "gp": "china",
+  "date": "2025-03-23",
+  "lat": 31.338889,
+  "lon": 121.219722,
+  "time_utc": "07:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Shanghai",
+   "air_c": 27.2
+  },
+  "openf1": {
+   "session_key": 9998,
+   "start": "2025-03-23T07:00:00+00:00",
+   "end": "2025-03-23T09:00:00+00:00",
+   "samples": 99,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 33.6,
+   "air_c": 27.0
+  },
+  "real_laps": 56
+ },
+ "2025-3": {
+  "gp": "japan",
+  "date": "2025-04-06",
+  "lat": 34.843056,
+  "lon": 136.540556,
+  "time_utc": "05:00",
+  "open_meteo": {
+   "rain_before_mm": 4.9,
+   "rain_hours_mm": [
+    0.5,
+    0,
+    0
+   ],
+   "start_local": 14.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Tokyo",
+   "air_c": 15.4
+  },
+  "openf1": {
+   "session_key": 10006,
+   "start": "2025-04-06T05:00:00+00:00",
+   "end": "2025-04-06T07:00:00+00:00",
+   "samples": 88,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 19.9,
+   "air_c": 14.4
+  },
+  "real_laps": 53
+ },
+ "2025-4": {
+  "gp": "bahrain",
+  "date": "2025-04-13",
+  "lat": 26.0325,
+  "lon": 50.510556,
+  "time_utc": "15:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 18.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Bahrain",
+   "air_c": 24.9
+  },
+  "openf1": {
+   "session_key": 10014,
+   "start": "2025-04-13T15:00:00+00:00",
+   "end": "2025-04-13T17:00:00+00:00",
+   "samples": 106,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 31.1,
+   "air_c": 26.9
+  },
+  "real_laps": 57
+ },
+ "2025-5": {
+  "gp": "saudi-arabia",
+  "date": "2025-04-20",
+  "lat": 21.543333,
+  "lon": 39.172778,
+  "time_utc": "17:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 20.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Riyadh",
+   "air_c": 29.6
+  },
+  "openf1": {
+   "session_key": 10022,
+   "start": "2025-04-20T17:00:00+00:00",
+   "end": "2025-04-20T19:00:00+00:00",
+   "samples": 89,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 37.3,
+   "air_c": 30.0
+  },
+  "real_laps": 50
+ },
+ "2025-6": {
+  "gp": "miami",
+  "date": "2025-05-04",
+  "lat": 25.958056,
+  "lon": -80.238889,
+  "time_utc": "20:00",
+  "open_meteo": {
+   "rain_before_mm": 0.9,
+   "rain_hours_mm": [
+    0,
+    0.2,
+    0.5
+   ],
+   "start_local": 16.0,
+   "start_src": "F1DB",
+   "tz": "America/New_York",
+   "air_c": 25.6
+  },
+  "openf1": {
+   "session_key": 10033,
+   "start": "2025-05-04T20:00:00+00:00",
+   "end": "2025-05-04T22:00:00+00:00",
+   "samples": 95,
+   "rain_at": [
+    0.415,
+    0.423,
+    0.431,
+    0.456,
+    0.465
+   ],
+   "pre_rain_frac": 0.0,
+   "track_c": 37.0,
+   "air_c": 26.4
+  },
+  "real_laps": 57
+ },
+ "2025-7": {
+  "gp": "emilia-romagna",
+  "date": "2025-05-18",
+  "lat": 44.341111,
+  "lon": 11.713333,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 1.0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Rome",
+   "air_c": 21.3
+  },
+  "openf1": {
+   "session_key": 9987,
+   "start": "2025-05-18T13:00:00+00:00",
+   "end": "2025-05-18T15:00:00+00:00",
+   "samples": 98,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 41.3,
+   "air_c": 24.0
+  },
+  "real_laps": 63
+ },
+ "2025-8": {
+  "gp": "monaco",
+  "date": "2025-05-25",
+  "lat": 43.734722,
+  "lon": 7.420556,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Monaco",
+   "air_c": 21.4
+  },
+  "openf1": {
+   "session_key": 9979,
+   "start": "2025-05-25T13:00:00+00:00",
+   "end": "2025-05-25T15:00:00+00:00",
+   "samples": 107,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 43.2,
+   "air_c": 22.4
+  },
+  "real_laps": 78
+ },
+ "2025-9": {
+  "gp": "spain",
+  "date": "2025-06-01",
+  "lat": 41.57,
+  "lon": 2.261111,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Madrid",
+   "air_c": 28.5
+  },
+  "openf1": {
+   "session_key": 9971,
+   "start": "2025-06-01T13:00:00+00:00",
+   "end": "2025-06-01T15:00:00+00:00",
+   "samples": 99,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 48.1,
+   "air_c": 28.9
+  },
+  "real_laps": 66
+ },
+ "2025-10": {
+  "gp": "canada",
+  "date": "2025-06-15",
+  "lat": 45.500578,
+  "lon": -73.522461,
+  "time_utc": "18:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14.0,
+   "start_src": "F1DB",
+   "tz": "America/Toronto",
+   "air_c": 25.7
+  },
+  "openf1": {
+   "session_key": 9963,
+   "start": "2025-06-15T18:00:00+00:00",
+   "end": "2025-06-15T20:00:00+00:00",
+   "samples": 112,
+   "rain_at": [
+    0.822
+   ],
+   "pre_rain_frac": 0.0,
+   "track_c": 49.7,
+   "air_c": 24.5
+  },
+  "real_laps": 70
+ },
+ "2025-11": {
+  "gp": "austria",
+  "date": "2025-06-29",
+  "lat": 47.219722,
+  "lon": 14.764722,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Vienna",
+   "air_c": 30.8
+  },
+  "openf1": {
+   "session_key": 9955,
+   "start": "2025-06-29T13:00:00+00:00",
+   "end": "2025-06-29T15:00:00+00:00",
+   "samples": 108,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 49.0,
+   "air_c": 30.7
+  },
+  "real_laps": 70
+ },
+ "2025-12": {
+  "gp": "great-britain",
+  "date": "2025-07-06",
+  "lat": 52.078611,
+  "lon": -1.016944,
+  "time_utc": "14:00",
+  "open_meteo": {
+   "rain_before_mm": 8.3,
+   "rain_hours_mm": [
+    0.2,
+    0.1,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/London",
+   "air_c": 19.2
+  },
+  "openf1": {
+   "session_key": 9947,
+   "start": "2025-07-06T14:00:00+00:00",
+   "end": "2025-07-06T16:00:00+00:00",
+   "samples": 103,
+   "rain_at": [
+    0.2,
+    0.208,
+    0.217,
+    0.225,
+    0.233,
+    0.242,
+    0.25,
+    0.258,
+    0.267,
+    0.275,
+    0.283
+   ],
+   "pre_rain_frac": 0.33,
+   "track_c": 23.4,
+   "air_c": 18.0
+  },
+  "real_laps": 52
+ },
+ "2025-13": {
+  "gp": "belgium",
+  "date": "2025-07-27",
+  "lat": 50.437222,
+  "lon": 5.971389,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0.4,
+   "rain_hours_mm": [
+    0.1,
+    0.2,
+    2.0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Brussels",
+   "air_c": 17.0
+  },
+  "openf1": {
+   "session_key": 9939,
+   "start": "2025-07-27T13:00:00+00:00",
+   "end": "2025-07-27T15:00:00+00:00",
+   "samples": 120,
+   "rain_at": [
+    0.001,
+    0.009,
+    0.017,
+    0.026,
+    0.034,
+    0.042,
+    0.051,
+    0.059,
+    0.067,
+    0.084,
+    0.092,
+    0.134,
+    0.142,
+    0.151,
+    0.159,
+    0.167,
+    0.176,
+    0.184,
+    0.192,
+    0.201,
+    0.209,
+    0.217,
+    0.226,
+    0.234,
+    0.242,
+    0.251,
+    0.259,
+    0.267,
+    0.276,
+    0.284,
+    0.292,
+    0.301,
+    0.309,
+    0.317,
+    0.326,
+    0.334,
+    0.342,
+    0.351,
+    0.359,
+    0.367,
+    0.376,
+    0.384,
+    0.392,
+    0.401,
+    0.409,
+    0.417,
+    0.426,
+    0.434,
+    0.442,
+    0.451,
+    0.459,
+    0.467,
+    0.476,
+    0.484,
+    0.492,
+    0.501,
+    0.526,
+    0.534,
+    0.584,
+    0.592
+   ],
+   "pre_rain_frac": 0.78,
+   "track_c": 23.9,
+   "air_c": 16.5
+  },
+  "real_laps": 44
+ },
+ "2025-14": {
+  "gp": "hungary",
+  "date": "2025-08-03",
+  "lat": 47.582222,
+  "lon": 19.251111,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Budapest",
+   "air_c": 23.7
+  },
+  "openf1": {
+   "session_key": 9928,
+   "start": "2025-08-03T13:00:00+00:00",
+   "end": "2025-08-03T15:00:00+00:00",
+   "samples": 102,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 31.5,
+   "air_c": 22.0
+  },
+  "real_laps": 70
+ },
+ "2025-15": {
+  "gp": "netherlands",
+  "date": "2025-08-31",
+  "lat": 52.388819,
+  "lon": 4.540922,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0.2,
+    0.2
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Amsterdam",
+   "air_c": 19.6
+  },
+  "openf1": {
+   "session_key": 9920,
+   "start": "2025-08-31T13:00:00+00:00",
+   "end": "2025-08-31T15:00:00+00:00",
+   "samples": 106,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 27.7,
+   "air_c": 19.9
+  },
+  "real_laps": 72
+ },
+ "2025-16": {
+  "gp": "italy",
+  "date": "2025-09-07",
+  "lat": 45.620556,
+  "lon": 9.289444,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Rome",
+   "air_c": 25.3
+  },
+  "openf1": {
+   "session_key": 9912,
+   "start": "2025-09-07T13:00:00+00:00",
+   "end": "2025-09-07T15:00:00+00:00",
+   "samples": 90,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 42.5,
+   "air_c": 27.0
+  },
+  "real_laps": 53
+ },
+ "2025-17": {
+  "gp": "azerbaijan",
+  "date": "2025-09-21",
+  "lat": 40.3725,
+  "lon": 49.853333,
+  "time_utc": "11:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Baku",
+   "air_c": 18.7
+  },
+  "openf1": {
+   "session_key": 9904,
+   "start": "2025-09-21T11:00:00+00:00",
+   "end": "2025-09-21T13:00:00+00:00",
+   "samples": 102,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 25.2,
+   "air_c": 20.5
+  },
+  "real_laps": 51
+ },
+ "2025-18": {
+  "gp": "singapore",
+  "date": "2025-10-05",
+  "lat": 1.291531,
+  "lon": 103.86385,
+  "time_utc": "12:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0.1,
+    0
+   ],
+   "start_local": 20.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Singapore",
+   "air_c": 27.5
+  },
+  "openf1": {
+   "session_key": 9896,
+   "start": "2025-10-05T12:00:00+00:00",
+   "end": "2025-10-05T14:00:00+00:00",
+   "samples": 110,
+   "rain_at": [],
+   "pre_rain_frac": 0.12,
+   "track_c": 33.8,
+   "air_c": 29.2
+  },
+  "real_laps": 62
+ },
+ "2025-19": {
+  "gp": "united-states",
+  "date": "2025-10-19",
+  "lat": 30.132778,
+  "lon": -97.641111,
+  "time_utc": "19:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14.0,
+   "start_src": "F1DB",
+   "tz": "America/Chicago",
+   "air_c": 29.4
+  },
+  "openf1": {
+   "session_key": 9888,
+   "start": "2025-10-19T19:00:00+00:00",
+   "end": "2025-10-19T21:00:00+00:00",
+   "samples": 101,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 45.7,
+   "air_c": 28.8
+  },
+  "real_laps": 56
+ },
+ "2025-20": {
+  "gp": "mexico",
+  "date": "2025-10-26",
+  "lat": 19.404197,
+  "lon": -99.088747,
+  "time_utc": "20:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14.0,
+   "start_src": "F1DB",
+   "tz": "America/Mexico_City",
+   "air_c": 27.3
+  },
+  "openf1": {
+   "session_key": 9877,
+   "start": "2025-10-26T20:00:00+00:00",
+   "end": "2025-10-26T22:00:00+00:00",
+   "samples": 108,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 49.5,
+   "air_c": 26.7
+  },
+  "real_laps": 71
+ },
+ "2025-21": {
+  "gp": "sao-paulo",
+  "date": "2025-11-09",
+  "lat": -23.701111,
+  "lon": -46.697222,
+  "time_utc": "17:00",
+  "openf1": {
+   "session_key": 9869,
+   "start": "2025-11-09T17:00:00+00:00",
+   "end": "2025-11-09T19:00:00+00:00",
+   "samples": 99,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 30.8,
+   "air_c": 17.4
+  },
+  "real_laps": 71
+ },
+ "2025-22": {
+  "gp": "las-vegas",
+  "date": "2025-11-23",
+  "lat": 36.175,
+  "lon": -115.136389,
+  "time_utc": "04:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 20.0,
+   "start_src": "F1DB",
+   "tz": "America/Los_Angeles",
+   "air_c": 10.3
+  },
+  "openf1": {
+   "session_key": 9858,
+   "start": "2025-11-23T04:00:00+00:00",
+   "end": "2025-11-23T06:00:00+00:00",
+   "samples": 87,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 17.6,
+   "air_c": 16.6
+  },
+  "real_laps": 50
+ },
+ "2025-23": {
+  "gp": "qatar",
+  "date": "2025-11-30",
+  "lat": 25.49,
+  "lon": 51.454167,
+  "time_utc": "16:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 19.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Qatar",
+   "air_c": 21.6
+  },
+  "openf1": {
+   "session_key": 9850,
+   "start": "2025-11-30T16:00:00+00:00",
+   "end": "2025-11-30T18:00:00+00:00",
+   "samples": 94,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 27.6,
+   "air_c": 22.2
+  },
+  "real_laps": 57
+ },
+ "2025-24": {
+  "gp": "abu-dhabi",
+  "date": "2025-12-07",
+  "lat": 24.467222,
+  "lon": 54.603056,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 17.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Dubai",
+   "air_c": 25.5
+  },
+  "openf1": {
+   "session_key": 9839,
+   "start": "2025-12-07T13:00:00+00:00",
+   "end": "2025-12-07T15:00:00+00:00",
+   "samples": 100,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 30.2,
+   "air_c": 26.3
+  },
+  "real_laps": 58
+ },
+ "2026-1": {
+  "gp": "australia",
+  "date": "2026-03-08",
+  "lat": -37.849722,
+  "lon": 144.968333,
+  "time_utc": "04:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Australia/Melbourne",
+   "air_c": 24.4
+  },
+  "openf1": {
+   "session_key": 11234,
+   "start": "2026-03-08T04:00:00+00:00",
+   "end": "2026-03-08T06:00:00+00:00",
+   "samples": 89,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 36.3,
+   "air_c": 24.8
+  },
+  "real_laps": 58
+ },
+ "2026-2": {
+  "gp": "china",
+  "date": "2026-03-15",
+  "lat": 31.338889,
+  "lon": 121.219722,
+  "time_utc": "07:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Shanghai",
+   "air_c": 15.3
+  },
+  "openf1": {
+   "session_key": 11245,
+   "start": "2026-03-15T07:00:00+00:00",
+   "end": "2026-03-15T09:00:00+00:00",
+   "samples": 100,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 21.4,
+   "air_c": 15.3
+  },
+  "real_laps": 56
+ },
+ "2026-3": {
+  "gp": "japan",
+  "date": "2026-03-29",
+  "lat": 34.843056,
+  "lon": 136.540556,
+  "time_utc": "05:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 14.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Tokyo",
+   "air_c": 18.2
+  },
+  "openf1": {
+   "session_key": 11253,
+   "start": "2026-03-29T05:00:00+00:00",
+   "end": "2026-03-29T07:00:00+00:00",
+   "samples": 107,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 33.0,
+   "air_c": 18.5
+  },
+  "real_laps": 53
+ },
+ "2026-4": {
+  "gp": "miami",
+  "date": "2026-05-03",
+  "lat": 25.958056,
+  "lon": -80.238889,
+  "time_utc": "17:00",
+  "open_meteo": {
+   "rain_before_mm": 0.3,
+   "rain_hours_mm": [
+    0.2,
+    0.1,
+    1.0
+   ],
+   "start_local": 13.0,
+   "start_src": "F1DB",
+   "tz": "America/New_York",
+   "air_c": 27.1
+  },
+  "openf1": {
+   "session_key": 11280,
+   "start": "2026-05-03T17:00:00+00:00",
+   "end": "2026-05-03T19:00:00+00:00",
+   "samples": 114,
+   "rain_at": [
+    0.882,
+    0.924,
+    0.932
+   ],
+   "pre_rain_frac": 0.0,
+   "track_c": 37.8,
+   "air_c": 27.6
+  },
+  "real_laps": 57
+ },
+ "2026-5": {
+  "gp": "canada",
+  "date": "2026-05-24",
+  "lat": 45.500578,
+  "lon": -73.522461,
+  "time_utc": "20:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 16.0,
+   "start_src": "F1DB",
+   "tz": "America/Toronto",
+   "air_c": 13.3
+  },
+  "openf1": {
+   "session_key": 11291,
+   "start": "2026-05-24T20:00:00+00:00",
+   "end": "2026-05-24T22:00:00+00:00",
+   "samples": 107,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 18.2,
+   "air_c": 13.0
+  },
+  "real_laps": 68
+ },
+ "2026-6": {
+  "gp": "monaco",
+  "date": "2026-06-07",
+  "lat": 43.734722,
+  "lon": 7.420556,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Monaco",
+   "air_c": 23.0
+  },
+  "openf1": {
+   "session_key": 11299,
+   "start": "2026-06-07T13:00:00+00:00",
+   "end": "2026-06-07T15:00:00+00:00",
+   "samples": 120,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 39.9,
+   "air_c": 23.9
+  },
+  "real_laps": 78
+ },
+ "2026-7": {
+  "gp": "barcelona-catalunya",
+  "date": "2026-06-14",
+  "lat": 41.57,
+  "lon": 2.261111,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Madrid",
+   "air_c": 29.9
+  },
+  "openf1": {
+   "session_key": 11307,
+   "start": "2026-06-14T13:00:00+00:00",
+   "end": "2026-06-14T15:00:00+00:00",
+   "samples": 100,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 50.0,
+   "air_c": 30.5
+  },
+  "real_laps": 66
+ },
+ "2026-8": {
+  "gp": "austria",
+  "date": "2026-06-28",
+  "lat": 47.219722,
+  "lon": 14.764722,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0.1,
+   "rain_hours_mm": [
+    0.1,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Vienna",
+   "air_c": 31.7
+  },
+  "openf1": {
+   "session_key": 11315,
+   "start": "2026-06-28T13:00:00+00:00",
+   "end": "2026-06-28T15:00:00+00:00",
+   "samples": 95,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 51.0,
+   "air_c": 34.5
+  },
+  "real_laps": 71
+ },
+ "2026-9": {
+  "gp": "great-britain",
+  "date": "2026-07-05",
+  "lat": 52.078611,
+  "lon": -1.016944,
+  "time_utc": "14:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/London",
+   "air_c": 25.3
+  },
+  "openf1": {
+   "session_key": 11326,
+   "start": "2026-07-05T14:00:00+00:00",
+   "end": "2026-07-05T16:00:00+00:00",
+   "samples": 104,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 40.2,
+   "air_c": 25.3
+  },
+  "real_laps": 52
+ },
+ "2026-10": {
+  "gp": "belgium",
+  "date": "2026-07-19",
+  "lat": 50.437222,
+  "lon": 5.971389,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0.4,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Brussels",
+   "air_c": 18.3
+  },
+  "openf1": {
+   "session_key": 11334,
+   "start": "2026-07-19T13:00:00+00:00",
+   "end": "2026-07-19T15:00:00+00:00",
+   "samples": 94,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 30.8,
+   "air_c": 18.1
+  },
+  "real_laps": 44
+ },
+ "2026-11": {
+  "gp": "hungary",
+  "date": "2026-07-26",
+  "lat": 47.582222,
+  "lon": 19.251111,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Budapest",
+   "air_c": 31.7
+  },
+  "openf1": {
+   "session_key": 11342,
+   "start": "2026-07-26T13:00:00+00:00",
+   "end": "2026-07-26T15:00:00+00:00",
+   "samples": 105,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 50.1,
+   "air_c": 31.0
+  },
+  "real_laps": 70
+ },
+ "2026-12": {
+  "gp": "netherlands",
+  "date": "2026-08-23",
+  "lat": 52.388819,
+  "lon": 4.540922,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0.1,
+   "rain_hours_mm": [
+    0,
+    0.1,
+    0.1
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Amsterdam",
+   "air_c": 17.6
+  },
+  "openf1": {
+   "session_key": 11353,
+   "start": "2026-08-23T13:00:00+00:00",
+   "end": "2026-08-23T15:00:00+00:00",
+   "samples": 120,
+   "rain_at": [
+    0.159,
+    0.284,
+    0.292,
+    0.309,
+    0.351,
+    0.484,
+    0.492,
+    0.534,
+    0.559,
+    0.601,
+    0.659,
+    0.667,
+    0.834
+   ],
+   "pre_rain_frac": 0.36,
+   "track_c": 33.7,
+   "air_c": 19.0
+  },
+  "real_laps": 72
+ },
+ "2026-13": {
+  "gp": "italy",
+  "date": "2026-09-06",
+  "lat": 45.620556,
+  "lon": 9.289444,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Rome",
+   "air_c": 32.2
+  },
+  "openf1": {
+   "session_key": 11361,
+   "start": "2026-09-06T13:00:00+00:00",
+   "end": "2026-09-06T15:00:00+00:00",
+   "samples": 120,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 54.7,
+   "air_c": 32.4
+  },
+  "real_laps": 53
+ },
+ "2026-14": {
+  "gp": "spain",
+  "date": "2026-09-13",
+  "lat": 40.465278,
+  "lon": -3.615278,
+  "time_utc": "13:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Europe/Madrid",
+   "air_c": 32.3
+  },
+  "openf1": {
+   "session_key": 11369,
+   "start": "2026-09-13T13:00:00+00:00",
+   "end": "2026-09-13T15:00:00+00:00",
+   "samples": 107,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 53.9,
+   "air_c": 31.0
+  },
+  "real_laps": 57
+ },
+ "2026-15": {
+  "gp": "azerbaijan",
+  "date": "2026-09-26",
+  "lat": 40.3725,
+  "lon": 49.853333,
+  "time_utc": "11:00",
+  "open_meteo": {
+   "rain_before_mm": 0.2,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Baku",
+   "air_c": 24.8
+  },
+  "openf1": {
+   "session_key": 11377,
+   "start": "2026-09-26T11:00:00+00:00",
+   "end": "2026-09-26T13:00:00+00:00",
+   "samples": 115,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 42.3,
+   "air_c": 26.3
+  },
+  "real_laps": 51
+ },
+ "2026-16": {
+  "gp": "bahrain",
+  "date": "2026-10-04",
+  "lat": 2.760556,
+  "lon": 101.7375,
+  "time_utc": "07:00",
+  "open_meteo": {
+   "rain_before_mm": 4.5,
+   "rain_hours_mm": [
+    0.9,
+    0.9,
+    0.1
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Kuala_Lumpur",
+   "air_c": 27.4
+  },
+  "openf1": {
+   "session_key": 11731,
+   "start": "2026-10-04T07:00:00+00:00",
+   "end": "2026-10-04T09:00:00+00:00",
+   "samples": 120,
+   "rain_at": [
+    0.008,
+    0.016,
+    0.025,
+    0.033,
+    0.041,
+    0.05,
+    0.058,
+    0.066,
+    0.075,
+    0.083,
+    0.091,
+    0.1,
+    0.108,
+    0.116,
+    0.125,
+    0.133,
+    0.141,
+    0.15,
+    0.158,
+    0.166,
+    0.175,
+    0.183,
+    0.191,
+    0.2,
+    0.208,
+    0.216,
+    0.225,
+    0.233,
+    0.241,
+    0.25,
+    0.258,
+    0.266,
+    0.275,
+    0.283,
+    0.291,
+    0.3,
+    0.308,
+    0.316,
+    0.325
+   ],
+   "pre_rain_frac": 0.77,
+   "track_c": 33.6,
+   "air_c": 25.7
+  },
+  "real_laps": 55
+ },
+ "2026-17": {
+  "gp": "singapore",
+  "date": "2026-10-11",
+  "lat": 1.291531,
+  "lon": 103.86385,
+  "time_utc": "12:00",
+  "open_meteo": {
+   "rain_before_mm": 0.2,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 20.0,
+   "start_src": "F1DB",
+   "tz": "Asia/Singapore",
+   "air_c": 29.0
+  },
+  "openf1": {
+   "session_key": 11388,
+   "start": "2026-10-11T12:00:00+00:00",
+   "end": "2026-10-11T14:00:00+00:00",
+   "samples": 107,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 42.4,
+   "air_c": 30.4
+  },
+  "real_laps": 62
+ },
+ "2026-18": {
+  "gp": "united-states",
+  "date": "2026-10-25",
+  "lat": 30.132778,
+  "lon": -97.641111,
+  "time_utc": "20:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 15.0,
+   "start_src": "F1DB",
+   "tz": "America/Chicago",
+   "air_c": 26.4
+  },
+  "openf1": {
+   "session_key": 11396,
+   "start": "2026-10-25T20:00:00+00:00",
+   "end": "2026-10-25T22:00:00+00:00",
+   "samples": 106,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 35.9,
+   "air_c": 27.1
+  },
+  "real_laps": 56
+ },
+ "2026-19": {
+  "gp": "mexico",
+  "date": "2026-11-01",
+  "lat": 19.404197,
+  "lon": -99.088747,
+  "time_utc": "20:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0.1
+   ],
+   "start_local": 14.0,
+   "start_src": "F1DB",
+   "tz": "America/Mexico_City",
+   "air_c": 25.1
+  },
+  "openf1": {
+   "session_key": 11404,
+   "start": "2026-11-01T20:00:00+00:00",
+   "end": "2026-11-01T22:00:00+00:00",
+   "samples": 119,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 41.7,
+   "air_c": 24.2
+  },
+  "real_laps": 71
+ },
+ "2026-20": {
+  "gp": "sao-paulo",
+  "date": "2026-11-08",
+  "lat": -23.701111,
+  "lon": -46.697222,
+  "time_utc": "17:00",
+  "open_meteo": {
+   "rain_before_mm": 3.7,
+   "rain_hours_mm": [
+    0.5,
+    0.2,
+    0.1
+   ],
+   "start_local": 14.0,
+   "start_src": "F1DB",
+   "tz": "America/Sao_Paulo",
+   "air_c": 16.3
+  },
+  "openf1": {
+   "session_key": 11412,
+   "start": "2026-11-08T17:00:00+00:00",
+   "end": "2026-11-08T19:00:00+00:00",
+   "samples": 110,
+   "rain_at": [
+    0.721,
+    0.83,
+    0.838,
+    0.846,
+    0.855,
+    0.863
+   ],
+   "pre_rain_frac": 0.02,
+   "track_c": 24.4,
+   "air_c": 16.2
+  },
+  "real_laps": 71
+ },
+ "2026-21": {
+  "gp": "las-vegas",
+  "date": "2026-11-22",
+  "lat": 36.175,
+  "lon": -115.136389,
+  "time_utc": "04:00",
+  "open_meteo": {
+   "rain_before_mm": 0,
+   "rain_hours_mm": [
+    0,
+    0,
+    0
+   ],
+   "start_local": 20.0,
+   "start_src": "F1DB",
+   "tz": "America/Los_Angeles",
+   "air_c": 10.7
+  },
+  "openf1": {
+   "session_key": 11420,
+   "start": "2026-11-22T04:00:00+00:00",
+   "end": "2026-11-22T06:00:00+00:00",
+   "samples": 95,
+   "rain_at": [],
+   "pre_rain_frac": 0.0,
+   "track_c": 13.7,
+   "air_c": 11.9
+  },
+  "real_laps": 50
+ },
+ "2026-22": {
+  "gp": "qatar",
+  "date": "2026-11-29",
+  "lat": 25.49,
+  "lon": 51.454167,
+  "time_utc": "16:00",
+  "real_laps": 57
+ },
+ "2026-23": {
+  "gp": "abu-dhabi",
+  "date": "2026-12-06",
+  "lat": 24.467222,
+  "lon": 54.603056,
+  "time_utc": "13:00",
+  "real_laps": 58
+ }
+}
