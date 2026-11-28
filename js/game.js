@@ -2,13 +2,13 @@ import { DRIVER_DEFS, REAL_WX, TEAM_DEFS } from './data.js';
 import { clamp, gauss, pick, rand, randInt, rnd } from './util.js';
 import { CIRCUITS, PREFS, setCalendar } from './calendar.js';
 import {
-  PT,
+  playerTeam,
   RISKS,
   game,
   TYRES,
   carRank,
-  circuitLife,
-  perf,
+  tyreLifeAt,
+  carPerformance,
   rankOrder,
   save,
   setGame,
@@ -130,7 +130,7 @@ export function checkObjective(objective, results) {
 /* ---------- desarrollo ---------- */
 // coste (M€) de una evolución ('evo') o de un paquete grande; sube cuanto mejor es ya esa área
 export function projectCost(area, kind) {
-  const currentLevel = PT()[area];
+  const currentLevel = playerTeam()[area];
   const difficulty = 1 + Math.max(0, currentLevel - 70) / 35;
   return Math.round((kind === 'evo' ? 3.4 : 8.6) * difficulty * 10) / 10;
 }
@@ -159,9 +159,9 @@ export function startProject(area, kind) {
 
 // entrenar a los mecánicos: una vez por carrera, hasta 97
 export function trainCrew() {
-  if (game.money < 1.5 || game.crewTrainedRound === game.round || PT().crew >= 97) return;
+  if (game.money < 1.5 || game.crewTrainedRound === game.round || playerTeam().crew >= 97) return;
   game.money -= 1.5;
-  PT().crew = Math.min(97, PT().crew + 3);
+  playerTeam().crew = Math.min(97, playerTeam().crew + 3);
   game.crewTrainedRound = game.round;
   save();
   render();
@@ -223,7 +223,7 @@ export function startWeekend() {
   const arrived = [];
   game.projects = game.projects.filter(project => {
     if (project.ready <= game.round) {
-      const myTeam = PT();
+      const myTeam = playerTeam();
       myTeam[project.area] = Math.min(99, myTeam[project.area] + project.gain);
       arrived.push({ area: project.area, gain: project.gain, kind: project.kind });
       return false;
@@ -337,7 +337,7 @@ export function tyreLifeEstimate(tyreKey) {
   const remainingError = [1, 0.55, 0.3, 0.12][Math.min(3, weekend.runs.length)];
   return Math.max(
     4,
-    circuitLife(tyreKey, circuit, tyreSkill) + weekend.noise[tyreKey] * remainingError
+    tyreLifeAt(tyreKey, circuit, tyreSkill) + weekend.noise[tyreKey] * remainingError
   );
 }
 
@@ -384,14 +384,14 @@ export function practiceRun() {
   const weekend = game.weekend;
   if (weekend.runs.length >= 3) return;
   const circuit = CIRCUITS[weekend.ci];
-  const myTeam = PT();
+  const myTeam = playerTeam();
   ensureWeekendSetup(weekend);
   const myDrivers = teamDrivers(game.player).map(driverIndex => game.drivers[driverIndex]);
   const times = myDrivers.map(
     (driver, slot) =>
       circuit.base +
       0.8 +
-      (95 - perf(myTeam, circuit)) * 0.065 +
+      (95 - carPerformance(myTeam, circuit)) * 0.065 +
       (95 - driver.pace) * 0.035 +
       setupDistance(slot) * 0.09 +
       gauss() * 0.12
@@ -419,7 +419,7 @@ export function qualiLapTime(driverIndex, teamIndex, riskKey) {
   let time =
     circuit.base -
     1.6 +
-    (95 - perf(team, circuit)) * 0.065 +
+    (95 - carPerformance(team, circuit)) * 0.065 +
     (95 - driver.pace) * 0.035 -
     (driver.morale - 70) * 0.004 +
     setupPenalty +

@@ -1,6 +1,6 @@
 import { $, app, clamp } from './util.js';
 import { CIRCUITS, setCalendar } from './calendar.js';
-import { sndLead, sndLight } from './sound.js';
+import { soundLatency, sndLight } from './sound.js';
 import {
   race,
   game,
@@ -263,8 +263,8 @@ export const actions = {
         sndLight();
         setTimeout(() => {
           if (race === r) el.classList.remove('lit');
-        }, sndLead() * 1000);
-        setTimeout(step, k < ls.length ? 550 : 350 + sndLead() * 1000);
+        }, soundLatency() * 1000);
+        setTimeout(step, k < ls.length ? 550 : 350 + soundLatency() * 1000);
         return;
       }
       r.starting = false;
