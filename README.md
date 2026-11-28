@@ -2,7 +2,11 @@
 
 Juego de estrategia en el navegador en el que diriges una escudería de monoplazas: desarrollas el coche, preparas cada fin de semana y decides desde el muro de boxes cuándo parar, qué neumático poner y cuándo atacar.
 
+
+
 Es una web estática, sin dependencias ni compilación: HTML, CSS (`css/`), JavaScript (`js/`) y datos en JSON (`data/`). Se publica tal cual con GitHub Pages.
+
+Juega online: [https://emaza.github.io/pitwall-simulator/](https://emaza.github.io/pitwall-simulator/)
 
 Para jugar en local hay que servir la carpeta, porque los datos se cargan con `fetch` y el navegador no lo permite abriendo `index.html` desde el disco:
 
