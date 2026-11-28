@@ -1276,7 +1276,8 @@ function drawRace(){
   const {ctx,w,h}=fitCanvas(cv);const V=drawTrack(ctx,R.track,w,h,R.wet);const lw=V.lw;
   const rr=Math.max(3.2,lw*0.42);
   const xs=R.cars.map(car=>({car,st:carState(car,R.clock)}));
-  xs.forEach(x=>{const st=x.st;const k=st.grid||st.parked?-1:Math.floor(st.prog);const prev=x.car._lineLap;x.car._lineLap=k;if(prev!=null&&prev>=0&&k>prev&&R.started&&!R.paused)sndPass(x.car.player);});
+  // «fiuu» al cruzar la meta, también en la salida (en la vuelta 1 el coche cruza cuando pasa de la parrilla, detrás de la línea, a la pista)
+  xs.forEach(x=>{const st=x.st;const k=st.grid||st.parked||(st.prog<1&&st.f!=null&&st.f<0)?-1:Math.floor(st.prog);const prev=x.car._lineLap;x.car._lineLap=k;if(prev!=null&&k>prev&&R.started&&!R.paused)sndPass(x.car.player);});
   const xy=x=>{const st=x.st;if(st.lane)return V.lane(st.g,st.stopped?lw*0.4:0);if(st.parked)return V.off(st.f,-lw*1.1);if(st.grid)return V.off(st.f,(x.car.grid%2?1:-1)*lw*0.22);return V.at(st.f);};
   const vis=xs.filter(x=>!x.st.finished);
   const act=vis.filter(x=>!x.st.parked);
