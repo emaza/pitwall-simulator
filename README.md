@@ -4,6 +4,12 @@ Juego de estrategia en el navegador en el que diriges una escudería de monoplaz
 
 Es una sola página HTML sin dependencias de compilación. Para jugar, abre `index.html` en el navegador (o publícalo con GitHub Pages).
 
+## Documentación
+
+- [Guía del jugador](docs/GUIA.md): todo lo que necesitas saber para jugar.
+- [Lógica de la simulación](docs/LOGICA.md): fórmulas y reglas de la carrera, la IA, la economía y la directiva.
+- [Datos y estado](docs/DATOS.md): estructura del código, qué se guarda, fuentes de datos y características de circuitos y equipos.
+
 ## Modos de juego
 
 - **Temporada completa**: calendarios reales de 2020 a 2026 (17–24 grandes premios, con sus fechas) o la temporada clásica de 10 carreras. Al terminar se puede seguir con el año siguiente.
