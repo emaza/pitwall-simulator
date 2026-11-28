@@ -1,5 +1,5 @@
 import { CLASSIC, GPS, SEASONS, TRACKS } from './data.js';
-import { S } from './state.js';
+import { game } from './state.js';
 /* ---------- calendario ---------- */
 export const YEARS = Object.keys(SEASONS)
   .map(Number)
@@ -71,7 +71,7 @@ export function calendarFor(cal, real) {
 }
 export let CIRCUITS = calendarFor({ type: 'classic' });
 export function setCalendar() {
-  CIRCUITS = calendarFor(S.cal, !!S.realLaps);
+  CIRCUITS = calendarFor(game.cal, !!game.realLaps);
 }
 // preferencias del jugador (no forman parte de la partida)
 export const PKEY = 'muro-de-boxes-prefs';

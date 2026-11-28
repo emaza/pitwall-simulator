@@ -1,7 +1,17 @@
 import { $, app, clamp } from './util.js';
 import { CIRCUITS, setCalendar } from './calendar.js';
 import { sndLead, sndLight } from './sound.js';
-import { R, S, TYRE_KEYS, clearSave, save, saved, setR, setS, setTeamColor } from './state.js';
+import {
+  race,
+  game,
+  TYRE_KEYS,
+  clearSave,
+  save,
+  saved,
+  setRace,
+  setGame,
+  setTeamColor,
+} from './state.js';
 import { newGame, practiceRun, runQuali, startProject, startWeekend, trainCrew } from './game.js';
 import { buildStrategies } from './strategy.js';
 import { boxNow, cancelPit, clearToasts, computeLap, radio, startRace, teamOrder } from './race.js';
@@ -36,11 +46,11 @@ import {
 import { MENU, closeMenu, openMenu } from './menu.js';
 /* ---------- render ---------- */
 export function render() {
-  if (S.phase === 'race' && !R) {
-    S.phase = 'strategy';
+  if (game.phase === 'race' && !race) {
+    game.phase = 'strategy';
   }
   setTeamColor();
-  const p = S.phase;
+  const p = game.phase;
   if (p !== 'race') {
     stopLoop();
     clearToasts();
@@ -79,7 +89,7 @@ window.addEventListener('resize', () => {
 
 export const actions = {
   intro: () => {
-    setS({ phase: 'intro' });
+    setGame({ phase: 'intro' });
     render();
   },
   // volver al inicio: la partida queda guardada y se puede continuar; en plena carrera pide confirmación
@@ -89,26 +99,26 @@ export const actions = {
   },
   exit: () => {
     closeMenu();
-    if (S.teams && S.phase !== 'race') save();
+    if (game.teams && game.phase !== 'race') save();
     stopLoop();
-    setR(null);
+    setRace(null);
     SHEET.open = false;
     renderSheet();
     clearToasts();
-    setS({ phase: 'intro' });
+    setGame({ phase: 'intro' });
     render();
     window.scrollTo(0, 0);
   },
   choose: () => {
     stopLoop();
-    setR(null);
-    setS({ phase: 'mode' });
+    setRace(null);
+    setGame({ phase: 'mode' });
     render();
     window.scrollTo(0, 0);
   },
   pickmode: el => {
     const k = el.dataset.kind;
-    setS({
+    setGame({
       phase: 'teams',
       pending:
         k === 'year'
@@ -124,21 +134,21 @@ export const actions = {
     window.scrollTo(0, 0);
   },
   again: () => {
-    const cal = S.cal,
-      ti = S.player;
-    setS({ phase: 'teams', pending: cal });
+    const cal = game.cal,
+      ti = game.player;
+    setGame({ phase: 'teams', pending: cal });
     newGame(ti);
   },
   continue: () => {
-    setS(JSON.parse(JSON.stringify(saved)));
+    setGame(JSON.parse(JSON.stringify(saved)));
     setCalendar();
     render();
   },
   // si hay una partida guardada, pedir confirmación antes de sustituirla
   pickteam: el => {
     const i = +el.dataset.i;
-    if (hasSaved() && !(S.pending && S.pending.type === 'single') && S.confirm !== i) {
-      S.confirm = i;
+    if (hasSaved() && !(game.pending && game.pending.type === 'single') && game.confirm !== i) {
+      game.confirm = i;
       render();
       window.scrollTo(0, 0);
       return;
@@ -146,13 +156,13 @@ export const actions = {
     newGame(i);
   },
   cancelpick: () => {
-    S.confirm = null;
+    game.confirm = null;
     render();
   },
   quit: el => {
     if (
-      S.teams &&
-      !['fired', 'season', 'singleEnd'].includes(S.phase) &&
+      game.teams &&
+      !['fired', 'season', 'singleEnd'].includes(game.phase) &&
       el.dataset.armed !== '1'
     ) {
       el.dataset.armed = '1';
@@ -160,9 +170,9 @@ export const actions = {
       return;
     }
     stopLoop();
-    setR(null);
-    if (S.mode !== 'single') clearSave();
-    setS({ phase: 'teams' });
+    setRace(null);
+    if (game.mode !== 'single') clearSave();
+    setGame({ phase: 'teams' });
     render();
     window.scrollTo(0, 0);
   },
@@ -171,41 +181,41 @@ export const actions = {
   weekend: () => startWeekend(),
   run: () => practiceRun(),
   toquali: () => {
-    S.phase = 'quali';
+    game.phase = 'quali';
     save();
     render();
     window.scrollTo(0, 0);
   },
   risk: el => {
-    S.weekend.risk[+el.dataset.j] = el.dataset.v;
+    game.weekend.risk[+el.dataset.j] = el.dataset.v;
     save();
     render();
   },
   quali: () => runQuali(),
   tostrat: () => {
-    S.phase = 'strategy';
+    game.phase = 'strategy';
     buildStrategies();
     save();
     render();
     window.scrollTo(0, 0);
   },
   strat: el => {
-    const w = S.weekend,
-      s = w.strats[+el.dataset.i];
-    w.choice[+el.dataset.j] = +el.dataset.i;
-    w.plans[+el.dataset.j] = { start: s.start, stops: s.stops.map(x => ({ ...x })) };
+    const weekend = game.weekend,
+      s = weekend.strats[+el.dataset.i];
+    weekend.choice[+el.dataset.j] = +el.dataset.i;
+    weekend.plans[+el.dataset.j] = { start: s.start, stops: s.stops.map(x => ({ ...x })) };
     save();
     render();
   },
   sstart: el => {
-    S.weekend.plans[+el.dataset.j].start = el.dataset.v;
+    game.weekend.plans[+el.dataset.j].start = el.dataset.v;
     save();
     render();
   },
   splan: el => {
-    const w = S.weekend,
-      L = CIRCUITS[w.ci].laps,
-      pl = w.plans[+el.dataset.j],
+    const weekend = game.weekend,
+      L = CIRCUITS[weekend.ci].laps,
+      pl = weekend.plans[+el.dataset.j],
       i = +el.dataset.i,
       op = el.dataset.op;
     if (op === 'add') {
@@ -232,19 +242,19 @@ export const actions = {
   },
   // salida: los cinco semáforos se apagan uno a uno y, al apagarse el último, empieza la carrera
   go: () => {
-    if (!R || R.started || R.starting) return;
-    const r = R;
+    if (!race || race.started || race.starting) return;
+    const r = race;
     r.starting = true;
     document.querySelectorAll('[data-act=go],#playbtn').forEach(b => (b.disabled = true));
     const ls = [...document.querySelectorAll('#overlay .lights i')];
     let k = 0;
     const step = () => {
-      if (R !== r) return;
+      if (race !== r) return;
       if (k < ls.length) {
         const el = ls[k++];
         sndLight();
         setTimeout(() => {
-          if (R === r) el.classList.remove('lit');
+          if (race === r) el.classList.remove('lit');
         }, sndLead() * 1000);
         setTimeout(step, k < ls.length ? 550 : 350 + sndLead() * 1000);
         return;
@@ -260,34 +270,34 @@ export const actions = {
     setTimeout(step, 450);
   },
   pause: () => {
-    if (!R) return;
-    if (!R.started) {
+    if (!race) return;
+    if (!race.started) {
       actions.go();
       return;
     }
-    if (R.finished) {
+    if (race.finished) {
       processResults();
       return;
     }
-    R.paused = !R.paused;
+    race.paused = !race.paused;
     updateRaceUI();
   },
   speed: el => {
-    R.speed = +el.dataset.v;
-    if (R.started && !R.done) R.paused = false;
+    race.speed = +el.dataset.v;
+    if (race.started && !race.done) race.paused = false;
     updateRaceUI();
   },
   mode: el => {
-    const car = R.pc[+el.dataset.car];
+    const car = race.pc[+el.dataset.car];
     car.mode = el.dataset.v;
     updateRaceUI();
   },
   dcat: el => {
-    R.dcats[el.dataset.v] = R.dcats[el.dataset.v] ? 0 : 1;
+    race.dcats[el.dataset.v] = race.dcats[el.dataset.v] ? 0 : 1;
     renderDlog();
   },
   dwho: el => {
-    R.dwho = el.dataset.v;
+    race.dwho = el.dataset.v;
     renderDlog();
   },
   dcopy: el => {
@@ -323,11 +333,11 @@ export const actions = {
     if (e && e.target === el) closeSheet();
   },
   unbox: el => {
-    cancelPit(R.pc[+el.dataset.car]);
+    cancelPit(race.pc[+el.dataset.car]);
     updateRaceUI();
   },
   box: el => {
-    const car = R.pc[+el.dataset.car];
+    const car = race.pc[+el.dataset.car];
     const v = el.dataset.v;
     if (car.req === v) {
       car.req = null;
@@ -336,18 +346,18 @@ export const actions = {
     updateRaceUI();
   },
   plan: el => {
-    const car = R.pc[+el.dataset.car];
+    const car = race.pc[+el.dataset.car];
     const i = +el.dataset.i;
     const op = el.dataset.op;
-    const minLap = R.lap + 1;
+    const minLap = race.lap + 1;
     if (op === 'add') {
-      const last = car.plan.length ? car.plan[car.plan.length - 1].lap : R.lap;
-      car.plan.push({ lap: clamp(Math.max(last, R.lap) + 8, minLap, R.L - 1), tyre: 'M' });
+      const last = car.plan.length ? car.plan[car.plan.length - 1].lap : race.lap;
+      car.plan.push({ lap: clamp(Math.max(last, race.lap) + 8, minLap, race.L - 1), tyre: 'M' });
     } else {
       const p = car.plan[i];
       if (!p) return;
       if (op === 'minus') p.lap = Math.max(minLap, p.lap - 1);
-      if (op === 'plus') p.lap = Math.min(R.L - 1, p.lap + 1);
+      if (op === 'plus') p.lap = Math.min(race.L - 1, p.lap + 1);
       if (op === 'cycle') p.tyre = TYRE_KEYS[(TYRE_KEYS.indexOf(p.tyre) + 1) % TYRE_KEYS.length];
       if (op === 'del') car.plan.splice(i, 1);
     }
@@ -356,7 +366,7 @@ export const actions = {
   },
   swap: () => teamOrder(),
   results: () => {
-    if (R && R.finished) processResults();
+    if (race && race.finished) processResults();
   },
   next: () => afterResults(),
   newseason: () => newSeason(),

@@ -1,7 +1,7 @@
 import { $, clamp } from './util.js';
 import { CIRCUITS, PREFS, savePrefs, setCalendar } from './calendar.js';
 import { SND, SND_CH, SND_KEY, sndAny, sndInit, sndOn, sndPass, sndRadio } from './sound.js';
-import { R, S, save } from './state.js';
+import { race, game, save } from './state.js';
 import { wkSetup } from './game.js';
 import { buildStrategies } from './strategy.js';
 import { SPEEDS } from './race.js';
@@ -15,7 +15,7 @@ export const SND_LBL = [
   ['track', 'Sonido ambiente'],
 ];
 export function menuHTML() {
-  const lose = S.phase === 'race' && R && R.started && !R.finished;
+  const lose = game.phase === 'race' && race && race.started && !race.finished;
   return `<h4><span aria-hidden="true">${sndAny() ? '🔊' : '🔇'}</span>Sonido</h4>
     ${SND_LBL.map(([ch, l]) => `<label class="chk"><input type="checkbox" data-snd="${ch}" ${sndOn(ch) ? 'checked' : ''}> ${l}</label>`).join('')}
     <hr>${lose ? '<button class="btn sm danger" data-act="exit">✕ Cancelar carrera</button><p class="mwarn">Se pierde la carrera.</p>' : '<button class="btn sm" data-act="exit">⌂ Ir al inicio</button>'}`;
@@ -117,7 +117,7 @@ document.addEventListener('keydown', e => {
   const up = e.key === '+' || e.code === 'NumpadAdd' || (e.key === '=' && !e.shiftKey),
     down = e.key === '-' || e.code === 'NumpadSubtract';
   if (up || down) {
-    if (S.phase !== 'race' || !R || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (game.phase !== 'race' || !race || e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target || {};
     if (
       (t.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button'].includes(t.type)) ||
@@ -126,18 +126,18 @@ document.addEventListener('keydown', e => {
     )
       return;
     e.preventDefault();
-    const i = SPEEDS.indexOf(R.speed);
+    const i = SPEEDS.indexOf(race.speed);
     const j = clamp((i < 0 ? 0 : i) + (up ? 1 : -1), 0, SPEEDS.length - 1);
-    if (SPEEDS[j] !== R.speed) {
-      R.speed = SPEEDS[j];
+    if (SPEEDS[j] !== race.speed) {
+      race.speed = SPEEDS[j];
       updateHead();
     }
     return;
   }
   if (
     (e.key === 'm' || e.key === 'M') &&
-    S.phase === 'race' &&
-    R &&
+    game.phase === 'race' &&
+    race &&
     !e.ctrlKey &&
     !e.metaKey &&
     !e.altKey
@@ -156,7 +156,15 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.code !== 'Space' && e.key !== ' ') return;
-  if (S.phase !== 'race' || !R || R.finished || e.repeat || e.ctrlKey || e.metaKey || e.altKey)
+  if (
+    game.phase !== 'race' ||
+    !race ||
+    race.finished ||
+    e.repeat ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.altKey
+  )
     return;
   const t = e.target || {};
   const tg = t.tagName;
@@ -171,7 +179,7 @@ document.addEventListener('keydown', e => {
   actions.pause();
 });
 document.addEventListener('keyup', e => {
-  if ((e.code === 'Space' || e.key === ' ') && S.phase === 'race') {
+  if ((e.code === 'Space' || e.key === ' ') && game.phase === 'race') {
     const t = e.target || {};
     if (t.tagName === 'BUTTON' || (t.tagName === 'INPUT' && ['checkbox', 'radio'].includes(t.type)))
       e.preventDefault();
@@ -179,9 +187,9 @@ document.addEventListener('keyup', e => {
 });
 document.addEventListener('input', e => {
   const sm = /^setup([01])$/.exec(e.target.id || '');
-  if (sm && S.weekend) {
+  if (sm && game.weekend) {
     const j = +sm[1];
-    wkSetup(S.weekend).setupD[j] = +e.target.value;
+    wkSetup(game.weekend).setupD[j] = +e.target.value;
     const v = $('#setv' + j);
     if (v) v.textContent = e.target.value;
   }
@@ -190,51 +198,51 @@ document.addEventListener('change', e => {
   if (/^setup[01]$/.test(e.target.id || '')) {
     save();
   }
-  if (e.target.id === 'realwx' && S.teams && S.phase === 'hq') {
-    S.realWeather = e.target.checked;
-    PREFS.realWeather = S.realWeather;
+  if (e.target.id === 'realwx' && game.teams && game.phase === 'hq') {
+    game.realWeather = e.target.checked;
+    PREFS.realWeather = game.realWeather;
     savePrefs();
     save();
     render();
   }
-  if (e.target.id === 'reallaps' && S.teams && S.phase === 'hq') {
-    S.realLaps = e.target.checked;
-    PREFS.realLaps = S.realLaps;
+  if (e.target.id === 'reallaps' && game.teams && game.phase === 'hq') {
+    game.realLaps = e.target.checked;
+    PREFS.realLaps = game.realLaps;
     savePrefs();
     setCalendar();
     save();
     render();
   }
-  if (e.target.id === 'reallapsS' && S.phase === 'strategy' && S.weekend) {
+  if (e.target.id === 'reallapsS' && game.phase === 'strategy' && game.weekend) {
     // cambiar las vueltas ya en el día de carrera: se reescala la lluvia prevista y se recalculan las estrategias
-    const w = S.weekend,
-      old = CIRCUITS[w.ci].laps;
-    S.realLaps = e.target.checked;
-    PREFS.realLaps = S.realLaps;
+    const weekend = game.weekend,
+      old = CIRCUITS[weekend.ci].laps;
+    game.realLaps = e.target.checked;
+    PREFS.realLaps = game.realLaps;
     savePrefs();
     setCalendar();
-    const k = CIRCUITS[w.ci].laps / old,
+    const k = CIRCUITS[weekend.ci].laps / old,
       sc = x => Math.max(1, Math.round(x * k));
-    if (w.rain) {
-      if (w.rain.start > 0) w.rain.start = sc(w.rain.start);
-      w.rain.dur = w.rain.dur ? sc(w.rain.dur) : 0;
-      if (w.rain.warn > 0) w.rain.warn = Math.max(1, sc(w.rain.warn));
-      (w.rain.more || []).forEach(m => {
+    if (weekend.rain) {
+      if (weekend.rain.start > 0) weekend.rain.start = sc(weekend.rain.start);
+      weekend.rain.dur = weekend.rain.dur ? sc(weekend.rain.dur) : 0;
+      if (weekend.rain.warn > 0) weekend.rain.warn = Math.max(1, sc(weekend.rain.warn));
+      (weekend.rain.more || []).forEach(m => {
         m.start = sc(m.start);
         m.dur = sc(m.dur);
         m.warn = Math.max(1, sc(m.warn));
       });
     }
-    if (w.fc && w.fc.from) {
-      w.fc.from = sc(w.fc.from);
-      w.fc.to = Math.min(CIRCUITS[w.ci].laps, sc(w.fc.to));
+    if (weekend.fc && weekend.fc.from) {
+      weekend.fc.from = sc(weekend.fc.from);
+      weekend.fc.to = Math.min(CIRCUITS[weekend.ci].laps, sc(weekend.fc.to));
     }
-    w.strats = null;
+    weekend.strats = null;
     buildStrategies();
     save();
     render();
   }
-  if (e.target.id === 'autop' && R) {
-    R.autoPause = e.target.checked;
+  if (e.target.id === 'autop' && race) {
+    race.autoPause = e.target.checked;
   }
 });

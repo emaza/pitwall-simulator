@@ -54,17 +54,17 @@ export const RISKS = {
 };
 /* ---------- estado ---------- */
 /** @type {import('./types.js').Partida} */
-export let S = { phase: 'intro' };
+export let game = { phase: 'intro' };
 /** @type {import('./types.js').Carrera|null} */
-export let R = null; // carrera en curso (no se guarda)
-// S y R solo se reasignan aquí; desde otros archivos se usa setS / setR
+export let race = null; // carrera en curso (no se guarda)
+// game (la partida) y race (la carrera en curso) solo se reasignan aquí; desde otros archivos se usa setGame / setRace
 /** @param {import('./types.js').Partida} v */
-export function setS(v) {
-  S = v;
+export function setGame(v) {
+  game = v;
 }
 /** @param {import('./types.js').Carrera|null} v */
-export function setR(v) {
-  R = v;
+export function setRace(v) {
+  race = v;
 }
 // solo se guarda la temporada: una carrera suelta nunca se guarda ni toca la temporada guardada,
 // y una temporada terminada (fin de temporada o despedido) se borra
@@ -73,14 +73,14 @@ export let saved = load();
 if (saved && (ENDED.includes(saved.phase) || saved.mode === 'single')) clearSave();
 
 export function save() {
-  if (S.mode === 'single') return;
-  if (ENDED.includes(S.phase)) {
+  if (game.mode === 'single') return;
+  if (ENDED.includes(game.phase)) {
     clearSave();
     return;
   }
-  saved = S;
+  saved = game;
   try {
-    localStorage.setItem(KEY, JSON.stringify(S));
+    localStorage.setItem(KEY, JSON.stringify(game));
   } catch (e) {}
 }
 export function load() {
@@ -98,18 +98,18 @@ export function clearSave() {
   saved = null;
 }
 
-export const PT = () => S.teams[S.player];
+export const PT = () => game.teams[game.player];
 export const perf = (t, c) => t.aero * c.w[0] + t.engine * c.w[1] + t.chassis * c.w[2];
 export const avgCar = t => (t.aero + t.engine + t.chassis) / 3;
 export function rankOrder() {
-  return S.teams.map((t, i) => i).sort((a, b) => avgCar(S.teams[b]) - avgCar(S.teams[a]));
+  return game.teams.map((t, i) => i).sort((a, b) => avgCar(game.teams[b]) - avgCar(game.teams[a]));
 }
 export function carRank(ti) {
   return rankOrder().indexOf(ti);
 }
 export function areaRank(area, ti) {
-  const v = S.teams[ti][area];
-  return S.teams.filter(t => t[area] > v).length + 1;
+  const v = game.teams[ti][area];
+  return game.teams.filter(t => t[area] > v).length + 1;
 }
 export function teamDrivers(ti) {
   return [ti * 2, ti * 2 + 1];
@@ -123,31 +123,32 @@ export function onColor(hex) {
   return l > 0.6 ? '#0b1015' : '#ffffff';
 }
 export function setTeamColor() {
-  const col = S.teams ? PT().color : '#e4eaf0';
+  const col = game.teams ? PT().color : '#e4eaf0';
   root.style.setProperty('--team', col);
   root.style.setProperty('--on-team', onColor(col));
 }
 export function standingsTeams() {
-  return S.teams
+  return game.teams
     .map((t, i) => i)
     .sort(
-      (a, b) => S.teams[b].points - S.teams[a].points || avgCar(S.teams[b]) - avgCar(S.teams[a])
+      (a, b) =>
+        game.teams[b].points - game.teams[a].points || avgCar(game.teams[b]) - avgCar(game.teams[a])
     );
 }
 export function standingsDrivers() {
-  return S.drivers
+  return game.drivers
     .map((d, i) => i)
     .sort(
       (a, b) =>
-        S.drivers[b].points - S.drivers[a].points ||
-        S.drivers[b].wins - S.drivers[a].wins ||
-        S.drivers[b].pace - S.drivers[a].pace
+        game.drivers[b].points - game.drivers[a].points ||
+        game.drivers[b].wins - game.drivers[a].wins ||
+        game.drivers[b].pace - game.drivers[a].pace
     );
 }
 export function circuitLife(key, c, tyreSkill) {
   const tw =
-    !TYRES[key].wet && S.weekend && CIRCUITS[S.weekend.ci] === c
-      ? tempWearFactor(S.weekend.trackC)
+    !TYRES[key].wet && game.weekend && CIRCUITS[game.weekend.ci] === c
+      ? tempWearFactor(game.weekend.trackC)
       : 1;
   return (
     (TYRES[key].life * (c.lifeMul || 1)) /

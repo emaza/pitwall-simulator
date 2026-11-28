@@ -4,7 +4,7 @@ import { store } from './helpers/fake-dom.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setRandom } from '../js/util.js';
-import { S, R, setS, save } from '../js/state.js';
+import { game, race, setGame, save } from '../js/state.js';
 import { newGame, startWeekend, runQuali } from '../js/game.js';
 import { buildStrategies } from '../js/strategy.js';
 import { startRace, computeLap, endRace, classify } from '../js/race.js';
@@ -20,11 +20,11 @@ function playRace() {
   runQuali();
   buildStrategies();
   startRace();
-  R.started = true;
-  R.paused = false;
-  R.clock = 0;
-  while (!R.finished) {
-    if (R.lap < R.L) computeLap();
+  race.started = true;
+  race.paused = false;
+  race.clock = 0;
+  while (!race.finished) {
+    if (race.lap < race.L) computeLap();
     else endRace();
   }
   return classify().map(c => c.d.code + (c.dnf ? '(Ab)' : ''));
@@ -32,24 +32,24 @@ function playRace() {
 
 test('temporada: se guarda; carrera suelta: no toca el guardado', () => {
   store.clear();
-  setS({ phase: 'teams', pending: { type: 'classic' } });
+  setGame({ phase: 'teams', pending: { type: 'classic' } });
   newGame(0);
   const g = saved();
   assert.equal(g.mode, 'season');
   assert.equal(g.player, 0);
-  setS({ phase: 'teams', pending: { type: 'single', track: 'mc-1929' } });
+  setGame({ phase: 'teams', pending: { type: 'single', track: 'mc-1929' } });
   newGame(3);
-  assert.equal(S.mode, 'single');
+  assert.equal(game.mode, 'single');
   save();
   assert.deepEqual(saved(), g, 'la temporada guardada no cambia');
 });
 
 test('temporada terminada: se borra el guardado', () => {
   store.clear();
-  setS({ phase: 'teams', pending: { type: 'classic' } });
+  setGame({ phase: 'teams', pending: { type: 'classic' } });
   newGame(0);
   assert.ok(saved());
-  S.phase = 'season';
+  game.phase = 'season';
   save();
   assert.equal(saved(), null);
 });
@@ -57,7 +57,7 @@ test('temporada terminada: se borra el guardado', () => {
 test('carrera completa con azar fijado: resultado de referencia', () => {
   store.clear();
   setRandom(seeded(12345));
-  setS({ phase: 'teams', pending: { type: 'classic' } });
+  setGame({ phase: 'teams', pending: { type: 'classic' } });
   newGame(0);
   const order = playRace();
   setRandom();

@@ -1,5 +1,5 @@
 import { gauss, num, rand, randInt, rnd } from './util.js';
-import { MODES, R, TYRES, circuitLife, perf } from './state.js';
+import { MODES, race, TYRES, circuitLife, perf } from './state.js';
 import { estStints } from './strategy.js';
 import { PIT, boxG, cancelNextPlanned, radio } from './race.js';
 /* ---------- física ---------- */
@@ -7,7 +7,7 @@ export const WARM = { S: 0.5, M: 0.8, H: 1.3, I: 0.4, W: 0.4 }; // s perdidos en
 export const DRYWET = { S: 1, M: 1.25, H: 1.55 }; // cuánto peor va cada compuesto de seco sobre mojado
 export function slickRisk(car) {
   const T = TYRES[car.tyre];
-  return T.wet || R.wet < 0.12 ? 1 : 1 + (R.wet - 0.1) * 16 * DRYWET[car.tyre];
+  return T.wet || race.wet < 0.12 ? 1 : 1 + (race.wet - 0.1) * 16 * DRYWET[car.tyre];
 }
 // pérdida por desgaste: progresiva desde la primera vuelta y con caída fuerte a partir del 90 %
 export function degPen(w) {
@@ -24,43 +24,43 @@ export function wetPen(k, w) {
 }
 export function wearRate(car) {
   const T = TYRES[car.tyre];
-  let r = (1 / (T.life * (R.c.lifeMul || 1))) * (T.wet ? 1 : R.c.wear * (R.tempWear || 1));
+  let r = (1 / (T.life * (race.c.lifeMul || 1))) * (T.wet ? 1 : race.c.wear * (race.tempWear || 1));
   r *= MODES[car.mode].wear;
   r *= 1.15 - (car.d.tyre / 100) * 0.3;
-  if (T.wet && R.wet < 0.25) r *= 1 + (0.25 - R.wet) * 7;
-  if (!T.wet && R.wet > 0.25) r *= 0.6;
-  if (R.sc.active) r *= 0.3;
+  if (T.wet && race.wet < 0.25) r *= 1 + (0.25 - race.wet) * 7;
+  if (!T.wet && race.wet > 0.25) r *= 0.6;
+  if (race.sc.active) r *= 0.3;
   return r;
 }
 export function lapTime(car, n) {
-  const c = R.c;
-  if (R.sc.active) return c.base * 1.4 + rand(0, 0.3);
+  const circuit = race.c;
+  if (race.sc.active) return circuit.base * 1.4 + rand(0, 0.3);
   const T = TYRES[car.tyre],
     M = MODES[car.mode],
     d = car.d;
   let t =
-    c.base +
-    (95 - perf(car.team, c)) * 0.065 +
-    (95 - d.pace) * 0.035 * (1 + R.wet * 0.6) -
+    circuit.base +
+    (95 - perf(car.team, circuit)) * 0.065 +
+    (95 - d.pace) * 0.035 * (1 + race.wet * 0.6) -
     (d.morale - 70) * 0.004 +
     car.setupPen;
   if (!T.wet) t += T.pace;
   t +=
     degPen(car.wear) +
-    wetPen(car.tyre, R.wet) +
-    R.wet * 5 +
-    (R.L - n) * 0.03 * (R.c.perLap || 1) +
+    wetPen(car.tyre, race.wet) +
+    race.wet * 5 +
+    (race.L - n) * 0.03 * (race.c.perLap || 1) +
     M.pace;
   t += gauss() * (0.16 + (100 - d.cons) * 0.006);
   if (car.stops > 0 && car.age <= 1) t += WARM[car.tyre] * (car.age === 0 ? 1 : 0.3);
   if (n === 1) t += 2.5 + car.grid * 0.05 + gauss() * 0.5;
-  else if (n > 2 && car.gapAhead < 1.0 && R.wet < 0.3) t -= 0.28 * c.drs;
+  else if (n > 2 && car.gapAhead < 1.0 && race.wet < 0.3) t -= 0.28 * circuit.drs;
   if (n > 1 && car.gapAhead < 1.6) t += 0.18;
   return t;
 }
 // s = momento en que el coche empieza la vuelta, dr = tiempo de esa vuelta sin la parada
 export function pitTime(car, s, dr) {
-  const base = R.c.pitLoss * (R.sc.active ? 0.55 : 1);
+  const base = race.c.pitLoss * (race.sc.active ? 0.55 : 1);
   let stop = 1.9 + (100 - car.team.crew) * 0.035 + Math.abs(gauss()) * 0.25;
   let slow = false,
     wait = 0;
@@ -71,10 +71,10 @@ export function pitTime(car, s, dr) {
   // llegada al garaje: entrada a boxes + recorrido del carril hasta su box
   const travel = base + dr * (1 - PIT.fin);
   const arrive = s + dr * PIT.fin + (travel * boxG(car.ti)) / PIT.gLine;
-  R.boxBusy = R.boxBusy || {};
-  const busy = R.boxBusy[car.ti] || -Infinity;
+  race.boxBusy = race.boxBusy || {};
+  const busy = race.boxBusy[car.ti] || -Infinity;
   if (busy > arrive) wait = busy - arrive + 0.4; // el compañero sigue en el box: hay que esperar
-  R.boxBusy[car.ti] = arrive + wait + stop;
+  race.boxBusy[car.ti] = arrive + wait + stop;
   return { total: base + stop + wait, stop, slow, wait, prevBusy: busy };
 }
 export const pc = x => Math.round(x * 100) + ' %';
@@ -83,11 +83,11 @@ export const pr = x =>
 export const tn = k => TYRES[k].name.toLowerCase();
 // registro de decisiones del algoritmo
 export function dlog(cat, cars, txt) {
-  if (!R) return;
+  if (!race) return;
   const cs = (Array.isArray(cars) ? cars : [cars]).filter(Boolean);
-  R.dlog.push({ n: R.lap, cat, me: cs.some(c => c.player), who: cs.map(c => c.di), txt });
-  if (R.dlog.length > 5000) R.dlog.shift();
-  R.dlogDirty = true;
+  race.dlog.push({ n: race.lap, cat, me: cs.some(c => c.player), who: cs.map(c => c.di), txt });
+  if (race.dlog.length > 5000) race.dlog.shift();
+  race.dlogDirty = true;
 }
 // diferencia estimada entre la mejor estrategia de 2 paradas y la mejor de 1 en este circuito (negativa = conviene 2)
 export function stopDelta(c) {
@@ -138,8 +138,8 @@ export function stopDelta(c) {
   return (c._stopDelta = b2 - b1);
 }
 export function dryChoice(car, left) {
-  const c = R.c;
-  const lf = k => circuitLife(k, c, car.d.tyre);
+  const circuit = race.c;
+  const lf = k => circuitLife(k, circuit, car.d.tyre);
   const stints = !car.player && car.targetStops ? Math.max(1, car.targetStops - car.stops) : 1,
     need = Math.ceil(left / stints);
   let ch = ['S', 'M', 'H'].find(k => lf(k) * 0.95 >= need);
@@ -154,7 +154,7 @@ export function dryChoice(car, left) {
     why = `ninguno aguanta ${left} v., coge el más duro razonable`;
   }
   const dryUsed = car.used.filter(k => !TYRES[k].wet);
-  if (R.maxWet < 0.15 && dryUsed.length === 1 && dryUsed[0] === ch) {
+  if (race.maxWet < 0.15 && dryUsed.length === 1 && dryUsed[0] === ch) {
     const o = ch;
     ch = ch === 'H' ? 'M' : ch === 'S' ? 'M' : lf('H') >= left ? 'H' : 'S';
     why += `; cambia ${tn(o)} por ${tn(ch)} para cumplir la regla de dos compuestos`;
@@ -163,18 +163,18 @@ export function dryChoice(car, left) {
   return ch;
 }
 export function condTyre(car, left) {
-  if (R.wet > 0.7) return 'W';
-  if (R.wet > 0.22) return 'I';
+  if (race.wet > 0.7) return 'W';
+  if (race.wet > 0.22) return 'I';
   return dryChoice(car, left);
 }
 export function twoOk(car) {
-  if (R.maxWet >= 0.15) return true;
+  if (race.maxWet >= 0.15) return true;
   const s = new Set(car.used.filter(k => !TYRES[k].wet));
   return s.size >= 2 || car.used.some(k => TYRES[k].wet);
 }
 export function aiPit(car, n) {
-  const left = R.L - n,
-    w = R.wet,
+  const left = race.L - n,
+    w = race.wet,
     T = TYRES[car.tyre],
     c = car.d.code;
   const thW = 0.26 + car.react;
@@ -213,7 +213,7 @@ export function aiPit(car, n) {
     return k;
   }
   if (T.wet || left <= 1) return null;
-  if (R.sc.active && car.wear > 0.35 && left > 6 && car.age > 5) {
+  if (race.sc.active && car.wear > 0.35 && left > 6 && car.age > 5) {
     const roll = rnd(),
       ok = roll < 0.75;
     if (ok) {
@@ -254,7 +254,7 @@ export function aiPit(car, n) {
   return null;
 }
 export function aiStrategy(car, n, left) {
-  if (R.sc.active || R.wet > 0.15 || left <= 3) return;
+  if (race.sc.active || race.wet > 0.15 || left <= 3) return;
   const c = car.d.code;
   if (car.ocUntil) {
     if (n < car.ocUntil && car.wear < 0.98) {
@@ -271,7 +271,9 @@ export function aiStrategy(car, n, left) {
     return k;
   }
   // respuesta a un undercut del coche que venía detrás
-  const ev = R.duels.find(d => d.kind === 'uc' && d.tgt === car && d.lap === n - 1 && !d.reacted);
+  const ev = race.duels.find(
+    d => d.kind === 'uc' && d.tgt === car && d.lap === n - 1 && !d.reacted
+  );
   if (ev) {
     ev.reacted = true;
     const a = ev.att.d.code;
@@ -289,14 +291,14 @@ export function aiStrategy(car, n, left) {
           sa: car.stops,
           st: ev.att.stops - 1,
         };
-        R.duels.push(d);
+        race.duels.push(d);
         ev.done = true;
         dlog(
           'strat',
           [car, ev.att],
           `${c}: ${a} le hizo undercut. Gomas al ${pc(car.wear)} (< 62 %) → responde con overcut hasta la V${car.ocUntil} (prob. ${pc(pOc)} por su carácter, dado ${pc(roll)}).`
         );
-        R.lapMsgs.push({ car, d, type: 'ocReact' });
+        race.lapMsgs.push({ car, d, type: 'ocReact' });
         return null;
       }
       dlog(
@@ -312,7 +314,7 @@ export function aiStrategy(car, n, left) {
         [car, ev.att],
         `${c}: cubre el undercut de ${a} y para esta vuelta: ${car._why}.`
       );
-      R.lapMsgs.push({ car, d: ev, type: 'cover' });
+      race.lapMsgs.push({ car, d: ev, type: 'cover' });
       return k;
     }
     dlog(
@@ -345,13 +347,13 @@ export function aiStrategy(car, n, left) {
         sa: car.stops,
         st: ah.stops,
       };
-      R.duels.push(d);
+      race.duels.push(d);
       dlog(
         'strat',
         [car, ah],
         `${c}: ${a} (a ${num(car.gapAhead)} s delante) para; gomas al ${pc(car.wear)} → overcut hasta la V${car.ocUntil} (prob. ${pc(pOc)}, dado ${pc(roll)}).`
       );
-      R.lapMsgs.push({ car, d, type: 'ocStart' });
+      race.lapMsgs.push({ car, d, type: 'ocStart' });
       return null;
     }
     dlog(
@@ -396,14 +398,14 @@ export function aiStrategy(car, n, left) {
 }
 export function pitInAt(car, n) {
   const r = car.rec[n];
-  if (!r) return R.clock;
-  const dr = r.pit ? r.pit.driveT : r.e != null ? r.e - r.s : R.c.base;
+  if (!r) return race.clock;
+  const dr = r.pit ? r.pit.driveT : r.e != null ? r.e - r.s : race.c.base;
   return r.s + dr * PIT.fin;
 }
 export function duelMsgs(n) {
   const tag = c => `${c.d.code}${c.player ? '' : ' (' + c.team.short + ')'}`;
   // duelos nuevos de undercut (de cualquier coche, también los tuyos)
-  R.newDuels.forEach(d => {
+  race.newDuels.forEach(d => {
     const at = pitInAt(d.att, n),
       a = d.att,
       t = d.tgt;
@@ -422,7 +424,7 @@ export function duelMsgs(n) {
     else if (d.top && a.ucIntent)
       radio(`Undercut: ${tag(a)} para antes para atacar a ${tag(t)}.`, 'info', { at });
   });
-  R.lapMsgs.forEach(m => {
+  race.lapMsgs.forEach(m => {
     const c = m.car,
       d = m.d,
       at = pitInAt(c, n);
@@ -454,7 +456,7 @@ export function duelMsgs(n) {
     void rel;
   });
   // sugerencia de overcut para tus pilotos
-  R.pc.forEach(car => {
+  race.pc.forEach(car => {
     const ah = car.aheadCar;
     if (
       car.dnf ||
@@ -464,9 +466,9 @@ export function duelMsgs(n) {
       ah.ti === car.ti ||
       car.gapAhead > 2.5 ||
       car.wear > 0.85 ||
-      R.L - n < 6 ||
-      R.wet > 0.15 ||
-      R.sc.active
+      race.L - n < 6 ||
+      race.wet > 0.15 ||
+      race.sc.active
     )
       return;
     radio(
@@ -476,7 +478,7 @@ export function duelMsgs(n) {
     );
   });
   // resultado de los duelos
-  R.duels.forEach(d => {
+  race.duels.forEach(d => {
     if (d.done) return;
     if (d.att.dnf || d.tgt.dnf || n - d.lap > 14) {
       d.done = true;
@@ -510,8 +512,8 @@ export function duelMsgs(n) {
         );
     }
   });
-  R.newDuels = [];
-  R.lapMsgs = [];
+  race.newDuels = [];
+  race.lapMsgs = [];
 }
 export function playerPit(car, n) {
   if (car.req) {

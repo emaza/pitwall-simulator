@@ -1,6 +1,6 @@
 import { clamp } from './util.js';
 import { CIRCUITS } from './calendar.js';
-import { S, TYRES } from './state.js';
+import { game, TYRES } from './state.js';
 import { lifeEst } from './game.js';
 import { degPen } from './physics.js';
 import { tyre } from './views.js';
@@ -19,9 +19,9 @@ export function estStints(start, stops, L, lives, c) {
   return tot + stops.length * (c.pitLoss + 2.4);
 }
 export function buildStrategies() {
-  const w = S.weekend,
-    c = CIRCUITS[w.ci],
-    L = c.laps;
+  const weekend = game.weekend,
+    circuit = CIRCUITS[weekend.ci],
+    L = circuit.laps;
   const lives = { S: lifeEst('S'), M: lifeEst('M'), H: lifeEst('H') };
   const out = [];
   [
@@ -34,7 +34,7 @@ export function buildStrategies() {
   ].forEach(([a, b]) => {
     let best = null;
     for (let x = 4; x <= L - 4; x++) {
-      const e = estStints(a, [{ lap: x, tyre: b }], L, lives, c);
+      const e = estStints(a, [{ lap: x, tyre: b }], L, lives, circuit);
       if (!best || e < best.e) best = { e, stops: [{ lap: x, tyre: b }] };
     }
     out.push({ start: a, stops: best.stops, e: best.e });
@@ -53,7 +53,7 @@ export function buildStrategies() {
           { lap: x, tyre: b },
           { lap: y, tyre: d },
         ];
-        const e = estStints(a, st, L, lives, c);
+        const e = estStints(a, st, L, lives, circuit);
         if (!best || e < best.e) best = { e, stops: st };
       }
     out.push({ start: a, stops: best.stops, e: best.e });
@@ -67,14 +67,14 @@ export function buildStrategies() {
   add(out.find(o => o.stops.length === 1));
   add(out.find(o => o.stops.length === 2));
   sel.sort((a, b) => a.e - b.e);
-  w.strats = sel.map(o => ({ start: o.start, stops: o.stops, d: o.e - sel[0].e }));
-  w.bestE = sel[0].e;
-  w.lives = lives;
-  if (w.rain && w.rain.start === 0) {
-    const L = c.laps,
-      rp = w.rain,
+  weekend.strats = sel.map(o => ({ start: o.start, stops: o.stops, d: o.e - sel[0].e }));
+  weekend.bestE = sel[0].e;
+  weekend.lives = lives;
+  if (weekend.rain && weekend.rain.start === 0) {
+    const L = circuit.laps,
+      rp = weekend.rain,
       wk = rp.wet0 > 0.68 ? 'W' : 'I';
-    const est = clamp(Math.round((w.fc.to || rp.dur) + (rp.peak - 0.22) / 0.06), 3, L - 3),
+    const est = clamp(Math.round((weekend.fc.to || rp.dur) + (rp.peak - 0.22) / 0.06), 3, L - 3),
       rem = L - est;
     const dk = rem <= lives.S * 0.9 ? 'S' : rem <= lives.M * 0.95 ? 'M' : 'H',
       dk2 = dk === 'S' ? 'M' : dk === 'M' ? 'H' : 'M';
@@ -92,21 +92,21 @@ export function buildStrategies() {
         wet: true,
       });
     else wp.push({ start: 'I', stops: [{ lap: clamp(est - 3, 2, L - 3), tyre: dk }], wet: true });
-    w.strats = wp;
-    w.dryLapEst = est;
+    weekend.strats = wp;
+    weekend.dryLapEst = est;
   }
-  w.plans = [0, 1].map(() => ({
-    start: w.strats[0].start,
-    stops: w.strats[0].stops.map(x => ({ ...x })),
+  weekend.plans = [0, 1].map(() => ({
+    start: weekend.strats[0].start,
+    stops: weekend.strats[0].stops.map(x => ({ ...x })),
   }));
 }
 export function planEst(pl) {
-  const w = S.weekend,
-    c = CIRCUITS[w.ci];
+  const weekend = game.weekend,
+    circuit = CIRCUITS[weekend.ci];
   const ks = [pl.start, ...pl.stops.map(x => x.tyre)];
   if (ks.some(k => TYRES[k].wet)) return null;
   const st = pl.stops.slice().sort((a, b) => a.lap - b.lap);
-  return estStints(pl.start, st, c.laps, w.lives, c) - w.bestE;
+  return estStints(pl.start, st, circuit.laps, weekend.lives, circuit) - weekend.bestE;
 }
 export function samePlan(a, b) {
   return (

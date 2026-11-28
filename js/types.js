@@ -44,7 +44,7 @@
  * @property {number} base     tiempo de vuelta base (s)
  * @property {number} pitLoss  segundos perdidos en el carril de boxes
  *
- * @typedef {object} Partida  estado que se guarda (S)
+ * @typedef {object} Partida  estado que se guarda (game)
  * @property {string} phase    pantalla: intro, mode, teams, hq, practice, quali, strategy, race, results, season, singleEnd, fired
  * @property {'season'|'single'} [mode]
  * @property {Calendario} [cal]
@@ -75,7 +75,7 @@
  * @property {Object<number,{s:number, e?:number}>} rec  registro por vuelta: inicio y fin
  * @property {number} cur      vuelta que se está dibujando
  *
- * @typedef {object} Carrera  carrera en curso (R); no se guarda
+ * @typedef {object} Carrera  carrera en curso (race); no se guarda
  * @property {Circuito} c
  * @property {number} L        vueltas totales
  * @property {number} lap

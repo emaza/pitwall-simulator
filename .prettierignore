@@ -2,3 +2,5 @@
 data/
 tools/
 *.md
+# referencias de los tests, generadas por tests/golden/update.js
+tests/golden/*.json

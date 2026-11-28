@@ -2,7 +2,7 @@ import { TEAM_DEFS, TRACKS } from './data.js';
 import { clamp } from './util.js';
 import { CIRCUITS } from './calendar.js';
 import { sndLead, sndPass } from './sound.js';
-import { R } from './state.js';
+import { race } from './state.js';
 import { pr } from './physics.js';
 import { PIT, boxG, computeLap, endRace, flushMsgs, running, scVisible } from './race.js';
 import { refreshUI } from './sheet.js';
@@ -261,42 +261,42 @@ export let rafId = null,
   lastTs = 0;
 export function raceLoop(ts) {
   rafId = requestAnimationFrame(raceLoop);
-  if (!R) return;
+  if (!race) return;
   const dt = Math.min(100, ts - (lastTs || ts));
   lastTs = ts;
-  if (R.started && !R.paused && !R.done) advance((dt / 1000) * R.speed);
+  if (race.started && !race.paused && !race.done) advance((dt / 1000) * race.speed);
   drawRace();
-  if (ts - R.uiT > 250 || R.uiNow) {
-    R.uiT = ts;
-    R.uiNow = false;
+  if (ts - race.uiT > 250 || race.uiNow) {
+    race.uiT = ts;
+    race.uiNow = false;
     refreshUI();
   }
 }
 export function advance(sec) {
-  const target = R.clock + sec;
+  const target = race.clock + sec;
   let guard = 0;
-  while (R.clock < target && !R.paused && guard++ < 80) {
+  while (race.clock < target && !race.paused && guard++ < 80) {
     let lc = Infinity;
-    if (!R.finished) {
+    if (!race.finished) {
       const run = running();
-      if (run.length) lc = Math.min(...run.map(c => c.rec[R.lap].e));
+      if (run.length) lc = Math.min(...run.map(c => c.rec[race.lap].e));
     }
-    const pm = R.pend.length ? Math.min(...R.pend.map(p => p.at)) : Infinity;
-    R.clock = Math.max(R.clock, Math.min(target, lc, pm));
+    const pm = race.pend.length ? Math.min(...race.pend.map(p => p.at)) : Infinity;
+    race.clock = Math.max(race.clock, Math.min(target, lc, pm));
     flushMsgs();
-    if (!R.finished && R.clock >= lc) {
-      if (R.lap < R.L) computeLap();
+    if (!race.finished && race.clock >= lc) {
+      if (race.lap < race.L) computeLap();
       else endRace();
-      R.uiNow = true;
-    } else if (R.clock >= target) break;
+      race.uiNow = true;
+    } else if (race.clock >= target) break;
   }
-  if (R.finished && !R.done) {
+  if (race.finished && !race.done) {
     const run = running();
-    const mx = run.length ? Math.max(...run.map(c => c.rec[R.L].e)) : 0;
-    if (R.clock >= mx + 1.5) {
-      R.done = true;
-      R.paused = true;
-      R.uiNow = true;
+    const mx = run.length ? Math.max(...run.map(c => c.rec[race.L].e)) : 0;
+    if (race.clock >= mx + 1.5) {
+      race.done = true;
+      race.paused = true;
+      race.uiNow = true;
     }
   }
 }
@@ -311,7 +311,7 @@ export function stopLoop() {
   rafId = null;
 }
 export function carState(car, T) {
-  if (!R.started) return { prog: -car.grid * 0.001, f: car.gridF, grid: true };
+  if (!race.started) return { prog: -car.grid * 0.001, f: car.gridF, grid: true };
   if (car.dnf) {
     while (
       car.cur < car.dnfLap &&
@@ -334,8 +334,8 @@ export function carState(car, T) {
   while (car.rec[car.cur] && car.rec[car.cur].e != null && T >= car.rec[car.cur].e) car.cur++;
   const r = car.rec[car.cur];
   if (!r || r.e == null) {
-    if (car.cur > R.L && car.rec[R.L])
-      return { prog: R.L + 1 - car.rec[R.L].e * 1e-6, finished: true };
+    if (car.cur > race.L && car.rec[race.L])
+      return { prog: race.L + 1 - car.rec[race.L].e * 1e-6, finished: true };
     return { prog: car.cur - 1, f: 0 };
   }
   if (T < r.s) return { prog: -car.grid * 0.001, f: car.gridF, grid: true };
@@ -387,18 +387,18 @@ export function carState(car, T) {
 }
 export function drawRace() {
   const cv = document.getElementById('rc');
-  if (!cv || !R) return;
+  if (!cv || !race) return;
   const { ctx, w, h } = fitCanvas(cv);
-  const V = drawTrack(ctx, R.track, w, h, R.wet);
+  const V = drawTrack(ctx, race.track, w, h, race.wet);
   const lw = V.lw;
   const rr = Math.max(3.2, lw * 0.42);
-  const xs = R.cars.map(car => ({ car, st: carState(car, R.clock) }));
+  const xs = race.cars.map(car => ({ car, st: carState(car, race.clock) }));
   // «fiuu» al cruzar la meta, también en la salida desde la parrilla. Se sabe de antemano cuándo cruza cada coche (fin de su vuelta),
   // así que el sonido se lanza un poco antes, lo que tarda el audio del dispositivo en salir, para que suene justo al pasar
-  if (R.started && !R.paused) {
-    const lead = sndLead() * R.speed,
-      now = R.clock;
-    R.cars.forEach(car => {
+  if (race.started && !race.paused) {
+    const lead = sndLead() * race.speed,
+      now = race.clock;
+    race.cars.forEach(car => {
       const n = car.cur,
         r = car.rec[n];
       if (!r || r.e == null || (car.dnf && n >= car.dnfLap)) return;
@@ -406,7 +406,7 @@ export function drawRace() {
       const hit = (key, at) => {
         if (car._fz[key] || now < at - lead) return;
         car._fz[key] = 1;
-        if (now <= at + 0.5 * R.speed + lead) sndPass(car.player);
+        if (now <= at + 0.5 * race.speed + lead) sndPass(car.player);
       };
       if (n === 1 && !r.pit && car.gridF < 0)
         hit('S', r.s + ((r.e - r.s) * -car.gridF) / (1 - car.gridF));
