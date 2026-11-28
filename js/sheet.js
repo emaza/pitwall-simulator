@@ -193,6 +193,9 @@ export function sheetResults() {
       `<td class="n">${game.drivers[driverIndex].points}</td></tr>`
     );
   };
+  const oldRacesNote = hasOldRaces
+    ? ' Las carreras disputadas antes de esta versión solo guardaron el ganador (·).'
+    : '';
   return (
     `<section class="panel">` +
     `<h3 style="margin-bottom:8px">Resultados carrera a carrera</h3>\n` +
@@ -202,7 +205,7 @@ export function sheetResults() {
     `class="up">▲</span>) o perdidos (<span class="dn">▼</span>) respecto a ` +
     `la salida y número de paradas (1p, 2p…). ` +
     `«Ab.» = abandono, con el motivo.` +
-    `${hasOldRaces ? ' Las carreras disputadas antes de esta versión solo guardaron el ganador (·).' : ''}` +
+    `${oldRacesNote}` +
     `</p>\n` +
     `   <div class="scroll"><table class="tbl rmat">` +
     `<thead><tr><th>Piloto</th>` +
@@ -411,6 +414,9 @@ function calendarRow(circuit, roundIndex, raceByRound) {
 
 export function sheetCalendar() {
   const raceByRound = new Map(game.history.map(raceResult => [raceResult.ci, raceResult]));
+  const calendarRows = CIRCUITS.map((circuit, roundIndex) =>
+    calendarRow(circuit, roundIndex, raceByRound)
+  ).join('');
   return (
     `<section class="panel"><div class="scroll">` +
     `<table class="tbl"><thead><tr><th>Ronda</th>` +
@@ -421,7 +427,7 @@ export function sheetCalendar() {
     `<th class="n">2 paradas vs 1</th>` +
     `<th>Estado</th></tr></thead><tbody>\n` +
     `   ` +
-    `${CIRCUITS.map((circuit, roundIndex) => calendarRow(circuit, roundIndex, raceByRound)).join('')}` +
+    `${calendarRows}` +
     `</tbody></table></div>\n` +
     `   <p class="muted" style="font-size:12.5px;margin-top:8px">«2 paradas vs ` +
     `1»: diferencia estimada entre la mejor estrategia de 2 paradas y la mejor de ` +
@@ -534,7 +540,7 @@ export function openSheet() {
   SHEET.open = true;
   if (race && race.started && !race.paused && !race.finished) {
     race.paused = true;
-    race._sheetPaused = true;
+    race.pausedBySheet = true;
     updateRaceUI();
   }
   renderSheet();
@@ -542,8 +548,8 @@ export function openSheet() {
 export function closeSheet() {
   SHEET.open = false;
   renderSheet();
-  if (race && race._sheetPaused) {
-    race._sheetPaused = false;
+  if (race && race.pausedBySheet) {
+    race.pausedBySheet = false;
     race.paused = false;
     updateRaceUI();
   }

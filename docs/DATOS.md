@@ -124,6 +124,19 @@ Una GitHub Action (`.github/workflows/test.yml`) ejecuta los tests y comprueba e
 - **Por coche**: tiempo total, neumático, desgaste, edad del juego, paradas, compuestos usados, modo de ritmo, plan de paradas, carácter de la IA (umbral, reacción, agresividad, plan de 1 o 2 paradas) y el registro de cada vuelta (inicio, fin, parada y neumático), que se usa para animar el mapa y la tabla.
 - Duelos de undercut y overcut, mensajes de radio pendientes y registro de decisiones (hasta 5000 entradas).
 
+Nombres principales:
+
+| Campo | Contenido |
+|---|---|
+| `race.wetness`, `race.safetyCar`, `race.safetyCarWindow` | Humedad de la pista (0–1), Safety Car en pista (`active`, `left`: vueltas que quedan) y cuándo se ve en el reloj de carrera. |
+| `race.playerCars` | Tus dos coches. |
+| `race.decisionLog`, `race.pendingRadio` | Registro de decisiones y mensajes de radio programados. |
+| `car.lapRecords[vuelta]` | `{ start, end, pit, tyre, age, wear }`: inicio y fin de cada vuelta en el reloj de carrera, para animar el mapa. |
+| `car.drawnLap` | Vuelta que se está dibujando. |
+| `car.requestedTyre`, `car.pitTyre` | Parada pedida desde el muro y neumático al que para en esta vuelta. |
+| `car.retireReason`, `car.retiredLap` | Motivo y vuelta del abandono. |
+| `car.ti`, `car.di`, `car.dnf` | Índice del equipo y del piloto y si abandonó: se llaman igual que en los resultados que se guardan. |
+
 ## Fuentes de datos
 
 - **Trazados**: [f1-circuits](https://github.com/bacinger/f1-circuits) (© Tomislav Bacinger, MIT). Se proyectan, se normalizan a 0–1000 y se suavizan con Catmull-Rom.

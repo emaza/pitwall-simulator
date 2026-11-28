@@ -74,8 +74,11 @@
  * @property {Ritmo} mode
  * @property {{lap:number, tyre:Neumatico}[]} plan  paradas previstas
  * @property {boolean} dnf
- * @property {Object<number,{s:number, e?:number}>} rec  registro por vuelta: inicio y fin
- * @property {number} cur      vuelta que se está dibujando
+ * @property {Object<number,{start:number, end?:number}>} lapRecords  registro por vuelta: inicio y fin
+ * @property {number} drawnLap vuelta que se está dibujando
+ * @property {Neumatico|null} requestedTyre  parada pedida desde el muro
+ * @property {string} retireReason  motivo del abandono
+ * @property {number} retiredLap
  *
  * @typedef {object} Carrera  carrera en curso (race); no se guarda
  * @property {Circuito} circuit
@@ -88,6 +91,9 @@
  * @property {boolean} finished
  * @property {boolean} done
  * @property {Coche[]} cars
- * @property {number} wet      humedad de la pista (0–1)
+ * @property {number} wetness  humedad de la pista (0–1)
+ * @property {{active:boolean, left:number}} safetyCar
+ * @property {Coche[]} playerCars  tus dos coches
+ * @property {{n:number, cat:string, txt:string, me?:boolean, who?:number[]}[]} decisionLog  registro de decisiones
  */
 export {};
