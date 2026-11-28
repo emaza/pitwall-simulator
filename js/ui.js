@@ -1,27 +1,27 @@
 import { $, app, clamp } from './util.js';
 import { CIRCUITS, setCalendar } from './calendar.js';
-import { soundLatency, sndLight } from './sound.js';
+import { sndLight, soundLatency } from './sound.js';
 import {
-  race,
-  game,
   TYRE_KEYS,
   clearSave,
+  game,
+  race,
   save,
   saved,
-  setRace,
   setGame,
+  setRace,
   setTeamColor,
 } from './state.js';
 import { newGame, practiceRun, runQuali, startProject, startWeekend, trainCrew } from './game.js';
 import { buildStrategies } from './strategy.js';
 import {
+  applyTeamOrder,
   boxNow,
   cancelPit,
   clearToasts,
   computeLap,
   radio,
   startRace,
-  applyTeamOrder,
 } from './race.js';
 import { afterResults, newSeason, processResults } from './results.js';
 import { drawStatic, startLoop, stopLoop } from './tracks.js';
@@ -34,23 +34,10 @@ import {
   viewSingleEnd,
   viewTeams,
 } from './views.js';
-import {
-  DCATS,
-  SHEET,
-  closeSheet,
-  dlogRows,
-  openSheet,
-  renderDlog,
-  renderSheet,
-  updateRaceUI,
-  viewFired,
-  viewPractice,
-  viewQuali,
-  viewRace,
-  viewResults,
-  viewSeason,
-  viewStrategy,
-} from './sheet.js';
+import { SHEET, closeSheet, openSheet, renderSheet } from './sheet.js';
+import { viewPractice, viewQuali, viewStrategy } from './weekend-views.js';
+import { DCATS, dlogRows, renderDlog, updateRaceUI, viewRace } from './race-view.js';
+import { viewFired, viewResults, viewSeason } from './results-views.js';
 import { MENU, closeMenu, openMenu } from './menu.js';
 /* ---------- render ---------- */
 export function render() {

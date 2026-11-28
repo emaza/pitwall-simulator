@@ -5,16 +5,17 @@ import {
   SND_CH,
   SND_KEY,
   isAnySoundOn,
-  sndInit,
   isSoundOn,
+  sndInit,
   sndPass,
   sndRadio,
 } from './sound.js';
-import { race, game, save } from './state.js';
+import { game, race, save } from './state.js';
 import { ensureWeekendSetup } from './game.js';
 import { buildStrategies } from './strategy.js';
 import { SPEEDS } from './race.js';
-import { SHEET, closeSheet, updateHead } from './sheet.js';
+import { SHEET, closeSheet } from './sheet.js';
+import { updateHead } from './race-view.js';
 import { actions, render } from './ui.js';
 /* ---------- mini menú desplegable: sonido + salir ---------- */
 export let MENU = null;

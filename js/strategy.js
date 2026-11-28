@@ -1,6 +1,6 @@
 import { clamp } from './util.js';
 import { CIRCUITS } from './calendar.js';
-import { game, TYRES } from './state.js';
+import { TYRES, game } from './state.js';
 import { tyreLifeEstimate } from './game.js';
 import { wearPenalty } from './physics.js';
 import { tyre } from './views.js';
