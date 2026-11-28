@@ -1,19 +1,18 @@
 import { TEAM_DEFS, TRACKS } from './data.js';
 import { clamp } from './util.js';
 import { CIRCUITS } from './calendar.js';
-import { soundLatency, sndPass } from './sound.js';
+import { sndPass, soundLatency } from './sound.js';
 import { race } from './state.js';
-import { formatProbability } from './physics.js';
 import {
   PIT_LANE,
   boxPosition,
   computeLap,
   endRace,
+  isSafetyCarVisible,
   releaseDueRadio,
   runningCars,
-  isSafetyCarVisible,
 } from './race.js';
-import { refreshUI } from './sheet.js';
+import { refreshUI } from './race-view.js';
 /* ---------- pistas ---------- */
 // Trazados: proyecto f1-circuits, (c) 2019-2025 Tomislav Bacinger, licencia MIT.
 //

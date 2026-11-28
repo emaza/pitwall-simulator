@@ -11,9 +11,12 @@ import './results.js';
 import './tracks.js';
 import './views.js';
 import './sheet.js';
+import './weekend-views.js';
+import './race-view.js';
+import './results-views.js';
 import './ui.js';
 import './menu.js';
-import { race, game } from './state.js';
+import { game, race } from './state.js';
 import { render } from './ui.js';
 /* ---------- arranque ---------- */
 // acceso a la partida y a la carrera desde la consola del navegador (y para las pruebas con Playwright)

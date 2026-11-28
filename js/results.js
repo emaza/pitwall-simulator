@@ -4,15 +4,15 @@ import { CIRCUITS, setCalendar } from './calendar.js';
 import {
   EXPECTED_POINTS,
   POINTS,
+  carRank,
+  game,
   playerTeam,
   race,
-  game,
-  carRank,
   save,
   setRace,
   standingsTeams,
 } from './state.js';
-import { generateObjective, checkObjective } from './game.js';
+import { checkObjective, generateObjective } from './game.js';
 import { classification } from './race.js';
 import { render } from './ui.js';
 /* ---------- resultados ---------- */

@@ -11,29 +11,29 @@ import {
 } from './util.js';
 import { CIRCUITS } from './calendar.js';
 import { sndRadio } from './sound.js';
-import { MODES, race, game, TYRES, save, setRace, teamDrivers } from './state.js';
-import { realWeatherText, setupDistance, trackTempWearFactor, ensureWeekendSetup } from './game.js';
+import { MODES, TYRES, game, race, save, setRace, teamDrivers } from './state.js';
+import { ensureWeekendSetup, realWeatherText, setupDistance, trackTempWearFactor } from './game.js';
 import {
   OUT_LAP_WARMUP_LOSS,
   aiPitDecision,
-  tyreForConditions,
-  wearPenalty,
-  logDecision,
   duelMessages,
-  lapTime,
   formatPercent,
+  formatProbability,
+  lapTime,
+  logDecision,
   pitStopTime,
   playerPit,
-  formatProbability,
   slickCrashRisk,
   twoStopAdvantage,
+  tyreForConditions,
   tyreNameLower,
   usedTwoDryCompounds,
+  wearPenalty,
   wearRate,
   wetnessPenalty,
 } from './physics.js';
 import { carState, getTrack } from './tracks.js';
-import { updateRaceUI, wetLabel } from './sheet.js';
+import { updateRaceUI, wetLabel } from './race-view.js';
 import { render } from './ui.js';
 /* ---------- carrera ---------- */
 /*

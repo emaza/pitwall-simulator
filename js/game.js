@@ -2,17 +2,17 @@ import { DRIVER_DEFS, REAL_WX, TEAM_DEFS } from './data.js';
 import { clamp, gauss, pick, rand, randInt, rnd } from './util.js';
 import { CIRCUITS, PREFS, setCalendar } from './calendar.js';
 import {
-  playerTeam,
   RISKS,
-  game,
   TYRES,
-  carRank,
-  tyreLifeAt,
   carPerformance,
+  carRank,
+  game,
+  playerTeam,
   rankOrder,
   save,
   setGame,
   teamDrivers,
+  tyreLifeAt,
 } from './state.js';
 import { render } from './ui.js';
 /* ---------- nueva partida ---------- */

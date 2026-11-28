@@ -1,5 +1,5 @@
-import { gauss, formatNumber, rand, randInt, rnd } from './util.js';
-import { MODES, race, TYRES, tyreLifeAt, carPerformance } from './state.js';
+import { formatNumber, gauss, rand, randInt, rnd } from './util.js';
+import { MODES, TYRES, carPerformance, race, tyreLifeAt } from './state.js';
 import { estimateRaceTime } from './strategy.js';
 import { PIT_LANE, boxPosition, cancelNextPlanned, radio } from './race.js';
 /* ---------- física ---------- */

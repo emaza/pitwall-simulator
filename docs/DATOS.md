@@ -11,7 +11,7 @@ Juego estático, sin dependencias ni compilación; solo carga fuentes de Google 
 | `data/*.json` | Datos: circuitos (`tracks.json` → `TRACKS`), grandes premios (`gps.json` → `GPS`), calendarios (`seasons.json` → `SEASONS`), calendario clásico (`classic.json` → `CLASSIC`), tiempo real de cada GP (`real_wx.json` → `REAL_WX`), equipos (`teams.json` → `TEAM_DEFS`) y pilotos (`drivers.json` → `DRIVER_DEFS`). Formato en [data/README.md](../data/README.md). |
 | `js/no-server.js` | Script clásico: si se abre desde el disco (`file://`) muestra cómo servir el juego. |
 | `js/data.js` | Carga los JSON con *top-level await* y los exporta (`TRACKS`, `GPS`…). En Node los lee del disco. |
-| `js/util.js` | Utilidades: azar (`rnd`, que `setRandom` puede fijar), formato de números y tiempos, escape de HTML (`esc`). |
+| `js/util.js` | Utilidades: azar (`rnd`, que `setRandom` puede fijar), formato de números y tiempos, escape de HTML (`escapeHtml`). |
 | `js/calendar.js` | `makeCircuit`, `calendarFor`, `setCalendar`: construyen la lista de carreras de la partida (`CIRCUITS`); preferencias del jugador. |
 | `js/sound.js` | Sonidos con Web Audio (coches, radio, semáforo) y su compensación de retraso. |
 | `js/state.js` | Neumáticos, puntos, modos de ritmo; partida (`game`), carrera en curso (`race`) y guardado. `game` y `race` solo se cambian con `setGame` / `setRace`. |
@@ -21,7 +21,11 @@ Juego estático, sin dependencias ni compilación; solo carga fuentes de Google 
 | `js/race.js` | Simulación vuelta a vuelta, IA, adelantamientos, incidentes, Safety Car, clima, radio y registro. |
 | `js/results.js` | Puntos, dinero, directiva, moral, cambio de temporada. |
 | `js/tracks.js` | Suavizado de trazados, dibujo en canvas, carril de boxes, animación de los coches. |
-| `js/views.js`, `js/sheet.js` | HTML de cada pantalla; vista de campeonato y datos; interfaz de carrera. |
+| `js/views.js` | HTML de las pantallas de inicio, elección de equipo, sede y fin de carrera suelta; piezas comunes (`tyreBadge`, `ratingDots`, `circuitTraits`). |
+| `js/weekend-views.js` | Libres, clasificación y estrategia del fin de semana (`viewPractice`, `viewQuali`, `viewStrategy`, `planEditor`). |
+| `js/race-view.js` | Interfaz de carrera: torre de tiempos, tarjetas de tus pilotos, controles, panel sobre el circuito y registro de decisiones (`viewRace`, `refreshUI`, `updateRaceUI`). |
+| `js/results-views.js` | Resultados de la carrera, cierre de temporada y despido. |
+| `js/sheet.js` | Hoja de campeonato y datos, que se abre encima de cualquier pantalla. |
 | `js/ui.js` | `render`, acciones de los botones, eventos y teclado. |
 | `js/menu.js` | Menú desplegable (sonido e ir al inicio). |
 | `js/main.js` | Punto de entrada: importa los módulos en orden y hace el primer `render()`. |
@@ -55,6 +59,8 @@ Para que se lea sin descifrar:
 - **La partida es `game` y la carrera en curso es `race`**; se cambian con `setGame` / `setRace`.
 - **Números con significado, en constantes con nombre** y un comentario que explique de dónde salen.
 - **Un solo nivel de `? :`**; las decisiones con varios casos van en `if` / `else` o en una función con nombre.
+- **El HTML largo, en trozos con nombre** (`teamRow`, `boxControls`, `plannedStopRow`…) y **en vertical**: un elemento o una celda por línea, cada uno en su propio texto y unidos con `+`. Nunca con saltos de línea *dentro* de la plantilla: entre elementos en línea (`<span>`, `<b>`, `<button>`) se verían como un espacio. Los saltos que ya forman parte del HTML se escriben como `\n`.
+- **Números de los atributos `data-*` con `Number(...)`**: `Number(el.dataset.i)`, no `+el.dataset.i`. Los atributos siempre llegan como texto.
 - **No se renombran las propiedades que se guardan en la partida** (`game.weekend`, `game.last`, `ti` / `di` en la clasificación…): cambiarlas rompería las partidas guardadas. Se documentan en `js/types.js`.
 
 ## Formato del código
