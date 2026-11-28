@@ -14,7 +14,7 @@ Esta guía cuenta lo que necesitas saber para jugar a **Muro de Boxes**. Si quie
 
 Solo hay una partida guardada. Si ya tienes una y eliges equipo para otra, aparece una ventana que no se puede cerrar sin elegir: **Empezar y borrar la anterior**, **Cancelar** o **Continuar la guardada**.
 
-En cualquier momento puedes abrir **⌂ Menú ▾** (arriba): es un pequeño desplegable con las casillas de sonido y el botón **Ir al menú**, que vuelve al inicio con la partida guardada. En plena carrera ese botón pasa a ser **Cancelar carrera**, en rojo, porque esa carrera se pierde (al continuar vuelves a la pantalla de estrategia). Se cierra con un clic fuera o con Escape.
+En cualquier momento puedes abrir **⌂ Menú ▾** (arriba): es un pequeño desplegable con las casillas de sonido y el botón **Ir al inicio**, que vuelve al inicio con la partida guardada. En plena carrera ese botón pasa a ser **Cancelar carrera**, en rojo, porque esa carrera se pierde (al continuar vuelves a la pantalla de estrategia). Se cierra con un clic fuera o con Escape.
 
 ## 2. La sede (entre carreras)
 

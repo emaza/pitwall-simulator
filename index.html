@@ -1930,7 +1930,7 @@ const SND_LBL=[['imp','Notificaciones importantes'],['radio','Notificaciones de 
 function menuHTML(){const lose=S.phase==='race'&&R&&R.started&&!R.finished;
   return `<h4><span aria-hidden="true">${sndAny()?'🔊':'🔇'}</span>Sonido</h4>
     ${SND_LBL.map(([ch,l])=>`<label class="chk"><input type="checkbox" data-snd="${ch}" ${sndOn(ch)?'checked':''}> ${l}</label>`).join('')}
-    <hr>${lose?'<button class="btn sm danger" data-act="exit">✕ Cancelar carrera</button><p class="mwarn">Se pierde la carrera.</p>':'<button class="btn sm" data-act="exit">⌂ Ir al menú</button>'}`;}
+    <hr>${lose?'<button class="btn sm danger" data-act="exit">✕ Cancelar carrera</button><p class="mwarn">Se pierde la carrera.</p>':'<button class="btn sm" data-act="exit">⌂ Ir al inicio</button>'}`;}
 function openMenu(btn){closeMenu();const m=document.createElement('div');m.className='mmenu';m.setAttribute('role','dialog');m.setAttribute('aria-label','Menú');m.innerHTML=menuHTML();
   document.body.appendChild(m);MENU={el:m,btn};btn.setAttribute('aria-expanded','true');
   const r=btn.getBoundingClientRect(),w=m.offsetWidth;m.style.top=Math.round(r.bottom+6)+'px';m.style.left=Math.round(Math.max(12,Math.min(r.right-w,innerWidth-w-12)))+'px';
