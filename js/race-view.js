@@ -10,7 +10,7 @@ import {
   runningCars,
 } from './race.js';
 import { carState } from './tracks.js';
-import { tyre } from './views.js';
+import { tyreBadge } from './views.js';
 /* ---------- interfaz de carrera: torre, tarjetas de tus pilotos, controles y registro ---------- */
 export function viewRace() {
   return `<section class="race"><div class="rtitle"><div class="eyebrow">${escapeHtml(race.circuit.place)} · ${race.totalLaps} vueltas</div><h2>${escapeHtml(race.circuit.name)}</h2></div>
@@ -55,10 +55,10 @@ export function liveOrder() {
   arr.sort((a, b) => b.prog - a.prog);
   return arr;
 }
-export function lastK(car) {
+export function lastCompletedLap(car) {
   return Math.min(car.cur - 1, race.totalLaps);
 }
-export function gapTxt(x, lead, ahead) {
+export function formatGap(x, lead, ahead) {
   if (race.done) {
     const avg = lead.car.total / race.totalLaps,
       g = x.car.total - lead.car.total;
@@ -68,7 +68,7 @@ export function gapTxt(x, lead, ahead) {
   const d = lead.prog - x.prog;
   if (d >= 1) return '+' + Math.floor(d) + ' V';
   if (!race.started) return '';
-  const k = lastK(x.car);
+  const k = lastCompletedLap(x.car);
   if (k < 1)
     return (
       '+' +
@@ -90,7 +90,7 @@ export function gapTxt(x, lead, ahead) {
     return '+' + formatNumber(est, 1);
   return '+' + formatNumber(m.e - a.e, 1);
 }
-export function visTyre(car, st) {
+export function visibleTyre(car, st) {
   const r = car.rec[car.cur];
   if (!race.started || !r || car.cur > race.totalLaps || (st && (st.parked || st.finished)))
     return { k: car.tyre, age: car.age, wear: car.wear };
@@ -104,7 +104,7 @@ export function visTyre(car, st) {
   }
   return { k: r.tyre, age: r.age, wear: w };
 }
-export function updateHead() {
+export function updateRaceHeader() {
   const lapn = $('#lapn');
   if (!lapn) return;
   lapn.textContent = `${displayedLap()}/${race.totalLaps}`;
@@ -138,7 +138,7 @@ export function lapBests() {
   if (race.started)
     race.cars.forEach(c => {
       let b = Infinity;
-      const K = lastK(c);
+      const K = lastCompletedLap(c);
       for (let x = 2; x <= K; x++) {
         const q = c.rec[x];
         if (!q || q.e == null || q.pit || (c.rec[x - 1] && c.rec[x - 1].pit)) continue;
@@ -153,7 +153,7 @@ export function lapBests() {
 }
 // última vuelta completada y su color: 'fl' morado (la más rápida), 'pb' verde (mejor personal), '' gris
 export function lastLapInfo(car, lb) {
-  const k = race.started ? lastK(car) : 0,
+  const k = race.started ? lastCompletedLap(car) : 0,
     lr = k >= 1 ? car.rec[k] : null,
     lt = lr && lr.e != null ? lr.e - lr.s : null;
   const cls =
@@ -178,9 +178,9 @@ export function renderTower(live) {
       if (out) gap = '<span class="muted">OUT</span>';
       else if (!race.started) gap = '';
       else if (i === 0) gap = race.finished ? '<span class="good">Meta</span>' : 'Líder';
-      else gap = gapTxt(x, lead, live[i - 1]);
+      else gap = formatGap(x, lead, live[i - 1]);
       if (st.lane && !out) gap = '<span class="pit">BOX</span>';
-      const vt = visTyre(car, st);
+      const vt = visibleTyre(car, st);
       const { lt, cls: ltc } = lastLapInfo(car, lb);
       const d0 = car.grid - i;
       const mv =
@@ -191,11 +191,11 @@ export function renderTower(live) {
               ? `<span class="dn">▼${-d0}</span>`
               : ''
           : '';
-      return `<tr class="${car.player ? 'me' : ''} ${out ? 'dnf' : ''}"><td class="p">${i + 1}</td><td class="sw" style="--tc:${car.team.color}"></td><td class="cd">${car.driver.code}</td><td class="st">${mv}</td><td class="gp">${gap}</td><td class="lt ${ltc}">${lt == null || out ? '' : formatLapTime(lt)}</td><td>${tyre(vt.k, false, 1 - vt.wear)}</td><td class="ag">${vt.age}</td></tr>`;
+      return `<tr class="${car.player ? 'me' : ''} ${out ? 'dnf' : ''}"><td class="p">${i + 1}</td><td class="sw" style="--tc:${car.team.color}"></td><td class="cd">${car.driver.code}</td><td class="st">${mv}</td><td class="gp">${gap}</td><td class="lt ${ltc}">${lt == null || out ? '' : formatLapTime(lt)}</td><td>${tyreBadge(vt.k, false, 1 - vt.wear)}</td><td class="ag">${vt.age}</td></tr>`;
     })
     .join('')}</tbody>`;
 }
-export function ctrlKeyOf(live) {
+export function controlsKey(live) {
   return (
     race.pc
       .map(car => {
@@ -231,7 +231,7 @@ export function ctrlKeyOf(live) {
   );
 }
 export function renderCtrls(live) {
-  let h = race.pc.map((car, k) => dcard(car, k, live)).join('');
+  let h = race.pc.map((car, k) => driverCard(car, k, live)).join('');
   const [a, b] = race.pc;
   const ia = live.findIndex(x => x.car === a),
     ib = live.findIndex(x => x.car === b);
@@ -255,16 +255,16 @@ export function renderOverlay() {
 export function refreshUI() {
   if (!race || !$('#rhead')) return;
   const live = liveOrder();
-  updateHead();
+  updateRaceHeader();
   renderTower(live);
-  const key = ctrlKeyOf(live);
+  const key = controlsKey(live);
   if (key !== race.ctrlKey) {
     race.ctrlKey = key;
     renderCtrls(live);
   }
   if (race.dlogDirty) {
     race.dlogDirty = false;
-    renderDlog();
+    renderDecisionLog();
   }
   if (race.logDirty) {
     race.logDirty = false;
@@ -281,38 +281,38 @@ export function refreshUI() {
     renderOverlay();
   }
 }
-export const DCATS = {
+export const DECISION_CATEGORIES = {
   pit: 'Paradas',
   strat: 'Estrategia',
   pass: 'Adelantamientos',
   inc: 'Incidentes',
   race: 'Carrera y clima',
 };
-export function dlogRows() {
+export function decisionLogRows() {
   const w = race.dwho;
   return race.dlog.filter(
     e => race.dcats[e.cat] && (w === 'all' || (w === 'mine' ? e.me : (e.who || []).includes(+w)))
   );
 }
-export function renderDlog() {
+export function renderDecisionLog() {
   const f = $('#dfil'),
     box = $('#dlog');
   if (!f || !box) return;
   f.innerHTML =
-    Object.keys(DCATS)
+    Object.keys(DECISION_CATEGORIES)
       .map(
         k =>
-          `<button class="btn sm ${race.dcats[k] ? 'on' : ''}" data-act="dcat" data-v="${k}">${DCATS[k]} <span class="mono">${race.dlog.filter(e => e.cat === k).length}</span></button>`
+          `<button class="btn sm ${race.dcats[k] ? 'on' : ''}" data-act="dcat" data-v="${k}">${DECISION_CATEGORIES[k]} <span class="mono">${race.dlog.filter(e => e.cat === k).length}</span></button>`
       )
       .join('') +
     `<span class="seg" role="group" aria-label="Filtrar por piloto" style="margin-left:auto">${[['all', 'Todos'], ['mine', 'Mis pilotos'], ...race.pc.map(c => [String(c.di), c.driver.code])].map(([v, l]) => `<button class="btn sm ${String(race.dwho) === v ? 'on' : ''}" data-act="dwho" data-v="${v}">${l}</button>`).join('')}</span>`;
-  const rows = dlogRows();
+  const rows = decisionLogRows();
   const show = rows.slice(-300).reverse();
   box.innerHTML = show.length
     ? show
         .map(
           e =>
-            `<div class="dl ${e.cat}${e.me ? ' me' : ''}"><span class="lv">V${e.n}</span><span class="dc">${DCATS[e.cat]}</span><span class="tx">${escapeHtml(e.txt)}</span></div>`
+            `<div class="dl ${e.cat}${e.me ? ' me' : ''}"><span class="lv">V${e.n}</span><span class="dc">${DECISION_CATEGORIES[e.cat]}</span><span class="tx">${escapeHtml(e.txt)}</span></div>`
         )
         .join('') +
       (rows.length > 300
@@ -327,7 +327,7 @@ export function updateRaceUI() {
   race.logDirty = true;
   refreshUI();
 }
-export function dcard(car, k, live) {
+export function driverCard(car, k, live) {
   const d = car.driver;
   const i = live.findIndex(x => x.car === car);
   const x = live[i];
@@ -337,10 +337,12 @@ export function dcard(car, k, live) {
   const pos = i + 1,
     ah = live[i - 1],
     bh = live[i + 1];
-  const gA = ah ? gapTxt(x, live[0], ah).replace('+', '') : '',
+  const gA = ah ? formatGap(x, live[0], ah).replace('+', '') : '',
     gB =
-      bh && !(bh.car.dnf && bh.st && bh.st.parked) ? gapTxt(bh, live[0], x).replace('+', '') : '';
-  const vt = visTyre(car, st);
+      bh && !(bh.car.dnf && bh.st && bh.st.parked)
+        ? formatGap(bh, live[0], x).replace('+', '')
+        : '';
+  const vt = visibleTyre(car, st);
   const wear = Math.round(vt.wear * 100);
   const wc = wear < 60 ? 'good' : wear < 85 ? 'warn' : 'bad';
   const rate = wearRate({ tyre: vt.k, mode: car.mode, driver: d }) / (race.sc.active ? 0.3 : 1);
@@ -357,7 +359,7 @@ export function dcard(car, k, live) {
   const r = car.rec[car.cur];
   const plan = car.plan
     .map(
-      (p, j) => `<div class="stop"><span class="lapv">V${p.lap}</span>→ ${tyre(p.tyre)}
+      (p, j) => `<div class="stop"><span class="lapv">V${p.lap}</span>→ ${tyreBadge(p.tyre)}
      <button class="btn sm" data-act="plan" data-op="minus" data-car="${k}" data-i="${j}" aria-label="Una vuelta antes" ${lock ? 'disabled' : ''}>−1</button>
      <button class="btn sm" data-act="plan" data-op="plus" data-car="${k}" data-i="${j}" aria-label="Una vuelta después" ${lock ? 'disabled' : ''}>+1</button>
      <button class="btn sm" data-act="plan" data-op="cycle" data-car="${k}" data-i="${j}" ${lock ? 'disabled' : ''}>Compuesto</button>
@@ -372,7 +374,7 @@ export function dcard(car, k, live) {
   else if (car.req)
     boxUI = `<div class="boxed"><span>Box en la próxima vuelta · ${TYRES[car.req].name}</span><button class="btn sm" data-act="box" data-car="${k}" data-v="${car.req}">Cancelar</button></div>`;
   else
-    boxUI = `<div><div class="lbl" style="margin-bottom:5px">Parar en boxes</div><div class="seg">${TYRE_KEYS.map(t => `<button class="btn sm" data-act="box" data-car="${k}" data-v="${t}" title="${TYRES[t].name}">${tyre(t)}</button>`).join('')}</div></div>`;
+    boxUI = `<div><div class="lbl" style="margin-bottom:5px">Parar en boxes</div><div class="seg">${TYRE_KEYS.map(t => `<button class="btn sm" data-act="box" data-car="${k}" data-v="${t}" title="${TYRES[t].name}">${tyreBadge(t)}</button>`).join('')}</div></div>`;
   return `<div class="panel dcard" style="--tc:${car.team.color}">
    <div class="dc-top"><span class="pos">P${pos}</span><span class="code">${d.code}</span>${(() => {
      const li = lastLapInfo(car, lapBests());
@@ -381,7 +383,7 @@ export function dcard(car, k, live) {
        : `<span class="muted" style="font-size:13px">Última: <span class="lapt ${li.cls}">${formatLapTime(li.lt)}</span></span>`;
    })()}
      <span class="gaps">${ah ? '↑ ' + (gA || '—') : 'Líder'}<br>${bh ? '↓ ' + (gB || '—') : '—'}</span></div>
-   <div class="dc-ty">${tyre(vt.k, true, 1 - vt.wear)}<div style="flex:1;display:grid;gap:4px"><div class="row" style="justify-content:space-between;font-size:12.5px"><span>${TYRES[vt.k].name} · ${vt.age} v.</span><span class="mono" title="Estimación con el ritmo elegido">${wear} % · ${lifeTxt}</span></div><div class="meter ${wc}"><i style="width:${clamp(wear, 0, 100)}%"></i></div></div></div>
+   <div class="dc-ty">${tyreBadge(vt.k, true, 1 - vt.wear)}<div style="flex:1;display:grid;gap:4px"><div class="row" style="justify-content:space-between;font-size:12.5px"><span>${TYRES[vt.k].name} · ${vt.age} v.</span><span class="mono" title="Estimación con el ritmo elegido">${wear} % · ${lifeTxt}</span></div><div class="meter ${wc}"><i style="width:${clamp(wear, 0, 100)}%"></i></div></div></div>
    <div><div class="lbl" style="margin-bottom:5px">Ritmo</div><div class="seg">${Object.keys(MODES)
      .map(
        m =>

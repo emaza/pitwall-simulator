@@ -36,7 +36,13 @@ import {
 } from './views.js';
 import { SHEET, closeSheet, openSheet, renderSheet } from './sheet.js';
 import { viewPractice, viewQuali, viewStrategy } from './weekend-views.js';
-import { DCATS, dlogRows, renderDlog, updateRaceUI, viewRace } from './race-view.js';
+import {
+  DECISION_CATEGORIES,
+  decisionLogRows,
+  renderDecisionLog,
+  updateRaceUI,
+  viewRace,
+} from './race-view.js';
 import { viewFired, viewResults, viewSeason } from './results-views.js';
 import { MENU, closeMenu, openMenu } from './menu.js';
 /* ---------- render ---------- */
@@ -289,15 +295,15 @@ export const actions = {
   },
   dcat: el => {
     race.dcats[el.dataset.v] = race.dcats[el.dataset.v] ? 0 : 1;
-    renderDlog();
+    renderDecisionLog();
   },
   dwho: el => {
     race.dwho = el.dataset.v;
-    renderDlog();
+    renderDecisionLog();
   },
   dcopy: el => {
-    const txt = dlogRows()
-      .map(e => `V${e.n}\t${DCATS[e.cat]}\t${e.txt}`)
+    const txt = decisionLogRows()
+      .map(e => `V${e.n}\t${DECISION_CATEGORIES[e.cat]}\t${e.txt}`)
       .join('\n');
     const ta = $('#dcopybox');
     const fallback = () => {

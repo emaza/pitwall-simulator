@@ -21,7 +21,7 @@ import { formatPercent, formatProbability, twoStopAdvantage } from './physics.js
 import { updateRaceUI } from './race-view.js';
 /* ---------- vista de campeonato y datos ---------- */
 export const gpCountry = c => c.country;
-export const posMove = (grid, pos) => {
+export const positionChangeHtml = (grid, pos) => {
   const d = grid - pos;
   return d > 0
     ? `<span class="up">▲${d}</span>`
@@ -30,7 +30,7 @@ export const posMove = (grid, pos) => {
       : '<span class="muted">=</span>';
 };
 export let SHEET = { open: false, tab: 'stand' };
-export function sheetStand() {
+export function sheetStandings() {
   const st = standingsTeams(),
     sd = standingsDrivers(),
     lt = game.teams[st[0]].points,
@@ -69,7 +69,7 @@ export function sheetResults() {
     if (r.dnf)
       return `<span class="rp out" title="${escapeHtml(r.why)}">Ab.</span>${sub(escapeHtml(shortWhy) + ' · ' + r.stops + 'p')}`;
     const c = r.pos === 1 ? 'p1' : r.pos === 2 ? 'p2' : r.pos === 3 ? 'p3' : r.pts ? 'pts' : '';
-    return `<span class="rp ${c}" title="Salió P${r.grid} · ${r.stops} paradas · ${escapeHtml(r.gap)}">${r.pos}</span>${sub(posMove(r.grid, r.pos) + ' ' + r.stops + 'p')}`;
+    return `<span class="rp ${c}" title="Salió P${r.grid} · ${r.stops} paradas · ${escapeHtml(r.gap)}">${r.pos}</span>${sub(positionChangeHtml(r.grid, r.pos) + ' ' + r.stops + 'p')}`;
   };
   const old = H.some(h => !h.res);
   return `<section class="panel"><h3 style="margin-bottom:8px">Resultados carrera a carrera</h3>
@@ -113,7 +113,7 @@ export function sheetTeams() {
     })
     .join('')}</div>`;
 }
-export function sheetMine() {
+export function sheetMyTeam() {
   const t = playerTeam(),
     L = game.last;
   return `<div class="split">
@@ -139,7 +139,7 @@ export function sheetMine() {
    }</section></div>
    <section class="panel"><h3 style="margin-bottom:8px">Tus puntos por carrera</h3><div class="row">${game.history.length ? game.history.map(h => `<span class="tag">${CIRCUITS[h.ci].code} ${h.pts}</span>`).join('') : '<span class="muted">—</span>'}</div></section>`;
 }
-export function sheetCal() {
+export function sheetCalendar() {
   const done = new Map(game.history.map(h => [h.ci, h]));
   return `<section class="panel"><div class="scroll"><table class="tbl"><thead><tr><th>Ronda</th><th>Fecha</th><th>Gran premio</th><th class="n">Vueltas</th><th>Desgaste</th><th>Adelantar</th><th class="n">Safety Car</th><th class="n">Lluvia</th><th class="n">Boxes</th><th class="n">2 paradas vs 1</th><th>Estado</th></tr></thead><tbody>
    ${CIRCUITS.map((c, i) => {
@@ -210,11 +210,11 @@ export function renderSheet() {
     cal: 'Calendario',
   };
   const body = {
-    stand: sheetStand,
+    stand: sheetStandings,
     results: sheetResults,
     teams: sheetTeams,
-    mine: sheetMine,
-    cal: sheetCal,
+    mine: sheetMyTeam,
+    cal: sheetCalendar,
   }[SHEET.tab]();
   el.innerHTML = `<div class="sheet-bg" data-act="sheetbg"><div class="sheet-in" role="dialog" aria-modal="true" aria-label="Campeonato">
     <div class="sheet-head"><b style="font:800 20px/1 var(--display);text-transform:uppercase">${calendarLabel(game.cal, game.season)}</b><div class="tabs">${Object.keys(

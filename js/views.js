@@ -18,16 +18,16 @@ import {
 } from './state.js';
 import { projectCost } from './game.js';
 /* ---------- vistas ---------- */
-export function tyre(k, lg, left) {
+export function tyreBadge(k, lg, left) {
   const T = TYRES[k];
   const l = left == null ? 1 : clamp(left, 0, 1);
   return `<span class="ty${lg ? ' lg' : ''}${left != null && left <= 0 ? ' dead' : ''}" style="--tc:${T.color};--left:${l.toFixed(3)}" title="${T.name}${left != null ? ' · ' + Math.round(l * 100) + ' % de vida' : ''}"><b>${T.s}</b></span>`;
 }
-export function dots(v) {
+export function ratingDots(v) {
   const n = clamp(Math.round(v), 1, 5);
   return `<span class="dots">${'●'.repeat(n)}<s>${'●'.repeat(5 - n)}</s></span>`;
 }
-export function traits(c) {
+export function circuitTraits(c) {
   const lvl = (v, a) => a[v];
   const wearTxt = c.wear >= 1.2 ? 'Alto' : c.wear >= 0.95 ? 'Medio' : 'Bajo';
   const passTxt =
@@ -39,9 +39,9 @@ export function traits(c) {
           ? 'Difícil'
           : 'Casi imposible';
   return `<div class="traits">
-   <div class="trait"><span>Aerodinámica</span>${dots(c.w[0] * 10)}</div>
-   <div class="trait"><span>Motor</span>${dots(c.w[1] * 8)}</div>
-   <div class="trait"><span>Chasis</span>${dots(c.w[2] * 8)}</div>
+   <div class="trait"><span>Aerodinámica</span>${ratingDots(c.w[0] * 10)}</div>
+   <div class="trait"><span>Motor</span>${ratingDots(c.w[1] * 8)}</div>
+   <div class="trait"><span>Chasis</span>${ratingDots(c.w[2] * 8)}</div>
    <div class="trait"><span>Vueltas</span><b>${c.laps}</b></div>
    <div class="trait"><span>Desgaste</span><b>${wearTxt}</b></div>
    <div class="trait"><span>Adelantar</span><b>${passTxt}</b></div>
@@ -239,7 +239,7 @@ export function viewHQ() {
    <section class="panel next">
      <div><div class="eyebrow">Próxima carrera · Ronda ${game.round + 1} de ${CIRCUITS.length} · ${circuit.place}, ${escapeHtml(circuit.country)}${circuit.date ? ' · ' + formatDate(circuit.date) : ''}</div><h2>${circuit.name}</h2></div>
      <canvas class="trk" data-c="${game.round}" aria-label="Trazado de ${circuit.place}"></canvas>
-     ${traits(circuit)}
+     ${circuitTraits(circuit)}
      <div class="obj"><div><div class="eyebrow">Objetivo del patrocinador</div><p>${escapeHtml(game.objective.text)}</p></div><b class="mono good">+${formatMoney(game.objective.bonus)}</b></div>
      ${game.cal && game.cal.type === 'year' ? `<label class="chk" style="color:var(--fg);font-size:14px"><input type="checkbox" id="realwx" ${game.realWeather ? 'checked' : ''}> Tiempo real de ese día <span class="muted">${circuit.wxKey && REAL_WX[circuit.wxKey] ? (REAL_WX[circuit.wxKey].track != null ? '(datos de la estación del circuito · pista ~' + REAL_WX[circuit.wxKey].track + ' °C)' : '(datos del tiempo de ese día)') : '(sin datos reales de este GP: tiempo al azar)'}</span></label>` : ''}
      <label class="chk" style="color:var(--fg);font-size:14px"><input type="checkbox" id="reallaps" ${game.realLaps ? 'checked' : ''}> Correr el número de vueltas real: ${circuit.realLaps} en vez de ${circuit.short} <span class="muted">(≈ ${Math.round((circuit.realLaps * circuit.base * 1.04) / 60)} min a velocidad 1×; misma estrategia)</span></label>

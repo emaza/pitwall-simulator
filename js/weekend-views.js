@@ -9,10 +9,10 @@ import {
   strategyLabel,
   tyreSequenceHtml,
 } from './strategy.js';
-import { traits, tyre } from './views.js';
+import { circuitTraits, tyreBadge } from './views.js';
 import { wetLabel } from './race-view.js';
 /* ---------- fin de semana: libres, clasificación y estrategia ---------- */
-export function steps(cur) {
+export function weekendSteps(cur) {
   const L = ['Libres', 'Clasificación', 'Estrategia', 'Carrera'];
   const i = L.indexOf(cur);
   return `<div class="steps">${L.map((x, j) => `<span class="${j === i ? 'on' : j < i ? 'done' : ''}">${x}</span>`).join('')}</div>`;
@@ -25,15 +25,15 @@ export function viewPractice() {
     ? `<div class="notice">Piezas nuevas en el coche: ${weekend.arrived.map(a => `${AREAS[a.area]} <b>+${formatNumber(a.gain)}</b>${a.kind === 'major' && a.gain < 1.2 ? ' (el paquete no ha dado lo esperado)' : ''}`).join(' · ')}</div>`
     : '';
   const ds = teamDrivers(game.player).map(i => game.drivers[i]);
-  return `${steps('Libres')}
+  return `${weekendSteps('Libres')}
   <div class="wk">
    <section class="panel stack">
      <div><div class="eyebrow">${circuit.place}, ${escapeHtml(circuit.country)}${circuit.date ? ' · ' + formatDate(circuit.date) : ''} · Libres</div><h2>${circuit.name}</h2></div>
      ${arr}
      <canvas class="trk" data-c="${weekend.ci}"></canvas>
-     ${traits(circuit)}
+     ${circuitTraits(circuit)}
      <div><h3 style="margin-bottom:8px">Vida estimada de los neumáticos</h3>
-      <div class="row" style="gap:18px">${['S', 'M', 'H'].map(k => `<span class="row" style="gap:6px">${tyre(k)}<b class="mono">~${Math.round(tyreLifeEstimate(k))} v.</b></span>`).join('')}<span class="muted" style="font-size:12.5px">${['Estimación muy imprecisa: sin datos de pista.', 'Primeros datos, todavía con margen de error.', 'Datos bastante fiables.', 'Datos muy fiables.'][weekend.runs.length]}</span></div></div>
+      <div class="row" style="gap:18px">${['S', 'M', 'H'].map(k => `<span class="row" style="gap:6px">${tyreBadge(k)}<b class="mono">~${Math.round(tyreLifeEstimate(k))} v.</b></span>`).join('')}<span class="muted" style="font-size:12.5px">${['Estimación muy imprecisa: sin datos de pista.', 'Primeros datos, todavía con margen de error.', 'Datos bastante fiables.', 'Datos muy fiables.'][weekend.runs.length]}</span></div></div>
    </section>
    <section class="panel stack">
      <h3>Reglaje de carga aerodinámica</h3>
@@ -75,7 +75,7 @@ export function viewQuali() {
     table = `<div class="scroll"><table class="tbl"><thead><tr><th class="n">Pos</th><th></th><th>Piloto</th><th>Equipo</th><th class="n">Tiempo</th><th class="n">Dif.</th></tr></thead><tbody>
     ${weekend.quali.map((qualiEntry, i) => `<tr class="${qualiEntry.ti === game.player ? 'me' : ''}"><td class="n">${i + 1}</td><td class="sw" style="--tc:${game.teams[qualiEntry.ti].color}"></td><td>${escapeHtml(game.drivers[qualiEntry.di].name)}${qualiEntry.err ? ' <span class="bad" style="font-size:12px">· error</span>' : ''}</td><td class="muted">${game.teams[qualiEntry.ti].short}</td><td class="n">${formatLapTime(qualiEntry.t)}</td><td class="n">${i ? '+' + formatNumber(qualiEntry.t - p, 3) : ''}</td></tr>`).join('')}</tbody></table></div>`;
   }
-  return `${steps('Clasificación')}
+  return `${weekendSteps('Clasificación')}
   <div class="wk">
    <section class="panel stack">
      <div><div class="eyebrow">${circuit.place} · Clasificación</div><h2>Vuelta lanzada</h2></div>
@@ -108,7 +108,7 @@ export function viewStrategy() {
   const mine = teamDrivers(game.player);
   const fc = weekend.fc;
   const gridPos = di => weekend.quali.findIndex(qualiEntry => qualiEntry.di === di) + 1;
-  return `${steps('Estrategia')}
+  return `${weekendSteps('Estrategia')}
   <div class="wk">
    <section class="panel stack">
      <div><div class="eyebrow">${circuit.place} · Domingo</div><h2>Plan de carrera</h2></div>
@@ -120,7 +120,7 @@ export function viewStrategy() {
          : `<div class="obj"><div><div class="eyebrow">Previsión meteorológica</div><p>Probabilidad de lluvia: <b>${fc.pct} %</b>${fc.from ? ` · ventana probable V${fc.from}–V${fc.to}` : ''}</p></div></div>`
      }
      ${weekend.realWx ? `<p class="muted" style="font-size:13px">Basada en el tiempo real del ${escapeHtml(circuit.name)}${circuit.date ? ' ' + circuit.date.slice(0, 4) : ''}${weekend.trackC != null ? ` · pista ~${weekend.trackC} °C (desgaste de los slicks ×${formatNumber(trackTempWearFactor(weekend.trackC), 2)})` : ''}.</p>` : ''}
-     <div class="row" style="gap:18px">${['S', 'M', 'H'].map(k => `<span class="row" style="gap:6px">${tyre(k)}<span class="mono">~${Math.round(weekend.lives[k])} v.</span></span>`).join('')}</div>
+     <div class="row" style="gap:18px">${['S', 'M', 'H'].map(k => `<span class="row" style="gap:6px">${tyreBadge(k)}<span class="mono">~${Math.round(weekend.lives[k])} v.</span></span>`).join('')}</div>
      <p class="muted" style="font-size:13.5px">En seco es obligatorio usar al menos dos compuestos distintos; si no, 20 s de sanción. Las estimaciones usan los datos de libres. Durante la carrera puedes mover las paradas, cambiar de compuesto o parar cuando quieras.</p>
      <div class="obj"><div><div class="eyebrow">Objetivo del patrocinador</div><p>${escapeHtml(game.objective.text)}</p></div><b class="mono good">+${formatMoney(game.objective.bonus)}</b></div>
      <button class="btn primary big" data-act="race">A la parrilla</button>
@@ -148,7 +148,7 @@ export function planEditor(j) {
   const slickWet = weekend.fc && weekend.fc.wetStart && !TYRES[pl.start].wet;
   const rows = pl.stops
     .map(
-      (p, i) => `<div class="stop"><span class="lapv">V${p.lap}</span>→ ${tyre(p.tyre)}
+      (p, i) => `<div class="stop"><span class="lapv">V${p.lap}</span>→ ${tyreBadge(p.tyre)}
      <button class="btn sm" data-act="splan" data-op="minus" data-j="${j}" data-i="${i}" aria-label="Una vuelta antes">−1</button>
      <button class="btn sm" data-act="splan" data-op="plus" data-j="${j}" data-i="${i}" aria-label="Una vuelta después">+1</button>
      <button class="btn sm" data-act="splan" data-op="cycle" data-j="${j}" data-i="${i}">Compuesto</button>
@@ -157,7 +157,7 @@ export function planEditor(j) {
     .join('');
   return `<div class="panel stack" style="background:var(--panel-2);gap:10px;padding:12px">
     <div class="row" style="justify-content:space-between"><span class="lbl">Plan personalizado</span><span class="mono" style="font-size:13px">${e == null ? 'Estimación solo en seco' : e <= 0.05 ? 'Igual que la más rápida' : '+' + formatNumber(e) + ' s estimados'}</span></div>
-    <div><div class="lbl" style="margin-bottom:5px">Neumático de salida</div><div class="seg">${TYRE_KEYS.map(k => `<button class="btn sm ${pl.start === k ? 'on' : ''}" data-act="sstart" data-j="${j}" data-v="${k}" title="${TYRES[k].name}">${tyre(k)}</button>`).join('')}</div></div>
+    <div><div class="lbl" style="margin-bottom:5px">Neumático de salida</div><div class="seg">${TYRE_KEYS.map(k => `<button class="btn sm ${pl.start === k ? 'on' : ''}" data-act="sstart" data-j="${j}" data-v="${k}" title="${TYRES[k].name}">${tyreBadge(k)}</button>`).join('')}</div></div>
     <div><div class="lbl" style="margin-bottom:5px">Paradas</div><div class="stack" style="gap:6px">${rows || '<span class="muted" style="font-size:13px">Sin paradas.</span>'}
       ${pl.stops.length < 3 ? `<div><button class="btn sm" data-act="splan" data-op="add" data-j="${j}">+ Añadir parada</button></div>` : ''}</div></div>
     ${slickWet ? `<p class="bad" style="font-size:13px">Salir con ${TYRES[pl.start].name.toLowerCase()}s en pista mojada es muy lento y peligroso.</p>` : ''}

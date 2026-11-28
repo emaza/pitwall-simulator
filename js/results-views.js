@@ -9,7 +9,7 @@ import {
   standingsDrivers,
   standingsTeams,
 } from './state.js';
-import { posMove } from './sheet.js';
+import { positionChangeHtml } from './sheet.js';
 /* ---------- resultados, fin de temporada y despido ---------- */
 export function viewResults() {
   const L = game.last,
@@ -19,7 +19,7 @@ export function viewResults() {
    <section class="panel" style="grid-column:1/-1">
      <div class="panel-head"><div><div class="eyebrow">${circuit.place} · Resultado final</div><h2>${circuit.name}</h2></div>${L.fl ? `<span class="muted" style="font-size:13px">Vuelta rápida: <b style="color:var(--fg)">${game.drivers[L.fl.di].code}</b> ${formatLapTime(L.fl.t)}</span>` : ''}</div>
      <div class="scroll"><table class="tbl"><thead><tr><th class="n">Pos</th><th></th><th>Piloto</th><th>Equipo</th><th class="n">Salida</th><th class="n">Paradas</th><th class="n">Tiempo</th><th class="n">Pts</th></tr></thead><tbody>
-     ${L.res.map((r, i) => `<tr class="${r.ti === game.player ? 'me' : ''}"><td class="n">${r.pos || '—'}</td><td class="sw" style="--tc:${game.teams[r.ti].color}"></td><td>${escapeHtml(game.drivers[r.di].name)}</td><td class="muted">${game.teams[r.ti].short}</td><td class="n">${r.grid}${r.pos ? ' ' + posMove(r.grid, r.pos) : ''}</td><td class="n">${r.stops}</td><td class="n ${r.dnf ? 'bad' : ''}">${escapeHtml(r.gap)}</td><td class="n">${r.pts || ''}</td></tr>`).join('')}
+     ${L.res.map((r, i) => `<tr class="${r.ti === game.player ? 'me' : ''}"><td class="n">${r.pos || '—'}</td><td class="sw" style="--tc:${game.teams[r.ti].color}"></td><td>${escapeHtml(game.drivers[r.di].name)}</td><td class="muted">${game.teams[r.ti].short}</td><td class="n">${r.grid}${r.pos ? ' ' + positionChangeHtml(r.grid, r.pos) : ''}</td><td class="n">${r.stops}</td><td class="n ${r.dnf ? 'bad' : ''}">${escapeHtml(r.gap)}</td><td class="n">${r.pts || ''}</td></tr>`).join('')}
      </tbody></table></div>
    </section>
    <section class="panel stack">

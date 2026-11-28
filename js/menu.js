@@ -15,11 +15,11 @@ import { ensureWeekendSetup } from './game.js';
 import { buildStrategies } from './strategy.js';
 import { SPEEDS } from './race.js';
 import { SHEET, closeSheet } from './sheet.js';
-import { updateHead } from './race-view.js';
+import { updateRaceHeader } from './race-view.js';
 import { actions, render } from './ui.js';
 /* ---------- mini menú desplegable: sonido + salir ---------- */
 export let MENU = null;
-export const SND_LBL = [
+export const SOUND_LABELS = [
   ['imp', 'Notificaciones importantes'],
   ['radio', 'Notificaciones de radio'],
   ['track', 'Sonido ambiente'],
@@ -27,7 +27,7 @@ export const SND_LBL = [
 export function menuHTML() {
   const lose = game.phase === 'race' && race && race.started && !race.finished;
   return `<h4><span aria-hidden="true">${isAnySoundOn() ? '🔊' : '🔇'}</span>Sonido</h4>
-    ${SND_LBL.map(([ch, l]) => `<label class="chk"><input type="checkbox" data-snd="${ch}" ${isSoundOn(ch) ? 'checked' : ''}> ${l}</label>`).join('')}
+    ${SOUND_LABELS.map(([ch, l]) => `<label class="chk"><input type="checkbox" data-snd="${ch}" ${isSoundOn(ch) ? 'checked' : ''}> ${l}</label>`).join('')}
     <hr>${lose ? '<button class="btn sm danger" data-act="exit">✕ Cancelar carrera</button><p class="mwarn">Se pierde la carrera.</p>' : '<button class="btn sm" data-act="exit">⌂ Ir al inicio</button>'}`;
 }
 export function openMenu(btn) {
@@ -141,7 +141,7 @@ document.addEventListener('keydown', e => {
     const j = clamp((i < 0 ? 0 : i) + (up ? 1 : -1), 0, SPEEDS.length - 1);
     if (SPEEDS[j] !== race.speed) {
       race.speed = SPEEDS[j];
-      updateHead();
+      updateRaceHeader();
     }
     return;
   }

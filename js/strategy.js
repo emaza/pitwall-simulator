@@ -3,7 +3,7 @@ import { CIRCUITS } from './calendar.js';
 import { TYRES, game } from './state.js';
 import { tyreLifeEstimate } from './game.js';
 import { wearPenalty } from './physics.js';
-import { tyre } from './views.js';
+import { tyreBadge } from './views.js';
 /* ---------- estrategias ---------- */
 
 // segundos que se pierden en cada parada además del carril de boxes (frenar, cambiar ruedas y arrancar)
@@ -242,7 +242,7 @@ export function tyreSequenceHtml(startTyre, stops) {
   return (
     '<span class="tyseq">' +
     [startTyre, ...stops.map(stop => stop.tyre)]
-      .map((tyreKey, i) => (i ? '<em>›</em>' : '') + tyre(tyreKey))
+      .map((tyreKey, i) => (i ? '<em>›</em>' : '') + tyreBadge(tyreKey))
       .join('') +
     '</span>'
   );
