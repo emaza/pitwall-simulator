@@ -25,7 +25,7 @@ Es una sola página HTML sin dependencias de compilación. Para jugar, abre `ind
 - **Campeonato**: clasificaciones, resultados carrera a carrera, datos de todos los equipos y calendario.
 - **Registro de decisiones**: cada decisión de la simulación con sus probabilidades, para revisar la lógica.
 
-Atajos de teclado en carrera: barra espaciadora (pausa / seguir), `+` y `−` (velocidad).
+Atajos de teclado en carrera: barra espaciadora (pausa / seguir), `+` y `−` (velocidad), `M` (silenciar o activar todo el sonido).
 
 La partida se guarda en el almacenamiento local del navegador.
 
