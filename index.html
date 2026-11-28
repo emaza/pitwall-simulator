@@ -429,6 +429,9 @@ function sndRadio(important){
   const t=c.currentTime+0.01,dst=sndOut(c,0);
   sndStatic(c,dst,t,0.06,0.12);sndTone(c,dst,1320,t+0.06,0.07,0.16);
   if(important)sndTone(c,dst,1760,t+0.15,0.09,0.14);}
+// pitido del semáforo de salida: uno por luz que se apaga y uno más agudo y largo al arrancar (canal «sonido ambiente»)
+function sndLight(go){const c=sndReady('track');if(!c)return;const t=c.currentTime+0.01,dst=sndOut(c,0);
+  if(go)sndTone(c,dst,1320,t,0.38,0.24,'triangle');else sndTone(c,dst,880,t,0.13,0.2,'triangle');}
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(sndAny())sndInit();},true));
 function calLabel(cal,season){if(cal&&cal.type==='year')return 'Temporada '+cal.year;if(cal&&cal.type==='single')return 'Carrera suelta'+(cal.year?' '+cal.year:'');return 'Temporada '+(season||1);}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -828,7 +831,7 @@ const PIT={span:0.085,gLine:0.62};PIT.fin=1-PIT.gLine*PIT.span;PIT.fout=(1-PIT.g
 const boxG=ti=>0.2+ti*0.036;
 function startRace(){
   const w=S.weekend,c=CIRCUITS[w.ci];
-  R={c,L:c.laps,lap:0,clock:0,speed:1,paused:true,started:false,finished:false,done:false,cars:[],sc:{active:false,left:0},scWin:{from:Infinity,to:Infinity},
+  R={c,L:c.laps,lap:0,clock:0,speed:4,paused:true,started:false,finished:false,done:false,cars:[],sc:{active:false,left:0},scWin:{from:Infinity,to:Infinity},
      tempWear:tempWearFactor(w.trackC),wet:w.rain&&w.rain.start===0?w.rain.wet0:0,maxWet:w.rain&&w.rain.start===0?w.rain.wet0:0,rain:w.rain,log:[],pend:[],autoPause:true,fastest:{t:Infinity,car:null},track:getTrack(w.ci),pc:[],duels:[],lapMsgs:[],dlog:[],dlogDirty:true,dcats:{pit:1,strat:1,pass:1,inc:1,race:1},dwho:'all',uiT:0,uiNow:true,ctrlKey:'',ovKey:'',logDirty:true};
   w.quali.forEach((q,i)=>{
     const ti=q.ti,team=S.teams[ti],d=S.drivers[q.di],player=ti===S.player;
@@ -1898,8 +1901,8 @@ const actions={
     document.querySelectorAll('[data-act=go],#playbtn').forEach(b=>b.disabled=true);
     const ls=[...document.querySelectorAll('#overlay .lights i')];let k=0;
     const step=()=>{if(R!==r)return;
-      if(k<ls.length){ls[k++].classList.remove('lit');setTimeout(step,k<ls.length?550:350);return;}
-      r.starting=false;r.started=true;r.paused=false;r.clock=0;computeLap();
+      if(k<ls.length){ls[k++].classList.remove('lit');sndLight(false);setTimeout(step,k<ls.length?550:350);return;}
+      sndLight(true);r.starting=false;r.started=true;r.paused=false;r.clock=0;computeLap();
       document.querySelectorAll('#playbtn').forEach(b=>b.disabled=false);updateRaceUI();};
     setTimeout(step,450);},
   pause:()=>{if(!R)return;if(!R.started){actions.go();return;}if(R.finished){processResults();return;}R.paused=!R.paused;updateRaceUI();},

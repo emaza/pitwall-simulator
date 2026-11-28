@@ -52,7 +52,7 @@ Elige el riesgo de la vuelta rápida de cada piloto:
 
 ## 5. Estrategia (plan de carrera)
 
-- **Carrera**: cuántas vueltas se corren y cuánto dura a velocidad 1×. Aquí también puedes elegir correr las vueltas reales.
+- **Carrera**: cuántas vueltas se corren. Aquí también puedes elegir correr las vueltas reales.
 - **Previsión**: probabilidad de lluvia y ventana probable. Si llueve en la parrilla te lo dice, con la pista prevista para volver a slicks.
 - **Estrategias propuestas**: el juego calcula las mejores de 1 y 2 paradas, con lo que pierde cada una frente a la más rápida.
 - **Plan personalizado**: elige el neumático de salida y edita las paradas (vuelta y compuesto).
@@ -63,9 +63,9 @@ Elige el riesgo de la vuelta rápida de cada piloto:
 ### Controles
 
 - **Barra de arriba (siempre visible)**: vuelta actual, estado de la pista, aviso de Safety Car, pausa / seguir y velocidad.
-- **Velocidad**: 1× es tiempo real (cada vuelta dura lo que dura de verdad); 4×, 16× y 60× para acelerar.
+- **Velocidad**: la carrera empieza a 4×. 1× es tiempo real (cada vuelta dura lo que dura de verdad); 16× y 60× para acelerar más.
 - **Teclado**: barra espaciadora = pausa / seguir; `+` / `−` = más o menos velocidad.
-- **Sonido**: suena un «fiuu» cada vez que un coche cruza la meta y un aviso con cada mensaje de radio (un chasquido de radio con un pitido para los normales y el mismo chasquido con dos pitidos para los que pausan la carrera). Se activan y desactivan por separado desde **⌂ Menú ▾**, con tres casillas: *Notificaciones importantes*, *Notificaciones de radio* y *Sonido ambiente* (los coches). La tecla `M` silencia o activa los tres a la vez.
+- **Sonido**: el semáforo de salida pita con cada luz que se apaga, suena un «fiuu» cada vez que un coche cruza la meta y un aviso con cada mensaje de radio (un chasquido de radio con un pitido para los normales y el mismo chasquido con dos pitidos para los que pausan la carrera). Se activan y desactivan por separado desde **⌂ Menú ▾**, con tres casillas: *Notificaciones importantes*, *Notificaciones de radio* y *Sonido ambiente* (los coches). La tecla `M` silencia o activa los tres a la vez.
 - **Pausar en momentos clave** (casilla de la radio): el juego se para solo al empezar a llover, al secarse la pista, con un Safety Car, un pinchazo o un abandono tuyo, cuando tus gomas están acabadas o cuando un rival te hace un undercut.
 
 ### Tabla de tiempos
