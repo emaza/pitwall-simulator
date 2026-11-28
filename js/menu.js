@@ -2,7 +2,7 @@ import { $, clamp } from './util.js';
 import { CIRCUITS, PREFS, savePrefs, setCalendar } from './calendar.js';
 import { SND, SND_CH, SND_KEY, sndAny, sndInit, sndOn, sndPass, sndRadio } from './sound.js';
 import { race, game, save } from './state.js';
-import { wkSetup } from './game.js';
+import { ensureWeekendSetup } from './game.js';
 import { buildStrategies } from './strategy.js';
 import { SPEEDS } from './race.js';
 import { SHEET, closeSheet, updateHead } from './sheet.js';
@@ -189,7 +189,7 @@ document.addEventListener('input', e => {
   const sm = /^setup([01])$/.exec(e.target.id || '');
   if (sm && game.weekend) {
     const j = +sm[1];
-    wkSetup(game.weekend).setupD[j] = +e.target.value;
+    ensureWeekendSetup(game.weekend).setupD[j] = +e.target.value;
     const v = $('#setv' + j);
     if (v) v.textContent = e.target.value;
   }

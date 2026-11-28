@@ -51,7 +51,7 @@ export function newGame(ti) {
     seasonEnd: null,
   });
   setCalendar();
-  game.objective = genObjective();
+  game.objective = generateObjective();
   if (game.mode === 'single') {
     startWeekend();
     return;
@@ -61,7 +61,7 @@ export function newGame(ti) {
   window.scrollTo(0, 0);
 }
 
-export function genObjective() {
+export function generateObjective() {
   const r = carRank(game.player);
   let opts;
   if (r <= 1)
@@ -98,7 +98,7 @@ export function genObjective() {
   }
   return pick(opts);
 }
-export function testObjective(o, res) {
+export function checkObjective(o, res) {
   const mine = res.filter(r => r.ti === game.player).map(r => r.pos || 99);
   if (o.type === 'bestPos') return Math.min(...mine) <= o.n;
   if (o.type === 'bothPos') return Math.max(...mine) <= o.n;
@@ -112,14 +112,14 @@ export function testObjective(o, res) {
 }
 
 /* ---------- desarrollo ---------- */
-export function projCost(area, kind) {
+export function projectCost(area, kind) {
   const v = PT()[area];
   const f = 1 + Math.max(0, v - 70) / 35;
   return Math.round((kind === 'evo' ? 3.4 : 8.6) * f * 10) / 10;
 }
 export function startProject(area, kind) {
   if (game.projects.some(p => p.area === area)) return;
-  const cost = projCost(area, kind);
+  const cost = projectCost(area, kind);
   if (game.money < cost) return;
   let gain;
   if (kind === 'evo') gain = area === 'rel' ? rand(2, 5) : rand(1, 3);
@@ -161,8 +161,8 @@ export function startWeekend() {
     i === game.player ? 0 : randInt(0, carRank(i) < 3 ? 1 : 2)
   );
   let rain = null;
-  const RW = realWxFor(circuit);
-  if (RW) rain = realRain(RW, circuit);
+  const RW = realWeatherFor(circuit);
+  if (RW) rain = realRainPlan(RW, circuit);
   else if (rnd() < circuit.rain) {
     if (rnd() < 0.4) {
       rain = {
@@ -224,12 +224,12 @@ export function startWeekend() {
   window.scrollTo(0, 0);
 }
 // ---------- tiempo real de ese día ----------
-export function realWxFor(c) {
+export function realWeatherFor(c) {
   const on = game.realWeather || (game.cal && game.cal.type === 'single' && game.cal.year);
   return on && c && c.wxKey && REAL_WX[c.wxKey] ? REAL_WX[c.wxKey] : null;
 }
 // convierte los datos reales al mismo objeto «rain» que usa el tiempo al azar (vueltas = fracción × vueltas de esta carrera)
-export function realRain(RW, c) {
+export function realRainPlan(RW, c) {
   const L = c.laps,
     seg = (RW.seg || []).map(([a, b, p]) => ({
       start: a <= 0.02 ? 0 : Math.max(1, Math.round(a * L)),
@@ -259,7 +259,7 @@ export function realRain(RW, c) {
   rain.real = true;
   return rain;
 }
-export function realWxText(RW, L) {
+export function realWeatherText(RW, L) {
   if (!RW.w0 && !(RW.seg || []).length) return 'carrera seca';
   const p = [];
   if (RW.w0) p.push('sale en mojado (' + Math.round(RW.w0 * 100) + ' %)');
@@ -277,10 +277,10 @@ export function realWxText(RW, L) {
   return p.join(', ');
 }
 // temperatura de la pista: más caliente = algo más de desgaste en los slicks (solo con dato real)
-export function tempWearFactor(trackC) {
+export function trackTempWearFactor(trackC) {
   return trackC == null ? 1 : clamp(1 + (trackC - 35) * 0.005, 0.9, 1.15);
 }
-export function lifeEst(key) {
+export function tyreLifeEstimate(key) {
   const weekend = game.weekend,
     circuit = CIRCUITS[weekend.ci];
   const ds = teamDrivers(game.player).map(i => game.drivers[i]);
@@ -289,23 +289,23 @@ export function lifeEst(key) {
   return Math.max(4, circuitLife(key, circuit, skill) + weekend.noise[key] * f);
 }
 // cada piloto tiene su estilo: prefiere más (+) o menos (−) carga que el ideal del circuito
-export function drvPref(d) {
+export function driverSetupPreference(d) {
   if (d.pref == null) d.pref = pick([-2, -1, -1, 0, 0, 0, 1, 1, 2]);
   return d.pref;
 }
-export function wkSetup(w) {
+export function ensureWeekendSetup(w) {
   if (!w.setupD) w.setupD = [w.setup || 5, w.setup || 5];
   if (!w.idealD)
     w.idealD = teamDrivers(game.player).map(di =>
-      clamp(w.ideal + drvPref(game.drivers[di]), 1, 10)
+      clamp(w.ideal + driverSetupPreference(game.drivers[di]), 1, 10)
     );
   return w;
 }
-export function setupOff(j) {
-  const w = wkSetup(game.weekend);
+export function setupDistance(j) {
+  const w = ensureWeekendSetup(game.weekend);
   return Math.abs(w.setupD[j] - w.idealD[j]);
 }
-export function feedback(diff, d) {
+export function driverFeedback(diff, d) {
   let p = diff;
   if (d.cons < 86 && rnd() < 0.15) p += pick([-1, 1]);
   const a = Math.abs(p);
@@ -324,7 +324,7 @@ export function practiceRun() {
   if (weekend.runs.length >= 3) return;
   const circuit = CIRCUITS[weekend.ci];
   const t = PT();
-  wkSetup(weekend);
+  ensureWeekendSetup(weekend);
   const ds = teamDrivers(game.player).map(di => game.drivers[di]);
   const times = ds.map(
     (d, j) =>
@@ -332,21 +332,21 @@ export function practiceRun() {
       0.8 +
       (95 - perf(t, circuit)) * 0.065 +
       (95 - d.pace) * 0.035 +
-      setupOff(j) * 0.09 +
+      setupDistance(j) * 0.09 +
       gauss() * 0.12
   );
-  const fb = ds.map((d, j) => feedback(weekend.idealD[j] - weekend.setupD[j], d));
+  const fb = ds.map((d, j) => driverFeedback(weekend.idealD[j] - weekend.setupD[j], d));
   weekend.runs.push({ setups: weekend.setupD.slice(), times, fb });
   save();
   render();
 }
-export function qualiTime(di, ti, riskKey) {
+export function qualiLapTime(di, ti, riskKey) {
   const weekend = game.weekend,
     circuit = CIRCUITS[weekend.ci],
     t = game.teams[ti],
     d = game.drivers[di];
   const rk = RISKS[riskKey];
-  const setupPen = ti === game.player ? setupOff(di % 2) * 0.09 : weekend.aiErr[ti] * 0.07;
+  const setupPen = ti === game.player ? setupDistance(di % 2) * 0.09 : weekend.aiErr[ti] * 0.07;
   let q =
     circuit.base -
     1.6 +
@@ -370,7 +370,7 @@ export function runQuali() {
   game.drivers.forEach((d, di) => {
     const ti = Math.floor(di / 2);
     const rk = ti === game.player ? weekend.risk[di % 2] : 'normal';
-    res.push(qualiTime(di, ti, rk));
+    res.push(qualiLapTime(di, ti, rk));
   });
   res.sort((a, b) => a.t - b.t);
   weekend.quali = res;

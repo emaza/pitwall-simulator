@@ -3,8 +3,8 @@ import { clamp } from './util.js';
 import { CIRCUITS } from './calendar.js';
 import { sndLead, sndPass } from './sound.js';
 import { race } from './state.js';
-import { pr } from './physics.js';
-import { PIT, boxG, computeLap, endRace, flushMsgs, running, scVisible } from './race.js';
+import { formatProbability } from './physics.js';
+import { PIT_LANE, boxPosition, computeLap, endRace, releaseDueRadio, runningCars, isSafetyCarVisible } from './race.js';
 import { refreshUI } from './sheet.js';
 /* ---------- pistas ---------- */
 // Trazados: proyecto f1-circuits, (c) 2019-2025 Tomislav Bacinger, licencia MIT.
@@ -161,7 +161,7 @@ export function trackView(tr, w, h) {
     return [p[0] + n[0] * d, p[1] + n[1] * d];
   };
   const lane = (g, extra) => {
-    const f = PIT.fin + g * PIT.span;
+    const f = PIT_LANE.fin + g * PIT_LANE.span;
     const r = g < 0.2 ? ss(g / 0.2) : g > 0.8 ? ss((1 - g) / 0.2) : 1;
     return off(f, lw * 1.45 * r + (extra || 0));
   };
@@ -213,7 +213,7 @@ export function drawTrack(ctx, tr, w, h, wet) {
   ctx.stroke();
   ctx.setLineDash([]);
   for (let ti = 0; ti < TEAM_DEFS.length; ti++) {
-    const q = V.lane(boxG(ti), lw * 0.78);
+    const q = V.lane(boxPosition(ti), lw * 0.78);
     ctx.fillStyle = TEAM_DEFS[ti].color;
     ctx.globalAlpha = 0.8;
     ctx.fillRect(q[0] - lw * 0.2, q[1] - lw * 0.2, lw * 0.4, lw * 0.4);
@@ -278,12 +278,12 @@ export function advance(sec) {
   while (race.clock < target && !race.paused && guard++ < 80) {
     let lc = Infinity;
     if (!race.finished) {
-      const run = running();
+      const run = runningCars();
       if (run.length) lc = Math.min(...run.map(c => c.rec[race.lap].e));
     }
     const pm = race.pend.length ? Math.min(...race.pend.map(p => p.at)) : Infinity;
     race.clock = Math.max(race.clock, Math.min(target, lc, pm));
-    flushMsgs();
+    releaseDueRadio();
     if (!race.finished && race.clock >= lc) {
       if (race.lap < race.L) computeLap();
       else endRace();
@@ -291,7 +291,7 @@ export function advance(sec) {
     } else if (race.clock >= target) break;
   }
   if (race.finished && !race.done) {
-    const run = running();
+    const run = runningCars();
     const mx = run.length ? Math.max(...run.map(c => c.rec[race.L].e)) : 0;
     if (race.clock >= mx + 1.5) {
       race.done = true;
@@ -345,7 +345,7 @@ export function carState(car, T) {
     g0 = n === 1 ? car.gridF : 0;
   if (r.pit) {
     const dr = r.pit.driveT,
-      uIn = (PIT.fin - g0) / (1 - g0),
+      uIn = (PIT_LANE.fin - g0) / (1 - g0),
       tIn = dr * uIn;
     if (t < tIn) {
       const f = g0 + (t / dr) * (1 - g0);
@@ -353,8 +353,8 @@ export function carState(car, T) {
     }
     const stop = r.pit.stopDur,
       travel = Math.max(1, D - tIn - stop),
-      gb = boxG(car.ti),
-      gl = PIT.gLine,
+      gb = boxPosition(car.ti),
+      gl = PIT_LANE.gLine,
       t1 = (travel * gb) / gl,
       tt = t - tIn;
     let g,
@@ -366,7 +366,7 @@ export function carState(car, T) {
     } else g = gb + ((tt - t1 - stop) / Math.max(0.1, travel - t1)) * (gl - gb);
     g = Math.min(g, gl);
     return {
-      prog: n - 1 + PIT.fin + g * PIT.span,
+      prog: n - 1 + PIT_LANE.fin + g * PIT_LANE.span,
       g,
       lane: true,
       stopped,
@@ -376,10 +376,10 @@ export function carState(car, T) {
   const u = t / D,
     f = g0 + u * (1 - g0),
     pr = car.rec[n - 1];
-  if (pr && pr.pit && f >= 0 && f < PIT.fout)
+  if (pr && pr.pit && f >= 0 && f < PIT_LANE.fout)
     return {
       prog: n - 1 + u,
-      g: PIT.gLine + (f / PIT.fout) * (1 - PIT.gLine),
+      g: PIT_LANE.gLine + (f / PIT_LANE.fout) * (1 - PIT_LANE.gLine),
       lane: true,
       boxDone: true,
     };
@@ -422,7 +422,7 @@ export function drawRace() {
   };
   const vis = xs.filter(x => !x.st.finished);
   const act = vis.filter(x => !x.st.parked);
-  if (scVisible() && act.length) {
+  if (isSafetyCarVisible() && act.length) {
     const lead = act.reduce((m, x) => (x.st.prog > m.st.prog ? x : m), act[0]);
     if (!lead.st.lane && lead.st.f != null) {
       const q = V.at(lead.st.f + 0.015);

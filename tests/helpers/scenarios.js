@@ -8,7 +8,7 @@ import { SEASONS } from '../../js/data.js';
 import { game, race, setGame } from '../../js/state.js';
 import { newGame, startWeekend, runQuali } from '../../js/game.js';
 import { buildStrategies } from '../../js/strategy.js';
-import { startRace, computeLap, endRace, classify } from '../../js/race.js';
+import { startRace, computeLap, endRace, classification } from '../../js/race.js';
 import { processResults, afterResults } from '../../js/results.js';
 import { seeded } from './seed.js';
 
@@ -36,7 +36,7 @@ function playWeekend() {
       ...race.log.map(e => `V${e.lap} (${e.kind}) ${e.text}`).reverse(),
       ...race.pend.map(e => `(${e.kind}) ${e.text}`),
     ],
-    result: classify().map(c => ({
+    result: classification().map(c => ({
       driver: c.d.code,
       dnf: c.dnf ? c.why : null,
       total: c.dnf ? null : r3(c.total),

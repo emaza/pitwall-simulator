@@ -3,35 +3,35 @@ import { clamp, esc, fmtLap, num, pick, rand, randInt, rnd } from './util.js';
 import { CIRCUITS } from './calendar.js';
 import { sndRadio } from './sound.js';
 import { MODES, race, game, TYRES, save, setRace, teamDrivers } from './state.js';
-import { realWxText, setupOff, tempWearFactor, wkSetup } from './game.js';
+import { realWeatherText, setupDistance, trackTempWearFactor, ensureWeekendSetup } from './game.js';
 import {
-  WARM,
-  aiPit,
-  condTyre,
-  degPen,
-  dlog,
-  duelMsgs,
+  OUT_LAP_WARMUP_LOSS,
+  aiPitDecision,
+  tyreForConditions,
+  wearPenalty,
+  logDecision,
+  duelMessages,
   lapTime,
-  pc,
-  pitTime,
+  formatPercent,
+  pitStopTime,
   playerPit,
-  pr,
-  slickRisk,
-  stopDelta,
-  tn,
-  twoOk,
+  formatProbability,
+  slickCrashRisk,
+  twoStopAdvantage,
+  tyreNameLower,
+  usedTwoDryCompounds,
   wearRate,
-  wetPen,
+  wetnessPenalty,
 } from './physics.js';
 import { carState, getTrack } from './tracks.js';
 import { updateRaceUI, wetLabel } from './sheet.js';
 import { render } from './ui.js';
 /* ---------- carrera ---------- */
 export const SPEEDS = [1, 4, 16, 60];
-export const PIT = { span: 0.085, gLine: 0.62 };
-PIT.fin = 1 - PIT.gLine * PIT.span;
-PIT.fout = (1 - PIT.gLine) * PIT.span;
-export const boxG = ti => 0.2 + ti * 0.036;
+export const PIT_LANE = { span: 0.085, gLine: 0.62 };
+PIT_LANE.fin = 1 - PIT_LANE.gLine * PIT_LANE.span;
+PIT_LANE.fout = (1 - PIT_LANE.gLine) * PIT_LANE.span;
+export const boxPosition = ti => 0.2 + ti * 0.036;
 export function startRace() {
   const weekend = game.weekend,
     circuit = CIRCUITS[weekend.ci];
@@ -48,7 +48,7 @@ export function startRace() {
     cars: [],
     sc: { active: false, left: 0 },
     scWin: { from: Infinity, to: Infinity },
-    tempWear: tempWearFactor(weekend.trackC),
+    tempWear: trackTempWearFactor(weekend.trackC),
     wet: weekend.rain && weekend.rain.start === 0 ? weekend.rain.wet0 : 0,
     maxWet: weekend.rain && weekend.rain.start === 0 ? weekend.rain.wet0 : 0,
     rain: weekend.rain,
@@ -76,7 +76,7 @@ export function startRace() {
       d = game.drivers[qualiEntry.di],
       player = ti === game.player;
     // la IA decide antes de la salida si hará 1 o 2 paradas según lo que conviene en este circuito
-    const dlt = stopDelta(circuit),
+    const dlt = twoStopAdvantage(circuit),
       p2 = clamp(0.5 - dlt / 6, 0.05, 0.9),
       tgt = player ? null : rnd() < p2 ? 2 : 1;
     let tyreK;
@@ -106,7 +106,7 @@ export function startRace() {
       why: '',
       last: null,
       best: Infinity,
-      setupPen: player ? setupOff(qualiEntry.di % 2) * 0.09 : weekend.aiErr[ti] * 0.07,
+      setupPen: player ? setupDistance(qualiEntry.di % 2) * 0.09 : weekend.aiErr[ti] * 0.07,
       thresh: rand(0.8, 0.97),
       react: rand(0, 0.12),
       ucAgg: rand(0.15, 1),
@@ -132,29 +132,29 @@ export function startRace() {
   race.pc = teamDrivers(game.player).map(di => race.cars.find(c => c.di === di));
   if (weekend.realWx) {
     const RW = REAL_WX[circuit.wxKey];
-    dlog(
+    logDecision(
       'race',
       null,
-      `Clima real del ${circuit.name} ${circuit.date ? circuit.date.slice(0, 4) : ''}: ${realWxText(RW, circuit.laps)}${RW.track != null ? `; pista ${RW.track} °C → desgaste de los slicks ×${num(tempWearFactor(RW.track), 2)}` : ''}.`
+      `Clima real del ${circuit.name} ${circuit.date ? circuit.date.slice(0, 4) : ''}: ${realWeatherText(RW, circuit.laps)}${RW.track != null ? `; pista ${RW.track} °C → desgaste de los slicks ×${num(trackTempWearFactor(RW.track), 2)}` : ''}.`
     );
   }
-  dlog(
+  logDecision(
     'race',
     null,
-    `Circuito: ${circuit.place}, ${circuit.laps} v., facilidad para adelantar ${num(circuit.pass, 2)}, desgaste ×${num(circuit.wear, 2)}, prob. de Safety Car ${pr(circuit.sc)} por vuelta, pérdida en el carril de boxes ${num(circuit.pitLoss, 1)} s (${circuit.pitLossReal} s en la carrera real de ${circuit.realLaps} v., escalada a ${circuit.laps} v.) + la parada. Humedad inicial ${pc(race.wet)}.`
+    `Circuito: ${circuit.place}, ${circuit.laps} v., facilidad para adelantar ${num(circuit.pass, 2)}, desgaste ×${num(circuit.wear, 2)}, prob. de Safety Car ${formatProbability(circuit.sc)} por vuelta, pérdida en el carril de boxes ${num(circuit.pitLoss, 1)} s (${circuit.pitLossReal} s en la carrera real de ${circuit.realLaps} v., escalada a ${circuit.laps} v.) + la parada. Humedad inicial ${formatPercent(race.wet)}.`
   );
   race.cars.forEach(car => {
     if (car.player)
-      dlog(
+      logDecision(
         'race',
         car,
-        `${car.d.code} (tú): sale P${car.grid + 1} con ${tn(car.tyre)}; carga ${wkSetup(weekend).setupD[car.di % 2]} y le va mejor ${weekend.idealD[car.di % 2]}: ${setupOff(car.di % 2)} puntos fuera (+${num(car.setupPen, 2)} s/v); plan: ${car.plan.length ? car.plan.map(x => 'V' + x.lap + ' → ' + tn(x.tyre)).join(', ') : 'sin paradas'}.`
+        `${car.d.code} (tú): sale P${car.grid + 1} con ${tyreNameLower(car.tyre)}; carga ${ensureWeekendSetup(weekend).setupD[car.di % 2]} y le va mejor ${weekend.idealD[car.di % 2]}: ${setupDistance(car.di % 2)} puntos fuera (+${num(car.setupPen, 2)} s/v); plan: ${car.plan.length ? car.plan.map(x => 'V' + x.lap + ' → ' + tyreNameLower(x.tyre)).join(', ') : 'sin paradas'}.`
       );
     else
-      dlog(
+      logDecision(
         'race',
         car,
-        `${car.d.code} (${car.team.short}): sale P${car.grid + 1} con ${tn(car.tyre)}; plan de ${car.targetStops} ${car.targetStops === 1 ? 'parada' : 'paradas'} (en este circuito 2 paradas ${stopDelta(circuit) < 0 ? 'ganan' : 'pierden'} ~${num(Math.abs(stopDelta(circuit)), 1)} s → prob. de elegir 2: ${pc(car.p2)}); para cuando sus gomas llegan al ${pc(car.thresh)}; reacciona a la lluvia con +${pc(car.react)} de margen; agresividad undercut ${pc(car.ucAgg)}, overcut ${pc(car.ocAgg)}; reglaje +${num(car.setupPen, 2)} s/v.`
+        `${car.d.code} (${car.team.short}): sale P${car.grid + 1} con ${tyreNameLower(car.tyre)}; plan de ${car.targetStops} ${car.targetStops === 1 ? 'parada' : 'paradas'} (en este circuito 2 paradas ${twoStopAdvantage(circuit) < 0 ? 'ganan' : 'pierden'} ~${num(Math.abs(twoStopAdvantage(circuit)), 1)} s → prob. de elegir 2: ${formatPercent(car.p2)}); para cuando sus gomas llegan al ${formatPercent(car.thresh)}; reacciona a la lluvia con +${formatPercent(car.react)} de margen; agresividad undercut ${formatPercent(car.ucAgg)}, overcut ${formatPercent(car.ocAgg)}; reglaje +${num(car.setupPen, 2)} s/v.`
       );
   });
   const fc = weekend.fc;
@@ -171,18 +171,18 @@ export function startRace() {
   save();
   render();
 }
-export function running() {
+export function runningCars() {
   return race.cars.filter(c => !c.dnf).sort((a, b) => a.total - b.total);
 }
-export function classify() {
-  return running().concat(race.cars.filter(c => c.dnf).sort((a, b) => b.dnfLap - a.dnfLap));
+export function classification() {
+  return runningCars().concat(race.cars.filter(c => c.dnf).sort((a, b) => b.dnfLap - a.dnfLap));
 }
-export function shownLap() {
+export function displayedLap() {
   if (!race.started) return 0;
   if (race.finished) return race.L;
   return clamp(race.lap, 1, race.L);
 }
-export function scVisible() {
+export function isSafetyCarVisible() {
   return race.clock >= race.scWin.from && race.clock < race.scWin.to;
 }
 export function radio(text, kind, o) {
@@ -200,7 +200,7 @@ export function radio(text, kind, o) {
 }
 export function releaseMsg(e) {
   if (e.cond && !e.cond()) return;
-  e.lap = shownLap();
+  e.lap = displayedLap();
   race.log.unshift(e);
   if (race.log.length > 80) race.log.pop();
   toast(e);
@@ -211,7 +211,7 @@ export function releaseMsg(e) {
     race.uiNow = true;
   }
 }
-export function flushMsgs() {
+export function releaseDueRadio() {
   if (!race.pend.length) return;
   race.pend.sort((a, b) => a.at - b.at);
   while (race.pend.length && race.pend[0].at <= race.clock) {
@@ -237,7 +237,7 @@ export function clearToasts() {
   const b = document.getElementById('toasts');
   if (b) b.innerHTML = '';
 }
-export function retire(car, n, why) {
+export function retireCar(car, n, why) {
   car.dnf = true;
   car.dnfLap = n;
   car.why = why;
@@ -266,10 +266,10 @@ export function updateWeather(n) {
   race.maxWet = Math.max(race.maxWet, race.wet);
   const w = race.wet;
   if (Math.abs(w - before) > 0.005)
-    dlog(
+    logDecision(
       'race',
       null,
-      `Clima: humedad de la pista ${pc(before)} → ${pc(w)} (objetivo ${pc(target)}${target > 0 ? ', está lloviendo' : ', secándose'}).`
+      `Clima: humedad de la pista ${formatPercent(before)} → ${formatPercent(w)} (objetivo ${formatPercent(target)}${target > 0 ? ', está lloviendo' : ', secándose'}).`
     );
   if (before < 0.15 && w >= 0.15)
     radio('Empieza a llover. Los slicks pierden agarre vuelta a vuelta.', 'warn', { pause: true });
@@ -286,7 +286,7 @@ export function computeLap() {
   const n = ++race.lap,
     circuit = race.c,
     L = race.L;
-  const order = running();
+  const order = runningCars();
   const startPos = new Map(order.map((car, i) => [car, i]));
   const lead0 = order[0].total;
   updateWeather(n);
@@ -307,10 +307,10 @@ export function computeLap() {
     if (car.player) return;
     const m = !sc && L - n < 5 && car.wear < 0.85 && race.wet < 0.3 ? 'push' : 'normal';
     if (m !== car.mode) {
-      dlog(
+      logDecision(
         'strat',
         car,
-        `${car.d.code}: cambia a ritmo ${MODES[m].label.toLowerCase()} (${m === 'push' ? 'quedan ' + (L - n + 1) + ' v. y gomas al ' + pc(car.wear) : 'deja de atacar'}).`
+        `${car.d.code}: cambia a ritmo ${MODES[m].label.toLowerCase()} (${m === 'push' ? 'quedan ' + (L - n + 1) + ' v. y gomas al ' + formatPercent(car.wear) : 'deja de atacar'}).`
       );
       car.mode = m;
     }
@@ -321,16 +321,16 @@ export function computeLap() {
         roll = rnd();
       if (roll < pp) {
         car.punct = true;
-        dlog(
+        logDecision(
           'inc',
           car,
-          `${car.d.code}: PINCHAZO con gomas al ${pc(car.wear)} (prob. ${pr(pp)} por vuelta, dado ${pc(roll)}).`
+          `${car.d.code}: PINCHAZO con gomas al ${formatPercent(car.wear)} (prob. ${formatProbability(pp)} por vuelta, dado ${formatPercent(roll)}).`
         );
       }
     }
-    let to = car.player ? playerPit(car, n) : aiPit(car, n);
+    let to = car.player ? playerPit(car, n) : aiPitDecision(car, n);
     if (car.punct && !to)
-      to = car.player && car.plan.length ? car.plan.shift().tyre : condTyre(car, L - n);
+      to = car.player && car.plan.length ? car.plan.shift().tyre : tyreForConditions(car, L - n);
     car.pitTo = to;
   });
   race.newDuels = [];
@@ -361,7 +361,7 @@ export function computeLap() {
       };
       race.duels.push(d);
       race.newDuels.push(d);
-      dlog(
+      logDecision(
         'strat',
         [car, ah],
         `Duelo: ${car.d.code} para con ${ah.d.code} a ${num(car.gapAhead)} s delante → cuenta como undercut${car.ucIntent || car.player ? '' : ' (aunque paró por desgaste, no a propósito)'}. Se resolverá cuando ambos hayan parado.`
@@ -384,7 +384,7 @@ export function computeLap() {
         { at: s + t * 0.45, pause: car.player }
       );
     }
-    const why = `regularidad ${d.cons}, ritmo ${M.label.toLowerCase()}${race.wet > 0.05 ? ', pista ' + pc(race.wet) : ''}${slickRisk(car) > 1 ? ', slicks en mojado ×' + num(slickRisk(car), 1) : ''}${n === 1 ? ', 1.ª vuelta ×4' : ''}`;
+    const why = `regularidad ${d.cons}, ritmo ${M.label.toLowerCase()}${race.wet > 0.05 ? ', pista ' + formatPercent(race.wet) : ''}${slickCrashRisk(car) > 1 ? ', slicks en mojado ×' + num(slickCrashRisk(car), 1) : ''}${n === 1 ? ', 1.ª vuelta ×4' : ''}`;
     if (!sc) {
       const pm =
         (race.c.perLap || 1) *
@@ -392,14 +392,14 @@ export function computeLap() {
         (1 + (90 - d.cons) / 15) *
         M.risk *
         (1 + race.wet * 3) *
-        Math.sqrt(slickRisk(car));
+        Math.sqrt(slickCrashRisk(car));
       if (rnd() < pm) {
         const loss = rand(0.8, 3.5);
         t += loss;
-        dlog(
+        logDecision(
           'inc',
           car,
-          `${car.d.code}: error, pierde ${num(loss)} s (prob. ${pr(pm)} por vuelta: ${why}).`
+          `${car.d.code}: error, pierde ${num(loss)} s (prob. ${formatProbability(pm)} por vuelta: ${why}).`
         );
         if (car.player)
           radio(`${car.d.code} se pasa de frenada y pierde ${num(loss)} s.`, 'warn', {
@@ -412,17 +412,17 @@ export function computeLap() {
         (1 + Math.max(0, 90 - d.cons) / 10) *
         M.risk *
         (1 + race.wet * 7) *
-        slickRisk(car) *
+        slickCrashRisk(car) *
         (n === 1 ? 4 : 1);
       if (rnd() < pcr) {
-        retire(car, n, 'Accidente');
+        retireCar(car, n, 'Accidente');
         const roll = rnd();
         const scY = roll < 0.75 && crashAt == null;
         if (scY) crashAt = car.dnfAt;
-        dlog(
+        logDecision(
           'inc',
           car,
-          `${car.d.code}: ACCIDENTE y abandono (prob. ${pr(pcr)} por vuelta: ${why}). ${scY ? 'Provoca Safety Car (prob. 75 %, dado ' + pc(roll) + ').' : crashAt != null && roll < 0.75 ? 'Ya hay otro incidente que saca el Safety Car.' : 'No sale Safety Car (prob. 75 %, dado ' + pc(roll) + ').'}`
+          `${car.d.code}: ACCIDENTE y abandono (prob. ${formatProbability(pcr)} por vuelta: ${why}). ${scY ? 'Provoca Safety Car (prob. 75 %, dado ' + formatPercent(roll) + ').' : crashAt != null && roll < 0.75 ? 'Ya hay otro incidente que saca el Safety Car.' : 'No sale Safety Car (prob. 75 %, dado ' + formatPercent(roll) + ').'}`
         );
         return;
       }
@@ -437,20 +437,20 @@ export function computeLap() {
         'Electrónica',
         'Sobrecalentamiento',
       ]);
-      retire(car, n, why2);
-      dlog(
+      retireCar(car, n, why2);
+      logDecision(
         'inc',
         car,
-        `${car.d.code}: AVERÍA (${why2.toLowerCase()}) y abandono (prob. ${pr(pf)} por vuelta: fiabilidad ${Math.round(car.team.rel)}, ritmo ${M.label.toLowerCase()}).`
+        `${car.d.code}: AVERÍA (${why2.toLowerCase()}) y abandono (prob. ${formatProbability(pf)} por vuelta: fiabilidad ${Math.round(car.team.rel)}, ritmo ${M.label.toLowerCase()}).`
       );
       return;
     }
     if (car.pitTo) {
-      car.pitInfo = pitTime(car, s, t);
+      car.pitInfo = pitStopTime(car, s, t);
       car.driveT = t;
       t += car.pitInfo.total;
       const pi = car.pitInfo;
-      dlog(
+      logDecision(
         'pit',
         car,
         `${car.d.code}: parada de ${num(pi.stop)} s${pi.slow ? ' (lenta: error de los mecánicos)' : ''}${pi.wait ? ', espera ' + num(pi.wait) + ' s a que su compañero deje el box' : ''}; pierde ${num(pi.total)} s en total${sc ? ' (con Safety Car el carril cuesta ×0,55)' : ''}. Mecánicos ${Math.round(car.team.crew)}.`
@@ -481,10 +481,10 @@ export function computeLap() {
         );
         const roll = rnd(),
           ok = roll < p;
-        dlog(
+        logDecision(
           'pass',
           [car, bc],
-          `${car.d.code}${md(car)} ataca a ${bc.d.code}${md(bc)}: le habría sacado ${num(delta, 2)} s en la vuelta → prob. ${pc(p)} = 0,08 + (${num(delta, 2)} + 0,1) × facilidad ${num(circuit.pass, 2)}${n === 1 ? ' × 1,7 (1.ª vuelta)' : ''}${race.wet > 0.3 ? ' × 1,25 (mojado)' : ''}${p >= 0.92 ? ', limitada al 92 %' : p <= 0.03 ? ', mínimo 3 %' : ''}; dado ${pc(roll)} → ${ok ? 'ADELANTA' : 'se queda detrás'}.`
+          `${car.d.code}${md(car)} ataca a ${bc.d.code}${md(bc)}: le habría sacado ${num(delta, 2)} s en la vuelta → prob. ${formatPercent(p)} = 0,08 + (${num(delta, 2)} + 0,1) × facilidad ${num(circuit.pass, 2)}${n === 1 ? ' × 1,7 (1.ª vuelta)' : ''}${race.wet > 0.3 ? ' × 1,25 (mojado)' : ''}${p >= 0.92 ? ', limitada al 92 %' : p <= 0.03 ? ', mínimo 3 %' : ''}; dado ${formatPercent(roll)} → ${ok ? 'ADELANTA' : 'se queda detrás'}.`
         );
         // si falla se queda detrás de este coche, pero sigue delante de los que ya había pasado
         if (!ok) {
@@ -551,7 +551,7 @@ export function computeLap() {
       car.lastPit = n;
     }
   });
-  const now = running();
+  const now = runningCars();
   // cambios de posición que no son un adelantamiento en pista: paradas de otros, Safety Car, etc.
   {
     const np = new Map(now.map((x, i) => [x, i]));
@@ -575,7 +575,7 @@ export function computeLap() {
         else if (sc) why = 'durante el Safety Car (reagrupamiento)';
         else
           why = `por ritmo: ${a.d.code} hace la vuelta en ${num(a.lapT, 2)} s y ${b.d.code} en ${num(b.lapT, 2)} s`;
-        dlog(
+        logDecision(
           'pass',
           [a, b],
           `Posición: ${a.d.code} pasa por delante de ${b.d.code} ${why}. Ahora P${np.get(a) + 1} y P${np.get(b) + 1}.`
@@ -583,7 +583,7 @@ export function computeLap() {
       });
     });
   }
-  duelMsgs(n);
+  duelMessages(n);
   race.pc.forEach(car => {
     if (car.dnf) return;
     const p = now.indexOf(car) + 1,
@@ -641,7 +641,7 @@ export function computeLap() {
     if (!TYRES[car.tyre].wet && race.wet > 0.32 && !car.warn.wet) {
       car.warn.wet = true;
       radio(
-        `${car.d.code} sigue con ${TYRES[car.tyre].name.toLowerCase()}s en pista mojada: pierde unos ${num(wetPen(car.tyre, race.wet), 0)} s por vuelta y el riesgo de accidente es ${slickRisk(car) > 8 ? 'altísimo' : 'alto'}.`,
+        `${car.d.code} sigue con ${TYRES[car.tyre].name.toLowerCase()}s en pista mojada: pierde unos ${num(wetnessPenalty(car.tyre, race.wet), 0)} s por vuelta y el riesgo de accidente es ${slickCrashRisk(car) > 8 ? 'altísimo' : 'alto'}.`,
         'bad',
         { at, cond: () => still() && race.wet > 0.25 }
       );
@@ -653,7 +653,7 @@ export function computeLap() {
         cond: () => still() && race.wet < 0.2,
       });
     }
-    if (L - n === 6 && !twoOk(car) && !car.plan.length)
+    if (L - n === 6 && !usedTwoDryCompounds(car) && !car.plan.length)
       radio(
         `¡Atención! ${car.d.code} aún no ha usado dos compuestos de seco: sin parada recibirá 20 s de sanción.`,
         'bad',
@@ -663,7 +663,7 @@ export function computeLap() {
   if (race.sc.active) {
     race.sc.left--;
     if (race.sc.left <= 0) {
-      dlog('race', null, `Safety Car: última vuelta en pista (V${n}); se retira al final.`);
+      logDecision('race', null, `Safety Car: última vuelta en pista (V${n}); se retira al final.`);
       race.sc.active = false;
       const le = Math.min(...now.map(x => x.total));
       race.scWin.inLap = lead0;
@@ -680,10 +680,10 @@ export function computeLap() {
     (crashAt != null || rnd() < circuit.sc * (circuit.perLap || 1) * (1 + race.wet * 2))
   ) {
     race.sc = { active: true, left: randInt(1, 3) };
-    dlog(
+    logDecision(
       'race',
       null,
-      `Safety Car: ${crashAt != null ? 'sale por un accidente' : 'sale por un incidente en pista (prob. ' + pr(circuit.sc * (1 + race.wet * 2)) + ' por vuelta en este circuito' + (race.wet > 0 ? ', ×' + num(1 + race.wet * 2, 2) + ' por el mojado' : '') + ')'}; durará ${race.sc.left} ${race.sc.left === 1 ? 'vuelta' : 'vueltas'} (al azar entre 1 y 3).`
+      `Safety Car: ${crashAt != null ? 'sale por un accidente' : 'sale por un incidente en pista (prob. ' + formatProbability(circuit.sc * (1 + race.wet * 2)) + ' por vuelta en este circuito' + (race.wet > 0 ? ', ×' + num(1 + race.wet * 2, 2) + ' por el mojado' : '') + ')'}; durará ${race.sc.left} ${race.sc.left === 1 ? 'vuelta' : 'vueltas'} (al azar entre 1 y 3).`
     );
     const le = Math.min(...now.map(x => x.total));
     const at = crashAt != null ? crashAt + rand(3, 8) : lead0 + rand(0.25, 0.85) * (le - lead0);
@@ -698,8 +698,8 @@ export function computeLap() {
 export function endRace() {
   race.finished = true;
   if (race.maxWet < 0.15)
-    running().forEach(car => {
-      if (!twoOk(car)) {
+    runningCars().forEach(car => {
+      if (!usedTwoDryCompounds(car)) {
         car.total += 20;
         car.pen = 20;
         radio(
@@ -708,13 +708,13 @@ export function endRace() {
         );
       }
     });
-  const w = running()[0];
+  const w = runningCars()[0];
   if (w) radio(`¡Bandera a cuadros! Gana ${w.d.name} (${w.team.name}).`, 'good');
 }
-export function teamOrder() {
+export function applyTeamOrder() {
   const [a, b] = race.pc;
   if (a.dnf || b.dnf) return;
-  const run = running();
+  const run = runningCars();
   const ia = run.indexOf(a),
     ib = run.indexOf(b);
   if (Math.abs(ia - ib) !== 1) return;
@@ -726,7 +726,7 @@ export function teamOrder() {
   if (ahead.rec[race.lap]) ahead.rec[race.lap].e = ahead.total;
   if (behind.rec[race.lap]) behind.rec[race.lap].e = behind.total;
   ahead.d.morale = clamp(ahead.d.morale - 5, 40, 100);
-  dlog(
+  logDecision(
     'strat',
     [ahead, behind],
     `Orden de equipo (tú): ${ahead.d.code} cede la posición a ${behind.d.code}; moral de ${ahead.d.code} −5.`
@@ -753,7 +753,7 @@ export function pendingPit(car, st) {
   for (const x of [m, m + 1]) {
     const r = car.rec[x];
     if (x > n || !r || !r.pit) continue;
-    if (x === m && (st.lane || st.f == null || st.f >= PIT.fin - 0.01))
+    if (x === m && (st.lane || st.f == null || st.f >= PIT_LANE.fin - 0.01))
       return { lap: x, locked: true };
     return { lap: x, locked: false };
   }
@@ -779,9 +779,9 @@ export function cancelPit(car) {
       len = q.e - q.s,
       w0 = r.wear + wr;
     const adj =
-      -WARM[pit.newTyre] +
-      degPen(w0) -
-      degPen(0) +
+      -OUT_LAP_WARMUP_LOSS[pit.newTyre] +
+      wearPenalty(w0) -
+      wearPenalty(0) +
       (TYRES[old].wet ? 0 : TYRES[old].pace) -
       (TYRES[pit.newTyre].wet ? 0 : TYRES[pit.newTyre].pace);
     q.s = r.e;
@@ -807,10 +807,10 @@ export function cancelPit(car) {
     car.plan.push(pit.replaced);
     car.plan.sort((a, b) => a.lap - b.lap);
   }
-  dlog(
+  logDecision(
     'pit',
     car,
-    `${car.d.code} (tú): cancela la parada de la V${m}; sigue con ${tn(old)} (${pc(car.wear)} de desgaste).`
+    `${car.d.code} (tú): cancela la parada de la V${m}; sigue con ${tyreNameLower(old)} (${formatPercent(car.wear)} de desgaste).`
   );
   radio(
     `${car.d.code}: parada cancelada, seguimos en pista con ${TYRES[old].name.toLowerCase()}.${pit.replaced && pit.replaced.lap > n ? ' Recuperamos la parada prevista en la V' + pit.replaced.lap + '.' : ''}`,
@@ -834,10 +834,10 @@ export function boxNow(car, k) {
       if (car.rec[pend + 1]) car.rec[pend + 1].tyre = k;
       if (car.lastPit === pend) car.tyre = k;
       if (!car.used.includes(k)) car.used.push(k);
-      dlog(
+      logDecision(
         'pit',
         car,
-        `${car.d.code} (tú): cambia el compuesto de la parada de la V${pend} a ${tn(k)}.`
+        `${car.d.code} (tú): cambia el compuesto de la parada de la V${pend} a ${tyreNameLower(k)}.`
       );
       radio(
         `${car.d.code} ya entra en boxes en la V${pend}: cambiamos a ${TYRES[k].name.toLowerCase()}.`,
@@ -854,10 +854,10 @@ export function boxNow(car, k) {
       m < race.L &&
       !st.lane &&
       st.f != null &&
-      st.f < PIT.fin - 0.02
+      st.f < PIT_LANE.fin - 0.02
     ) {
       const dr = r.e - r.s,
-        pt = pitTime(car, r.s, dr);
+        pt = pitStopTime(car, r.s, dr);
       r.e += pt.total;
       r.pit = {
         newTyre: k,
@@ -877,8 +877,8 @@ export function boxNow(car, k) {
           q.tyre = k;
           q.age = 0;
           q.wear = 0;
-          q.e += shift + WARM[k];
-          shift += WARM[k];
+          q.e += shift + OUT_LAP_WARMUP_LOSS[k];
+          shift += OUT_LAP_WARMUP_LOSS[k];
         } else q.e += shift;
       }
       car.total += shift;
@@ -891,10 +891,10 @@ export function boxNow(car, k) {
       car.lastPit = m;
       if (!car.used.includes(k)) car.used.push(k);
       r.pit.replaced = cancelNextPlanned(car);
-      dlog(
+      logDecision(
         'pit',
         car,
-        `${car.d.code} (tú): parada inmediata pedida antes de la entrada a boxes → ${tn(k)}; ${num(pt.stop)} s de parada${pt.wait ? ' + ' + num(pt.wait) + ' s de espera' : ''}, pierde ${num(pt.total)} s.`
+        `${car.d.code} (tú): parada inmediata pedida antes de la entrada a boxes → ${tyreNameLower(k)}; ${num(pt.stop)} s de parada${pt.wait ? ' + ' + num(pt.wait) + ' s de espera' : ''}, pierde ${num(pt.total)} s.`
       );
       radio(
         `Box, box, ${car.d.code}: entra en boxes en esta vuelta a por ${TYRES[k].name.toLowerCase()}.`,
@@ -909,10 +909,10 @@ export function boxNow(car, k) {
     }
   }
   car.req = k;
-  dlog(
+  logDecision(
     'pit',
     car,
-    `${car.d.code} (tú): pide parada a ${tn(k)}, pero ya pasó la entrada de boxes → parará en la próxima vuelta.`
+    `${car.d.code} (tú): pide parada a ${tyreNameLower(k)}, pero ya pasó la entrada de boxes → parará en la próxima vuelta.`
   );
   radio(
     `${car.d.code} ${race.started ? 'ya ha pasado la entrada de boxes: ' : ''}parará en la próxima vuelta a por ${TYRES[k].name.toLowerCase()}.`,

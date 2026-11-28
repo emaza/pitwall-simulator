@@ -1,6 +1,6 @@
 import { KEY, root } from './util.js';
 import { CIRCUITS } from './calendar.js';
-import { tempWearFactor } from './game.js';
+import { trackTempWearFactor } from './game.js';
 /* ---------- constantes del juego y formato ---------- */
 export function calLabel(cal, season) {
   if (cal && cal.type === 'year') return 'Temporada ' + cal.year;
@@ -148,7 +148,7 @@ export function standingsDrivers() {
 export function circuitLife(key, c, tyreSkill) {
   const tw =
     !TYRES[key].wet && game.weekend && CIRCUITS[game.weekend.ci] === c
-      ? tempWearFactor(game.weekend.trackC)
+      ? trackTempWearFactor(game.weekend.trackC)
       : 1;
   return (
     (TYRES[key].life * (c.lifeMul || 1)) /

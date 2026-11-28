@@ -2,14 +2,14 @@ import { SEASONS } from './data.js';
 import { clamp, fmtLap, num, rand, randInt } from './util.js';
 import { CIRCUITS, setCalendar } from './calendar.js';
 import { EXP, POINTS, PT, race, game, carRank, save, setRace, standingsTeams } from './state.js';
-import { genObjective, testObjective } from './game.js';
-import { classify } from './race.js';
+import { generateObjective, checkObjective } from './game.js';
+import { classification } from './race.js';
 import { render } from './ui.js';
 /* ---------- resultados ---------- */
 export function processResults() {
   const weekend = game.weekend,
     circuit = CIRCUITS[weekend.ci];
-  const cls = classify();
+  const cls = classification();
   const leader = cls[0];
   const avg = leader.total / race.L;
   const res = cls.map((car, i) => {
@@ -48,7 +48,7 @@ export function processResults() {
   const mine = res.filter(r => r.ti === game.player);
   const pts = mine.reduce((s, r) => s + r.pts, 0);
   const t = PT();
-  const ok = testObjective(game.objective, res);
+  const ok = checkObjective(game.objective, res);
   const damage =
     mine.filter(r => r.dnf && r.why === 'Accidente').length * 1.5 +
     mine.filter(r => r.dnf && r.why !== 'Accidente').length * 0.6;
@@ -118,7 +118,7 @@ export function processResults() {
   game.last = { ci: weekend.ci, res, fin, total, ok, obj: game.objective, bd, morale, fl };
   game.round++;
   game.weekend = null;
-  game.objective = game.round < CIRCUITS.length ? genObjective() : null;
+  game.objective = game.round < CIRCUITS.length ? generateObjective() : null;
   game.phase = 'results';
   setRace(null);
   save();
@@ -177,7 +177,7 @@ export function newSeason() {
   game.seasonEnd = null;
   game.last = null;
   game.crewTrainedRound = -1;
-  game.objective = genObjective();
+  game.objective = generateObjective();
   game.phase = 'hq';
   save();
   render();

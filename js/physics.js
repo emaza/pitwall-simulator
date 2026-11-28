@@ -1,26 +1,26 @@
 import { gauss, num, rand, randInt, rnd } from './util.js';
 import { MODES, race, TYRES, circuitLife, perf } from './state.js';
-import { estStints } from './strategy.js';
-import { PIT, boxG, cancelNextPlanned, radio } from './race.js';
+import { estimateRaceTime } from './strategy.js';
+import { PIT_LANE, boxPosition, cancelNextPlanned, radio } from './race.js';
 /* ---------- física ---------- */
-export const WARM = { S: 0.5, M: 0.8, H: 1.3, I: 0.4, W: 0.4 }; // s perdidos en la vuelta de salida con gomas frías
-export const DRYWET = { S: 1, M: 1.25, H: 1.55 }; // cuánto peor va cada compuesto de seco sobre mojado
-export function slickRisk(car) {
+export const OUT_LAP_WARMUP_LOSS = { S: 0.5, M: 0.8, H: 1.3, I: 0.4, W: 0.4 }; // s perdidos en la vuelta de salida con gomas frías
+export const SLICK_IN_WET_FACTOR = { S: 1, M: 1.25, H: 1.55 }; // cuánto peor va cada compuesto de seco sobre mojado
+export function slickCrashRisk(car) {
   const T = TYRES[car.tyre];
-  return T.wet || race.wet < 0.12 ? 1 : 1 + (race.wet - 0.1) * 16 * DRYWET[car.tyre];
+  return T.wet || race.wet < 0.12 ? 1 : 1 + (race.wet - 0.1) * 16 * SLICK_IN_WET_FACTOR[car.tyre];
 }
 // pérdida por desgaste: progresiva desde la primera vuelta y con caída fuerte a partir del 90 %
-export function degPen(w) {
+export function wearPenalty(w) {
   return 0.5 * w + 0.9 * w * w + (w > 0.9 ? (w - 0.9) * 12 : 0);
 }
-export function wetPen(k, w) {
+export function wetnessPenalty(k, w) {
   if (k === 'I')
     return (
       (w < 0.45 ? 3.5 * Math.pow((0.45 - w) / 0.45, 1.2) : 0) +
       (w > 0.6 ? 10 * Math.pow(w - 0.6, 1.2) : 0)
     );
   if (k === 'W') return (w < 0.75 ? 4 * Math.pow((0.75 - w) / 0.75, 1.1) : 0) + 0.6;
-  return w > 0.05 ? 18 * Math.pow(w - 0.05, 1.3) * (DRYWET[k] || 1) : 0;
+  return w > 0.05 ? 18 * Math.pow(w - 0.05, 1.3) * (SLICK_IN_WET_FACTOR[k] || 1) : 0;
 }
 export function wearRate(car) {
   const T = TYRES[car.tyre];
@@ -46,20 +46,20 @@ export function lapTime(car, n) {
     car.setupPen;
   if (!T.wet) t += T.pace;
   t +=
-    degPen(car.wear) +
-    wetPen(car.tyre, race.wet) +
+    wearPenalty(car.wear) +
+    wetnessPenalty(car.tyre, race.wet) +
     race.wet * 5 +
     (race.L - n) * 0.03 * (race.c.perLap || 1) +
     M.pace;
   t += gauss() * (0.16 + (100 - d.cons) * 0.006);
-  if (car.stops > 0 && car.age <= 1) t += WARM[car.tyre] * (car.age === 0 ? 1 : 0.3);
+  if (car.stops > 0 && car.age <= 1) t += OUT_LAP_WARMUP_LOSS[car.tyre] * (car.age === 0 ? 1 : 0.3);
   if (n === 1) t += 2.5 + car.grid * 0.05 + gauss() * 0.5;
   else if (n > 2 && car.gapAhead < 1.0 && race.wet < 0.3) t -= 0.28 * circuit.drs;
   if (n > 1 && car.gapAhead < 1.6) t += 0.18;
   return t;
 }
 // s = momento en que el coche empieza la vuelta, dr = tiempo de esa vuelta sin la parada
-export function pitTime(car, s, dr) {
+export function pitStopTime(car, s, dr) {
   const base = race.c.pitLoss * (race.sc.active ? 0.55 : 1);
   let stop = 1.9 + (100 - car.team.crew) * 0.035 + Math.abs(gauss()) * 0.25;
   let slow = false,
@@ -69,20 +69,20 @@ export function pitTime(car, s, dr) {
     slow = true;
   }
   // llegada al garaje: entrada a boxes + recorrido del carril hasta su box
-  const travel = base + dr * (1 - PIT.fin);
-  const arrive = s + dr * PIT.fin + (travel * boxG(car.ti)) / PIT.gLine;
+  const travel = base + dr * (1 - PIT_LANE.fin);
+  const arrive = s + dr * PIT_LANE.fin + (travel * boxPosition(car.ti)) / PIT_LANE.gLine;
   race.boxBusy = race.boxBusy || {};
   const busy = race.boxBusy[car.ti] || -Infinity;
   if (busy > arrive) wait = busy - arrive + 0.4; // el compañero sigue en el box: hay que esperar
   race.boxBusy[car.ti] = arrive + wait + stop;
   return { total: base + stop + wait, stop, slow, wait, prevBusy: busy };
 }
-export const pc = x => Math.round(x * 100) + ' %';
-export const pr = x =>
+export const formatPercent = x => Math.round(x * 100) + ' %';
+export const formatProbability = x =>
   (x * 100 < 1 ? (x * 100).toFixed(2) : (x * 100).toFixed(1)).replace('.', ',') + ' %';
-export const tn = k => TYRES[k].name.toLowerCase();
+export const tyreNameLower = k => TYRES[k].name.toLowerCase();
 // registro de decisiones del algoritmo
-export function dlog(cat, cars, txt) {
+export function logDecision(cat, cars, txt) {
   if (!race) return;
   const cs = (Array.isArray(cars) ? cars : [cars]).filter(Boolean);
   race.dlog.push({ n: race.lap, cat, me: cs.some(c => c.player), who: cs.map(c => c.di), txt });
@@ -90,7 +90,7 @@ export function dlog(cat, cars, txt) {
   race.dlogDirty = true;
 }
 // diferencia estimada entre la mejor estrategia de 2 paradas y la mejor de 1 en este circuito (negativa = conviene 2)
-export function stopDelta(c) {
+export function twoStopAdvantage(c) {
   if (c._stopDelta != null) return c._stopDelta;
   const lives = {
       S: circuitLife('S', c, 84),
@@ -109,7 +109,7 @@ export function stopDelta(c) {
     ['H', 'S'],
   ].forEach(([a, b]) => {
     for (let x = 4; x <= L - 4; x++)
-      b1 = Math.min(b1, estStints(a, [{ lap: x, tyre: b }], L, lives, c));
+      b1 = Math.min(b1, estimateRaceTime(a, [{ lap: x, tyre: b }], L, lives, c));
   });
   [
     ['S', 'M', 'S'],
@@ -123,7 +123,7 @@ export function stopDelta(c) {
       for (let y = x + 4; y <= L - 3; y++)
         b2 = Math.min(
           b2,
-          estStints(
+          estimateRaceTime(
             a,
             [
               { lap: x, tyre: b },
@@ -137,7 +137,7 @@ export function stopDelta(c) {
   });
   return (c._stopDelta = b2 - b1);
 }
-export function dryChoice(car, left) {
+export function chooseDryTyre(car, left) {
   const circuit = race.c;
   const lf = k => circuitLife(k, circuit, car.d.tyre);
   const stints = !car.player && car.targetStops ? Math.max(1, car.targetStops - car.stops) : 1,
@@ -157,22 +157,22 @@ export function dryChoice(car, left) {
   if (race.maxWet < 0.15 && dryUsed.length === 1 && dryUsed[0] === ch) {
     const o = ch;
     ch = ch === 'H' ? 'M' : ch === 'S' ? 'M' : lf('H') >= left ? 'H' : 'S';
-    why += `; cambia ${tn(o)} por ${tn(ch)} para cumplir la regla de dos compuestos`;
+    why += `; cambia ${tyreNameLower(o)} por ${tyreNameLower(ch)} para cumplir la regla de dos compuestos`;
   }
-  car._why = `elige ${tn(ch)} (${why}; vida estimada B ${Math.round(lf('S'))}, M ${Math.round(lf('M'))}, D ${Math.round(lf('H'))} v.)`;
+  car._why = `elige ${tyreNameLower(ch)} (${why}; vida estimada B ${Math.round(lf('S'))}, M ${Math.round(lf('M'))}, D ${Math.round(lf('H'))} v.)`;
   return ch;
 }
-export function condTyre(car, left) {
+export function tyreForConditions(car, left) {
   if (race.wet > 0.7) return 'W';
   if (race.wet > 0.22) return 'I';
-  return dryChoice(car, left);
+  return chooseDryTyre(car, left);
 }
-export function twoOk(car) {
+export function usedTwoDryCompounds(car) {
   if (race.maxWet >= 0.15) return true;
   const s = new Set(car.used.filter(k => !TYRES[k].wet));
   return s.size >= 2 || car.used.some(k => TYRES[k].wet);
 }
-export function aiPit(car, n) {
+export function aiPitDecision(car, n) {
   const left = race.L - n,
     w = race.wet,
     T = TYRES[car.tyre],
@@ -180,35 +180,35 @@ export function aiPit(car, n) {
   const thW = 0.26 + car.react;
   if (!T.wet && w > thW && left > 1) {
     const k = w > 0.7 ? 'W' : 'I';
-    dlog(
+    logDecision(
       'pit',
       car,
-      `${c}: pista mojada ${pc(w)} > su umbral de reacción ${pc(thW)} → para a ${tn(k)}.`
+      `${c}: pista mojada ${formatPercent(w)} > su umbral de reacción ${formatPercent(thW)} → para a ${tyreNameLower(k)}.`
     );
     return k;
   }
   if (car.tyre === 'I' && w > 0.78 + car.react * 0.5 && left > 2) {
-    dlog(
+    logDecision(
       'pit',
       car,
-      `${c}: lluvia intensa ${pc(w)} > ${pc(0.78 + car.react * 0.5)} → cambia intermedios por lluvia.`
+      `${c}: lluvia intensa ${formatPercent(w)} > ${formatPercent(0.78 + car.react * 0.5)} → cambia intermedios por lluvia.`
     );
     return 'W';
   }
   if (car.tyre === 'W' && w < 0.55 - car.react * 0.5 && left > 2) {
-    dlog(
+    logDecision(
       'pit',
       car,
-      `${c}: la lluvia baja a ${pc(w)} < ${pc(0.55 - car.react * 0.5)} → cambia lluvia por intermedios.`
+      `${c}: la lluvia baja a ${formatPercent(w)} < ${formatPercent(0.55 - car.react * 0.5)} → cambia lluvia por intermedios.`
     );
     return 'I';
   }
   if (T.wet && w < 0.13 - car.react * 0.4 && left > 2) {
-    const k = dryChoice(car, left);
-    dlog(
+    const k = chooseDryTyre(car, left);
+    logDecision(
       'pit',
       car,
-      `${c}: pista casi seca ${pc(w)} < ${pc(0.13 - car.react * 0.4)} → vuelve a slicks: ${car._why}.`
+      `${c}: pista casi seca ${formatPercent(w)} < ${formatPercent(0.13 - car.react * 0.4)} → vuelve a slicks: ${car._why}.`
     );
     return k;
   }
@@ -217,34 +217,34 @@ export function aiPit(car, n) {
     const roll = rnd(),
       ok = roll < 0.75;
     if (ok) {
-      const k = dryChoice(car, left);
-      dlog(
+      const k = chooseDryTyre(car, left);
+      logDecision(
         'pit',
         car,
-        `${c}: Safety Car con gomas al ${pc(car.wear)} → aprovecha la parada barata (prob. 75 %, dado ${pc(roll)}): ${car._why}.`
+        `${c}: Safety Car con gomas al ${formatPercent(car.wear)} → aprovecha la parada barata (prob. 75 %, dado ${formatPercent(roll)}): ${car._why}.`
       );
       return k;
     }
-    dlog(
+    logDecision(
       'pit',
       car,
-      `${c}: Safety Car con gomas al ${pc(car.wear)} → decide no parar (prob. 75 %, dado ${pc(roll)}).`
+      `${c}: Safety Car con gomas al ${formatPercent(car.wear)} → decide no parar (prob. 75 %, dado ${formatPercent(roll)}).`
     );
   }
   const st = aiStrategy(car, n, left);
   if (st !== undefined) return st;
   if (car.wear >= car.thresh && left > 3) {
-    const k = dryChoice(car, left);
-    dlog(
+    const k = chooseDryTyre(car, left);
+    logDecision(
       'pit',
       car,
-      `${c}: desgaste ${pc(car.wear)} ≥ su umbral de parada ${pc(car.thresh)} → para: ${car._why}.`
+      `${c}: desgaste ${formatPercent(car.wear)} ≥ su umbral de parada ${formatPercent(car.thresh)} → para: ${car._why}.`
     );
     return k;
   }
-  if (left <= 4 && !twoOk(car)) {
-    const k = dryChoice(car, left);
-    dlog(
+  if (left <= 4 && !usedTwoDryCompounds(car)) {
+    const k = chooseDryTyre(car, left);
+    logDecision(
       'pit',
       car,
       `${c}: quedan ${left} v. y solo ha usado un compuesto de seco → parada obligatoria: ${car._why}.`
@@ -258,16 +258,16 @@ export function aiStrategy(car, n, left) {
   const c = car.d.code;
   if (car.ocUntil) {
     if (n < car.ocUntil && car.wear < 0.98) {
-      dlog(
+      logDecision(
         'strat',
         car,
-        `${c}: sigue alargando la tanda (overcut hasta la V${car.ocUntil}, gomas al ${pc(car.wear)}).`
+        `${c}: sigue alargando la tanda (overcut hasta la V${car.ocUntil}, gomas al ${formatPercent(car.wear)}).`
       );
       return null;
     }
     car.ocUntil = 0;
-    const k = dryChoice(car, left);
-    dlog('strat', car, `${c}: termina el overcut y para: ${car._why}.`);
+    const k = chooseDryTyre(car, left);
+    logDecision('strat', car, `${c}: termina el overcut y para: ${car._why}.`);
     return k;
   }
   // respuesta a un undercut del coche que venía detrás
@@ -293,23 +293,23 @@ export function aiStrategy(car, n, left) {
         };
         race.duels.push(d);
         ev.done = true;
-        dlog(
+        logDecision(
           'strat',
           [car, ev.att],
-          `${c}: ${a} le hizo undercut. Gomas al ${pc(car.wear)} (< 62 %) → responde con overcut hasta la V${car.ocUntil} (prob. ${pc(pOc)} por su carácter, dado ${pc(roll)}).`
+          `${c}: ${a} le hizo undercut. Gomas al ${formatPercent(car.wear)} (< 62 %) → responde con overcut hasta la V${car.ocUntil} (prob. ${formatPercent(pOc)} por su carácter, dado ${formatPercent(roll)}).`
         );
         race.lapMsgs.push({ car, d, type: 'ocReact' });
         return null;
       }
-      dlog(
+      logDecision(
         'strat',
         [car, ev.att],
-        `${c}: ${a} le hizo undercut. Podía intentar el overcut (prob. ${pc(pOc)}) pero el dado sale ${pc(roll)}.`
+        `${c}: ${a} le hizo undercut. Podía intentar el overcut (prob. ${formatPercent(pOc)}) pero el dado sale ${formatPercent(roll)}.`
       );
     }
     if (car.wear >= 0.3) {
-      const k = dryChoice(car, left);
-      dlog(
+      const k = chooseDryTyre(car, left);
+      logDecision(
         'strat',
         [car, ev.att],
         `${c}: cubre el undercut de ${a} y para esta vuelta: ${car._why}.`
@@ -317,10 +317,10 @@ export function aiStrategy(car, n, left) {
       race.lapMsgs.push({ car, d: ev, type: 'cover' });
       return k;
     }
-    dlog(
+    logDecision(
       'strat',
       [car, ev.att],
-      `${c}: no cubre a ${a}: sus gomas están casi nuevas (${pc(car.wear)}).`
+      `${c}: no cubre a ${a}: sus gomas están casi nuevas (${formatPercent(car.wear)}).`
     );
   }
   const ah = car.aheadCar;
@@ -348,18 +348,18 @@ export function aiStrategy(car, n, left) {
         st: ah.stops,
       };
       race.duels.push(d);
-      dlog(
+      logDecision(
         'strat',
         [car, ah],
-        `${c}: ${a} (a ${num(car.gapAhead)} s delante) para; gomas al ${pc(car.wear)} → overcut hasta la V${car.ocUntil} (prob. ${pc(pOc)}, dado ${pc(roll)}).`
+        `${c}: ${a} (a ${num(car.gapAhead)} s delante) para; gomas al ${formatPercent(car.wear)} → overcut hasta la V${car.ocUntil} (prob. ${formatPercent(pOc)}, dado ${formatPercent(roll)}).`
       );
       race.lapMsgs.push({ car, d, type: 'ocStart' });
       return null;
     }
-    dlog(
+    logDecision(
       'strat',
       [car, ah],
-      `${c}: ${a} para delante; podía intentar el overcut (prob. ${pc(pOc)}) pero el dado sale ${pc(roll)}.`
+      `${c}: ${a} para delante; podía intentar el overcut (prob. ${formatPercent(pOc)}) pero el dado sale ${formatPercent(roll)}.`
     );
   }
   // undercut: paro antes que el de delante para atacarle con gomas nuevas
@@ -371,9 +371,9 @@ export function aiStrategy(car, n, left) {
     left > 8 &&
     car.wear >= Math.max(0.45, car.thresh - 0.3)
   ) {
-    const nt = dryChoice(car, left);
+    const nt = chooseDryTyre(car, left);
     const why = car._why;
-    const gain = degPen(ah.wear + 0.04) - degPen(0.04) + TYRES[ah.tyre].pace - TYRES[nt].pace,
+    const gain = wearPenalty(ah.wear + 0.04) - wearPenalty(0.04) + TYRES[ah.tyre].pace - TYRES[nt].pace,
       need = car.gapAhead + 0.15;
     const base = `${c} evalúa undercut sobre ${a}: hueco ${num(car.gapAhead)} s; ganancia estimada ${num(gain, 2)} s/v × 1,4 = ${num(gain * 1.4, 2)} s frente a ${num(need, 2)} s necesarios`;
     if (gain * 1.4 > need) {
@@ -381,32 +381,32 @@ export function aiStrategy(car, n, left) {
         roll = rnd();
       if (roll < pUc) {
         car.ucIntent = true;
-        dlog(
+        logDecision(
           'strat',
           [car, ah],
-          `${base} → compensa; lo intenta (prob. ${pc(pUc)}, dado ${pc(roll)}): ${why}.`
+          `${base} → compensa; lo intenta (prob. ${formatPercent(pUc)}, dado ${formatPercent(roll)}): ${why}.`
         );
         return nt;
       }
-      dlog(
+      logDecision(
         'strat',
         [car, ah],
-        `${base} → compensaría, pero no se arriesga (prob. ${pc(pUc)}, dado ${pc(roll)}).`
+        `${base} → compensaría, pero no se arriesga (prob. ${formatPercent(pUc)}, dado ${formatPercent(roll)}).`
       );
-    } else dlog('strat', [car, ah], `${base} → no compensa.`);
+    } else logDecision('strat', [car, ah], `${base} → no compensa.`);
   }
 }
-export function pitInAt(car, n) {
+export function pitEntryTime(car, n) {
   const r = car.rec[n];
   if (!r) return race.clock;
   const dr = r.pit ? r.pit.driveT : r.e != null ? r.e - r.s : race.c.base;
-  return r.s + dr * PIT.fin;
+  return r.s + dr * PIT_LANE.fin;
 }
-export function duelMsgs(n) {
+export function duelMessages(n) {
   const tag = c => `${c.d.code}${c.player ? '' : ' (' + c.team.short + ')'}`;
   // duelos nuevos de undercut (de cualquier coche, también los tuyos)
   race.newDuels.forEach(d => {
-    const at = pitInAt(d.att, n),
+    const at = pitEntryTime(d.att, n),
       a = d.att,
       t = d.tgt;
     if (t.player)
@@ -427,7 +427,7 @@ export function duelMsgs(n) {
   race.lapMsgs.forEach(m => {
     const c = m.car,
       d = m.d,
-      at = pitInAt(c, n);
+      at = pitEntryTime(c, n);
     const rel = c.player || d.att.player || d.tgt.player;
     if (m.type === 'cover') {
       const o = d.att;
@@ -474,7 +474,7 @@ export function duelMsgs(n) {
     radio(
       `${tag(ah)}, que iba ${num(car.gapAhead)} s delante de ${car.d.code}, entra a boxes. Si alargamos la tanda con aire limpio podemos intentar el overcut.`,
       'info',
-      { at: pitInAt(ah, n) }
+      { at: pitEntryTime(ah, n) }
     );
   });
   // resultado de los duelos
@@ -489,7 +489,7 @@ export function duelMsgs(n) {
       const ok = d.att.total < d.tgt.total;
       const late = d.att.lastPit === n ? d.att : d.tgt;
       const at = late.rec[n].e;
-      dlog(
+      logDecision(
         'strat',
         [d.att, d.tgt],
         `Duelo resuelto: el ${d.kind === 'uc' ? 'undercut' : 'overcut'} de ${d.att.d.code} sobre ${d.tgt.d.code} ${ok ? 'HA FUNCIONADO' : 'ha fallado'} (tras las dos paradas, ${d.att.d.code} queda ${num(Math.abs(d.att.total - d.tgt.total))} s ${ok ? 'delante' : 'detrás'}).`
@@ -520,12 +520,12 @@ export function playerPit(car, n) {
     const k = car.req;
     car.req = null;
     car._replaced = cancelNextPlanned(car);
-    dlog('pit', car, `${car.d.code} (tú): parada pedida desde el muro → ${tn(k)}.`);
+    logDecision('pit', car, `${car.d.code} (tú): parada pedida desde el muro → ${tyreNameLower(k)}.`);
     return k;
   }
   if (car.plan.length && car.plan[0].lap <= n) {
     const k = car.plan.shift().tyre;
-    dlog('pit', car, `${car.d.code} (tú): parada del plan en la V${n} → ${tn(k)}.`);
+    logDecision('pit', car, `${car.d.code} (tú): parada del plan en la V${n} → ${tyreNameLower(k)}.`);
     return k;
   }
   return null;

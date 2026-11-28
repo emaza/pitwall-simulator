@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { TRACKS, SEASONS, CLASSIC, TEAM_DEFS, DRIVER_DEFS, GPS } from '../js/data.js';
 import { esc, clamp, setRandom } from '../js/util.js';
 import { calendarFor } from '../js/calendar.js';
-import { degPen, wetPen } from '../js/physics.js';
+import { wearPenalty, wetnessPenalty } from '../js/physics.js';
 import { seeded } from './helpers/seed.js';
 
 test('datos: equipos, pilotos y calendarios coherentes', () => {
@@ -36,16 +36,16 @@ test('calendario: clásica, año y carrera suelta', () => {
 });
 
 test('física: el desgaste y el agua cuestan tiempo', () => {
-  assert.equal(degPen(0), 0);
+  assert.equal(wearPenalty(0), 0);
   for (let w = 0; w < 1.2; w += 0.05)
-    assert.ok(degPen(w + 0.05) > degPen(w), 'más desgaste, más lento');
+    assert.ok(wearPenalty(w + 0.05) > wearPenalty(w), 'más desgaste, más lento');
   assert.ok(
-    degPen(1.0) - degPen(0.9) > degPen(0.5) - degPen(0.4),
+    wearPenalty(1.0) - wearPenalty(0.9) > wearPenalty(0.5) - wearPenalty(0.4),
     'caída fuerte a partir del 90 %'
   );
-  assert.equal(wetPen('M', 0), 0, 'en seco los slicks no pierden por agua');
-  assert.ok(wetPen('S', 0.6) > wetPen('I', 0.6), 'en mojado el intermedio va mejor que el slick');
-  assert.ok(wetPen('W', 0.9) < wetPen('I', 0.9), 'con lluvia intensa va mejor el de lluvia');
+  assert.equal(wetnessPenalty('M', 0), 0, 'en seco los slicks no pierden por agua');
+  assert.ok(wetnessPenalty('S', 0.6) > wetnessPenalty('I', 0.6), 'en mojado el intermedio va mejor que el slick');
+  assert.ok(wetnessPenalty('W', 0.9) < wetnessPenalty('I', 0.9), 'con lluvia intensa va mejor el de lluvia');
 });
 
 test('seguridad: esc neutraliza HTML', () => {

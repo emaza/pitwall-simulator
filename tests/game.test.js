@@ -7,7 +7,7 @@ import { setRandom } from '../js/util.js';
 import { game, race, setGame, save } from '../js/state.js';
 import { newGame, startWeekend, runQuali } from '../js/game.js';
 import { buildStrategies } from '../js/strategy.js';
-import { startRace, computeLap, endRace, classify } from '../js/race.js';
+import { startRace, computeLap, endRace, classification } from '../js/race.js';
 import { seeded } from './helpers/seed.js';
 
 const saved = () => {
@@ -27,7 +27,7 @@ function playRace() {
     if (race.lap < race.L) computeLap();
     else endRace();
   }
-  return classify().map(c => c.d.code + (c.dnf ? '(Ab)' : ''));
+  return classification().map(c => c.d.code + (c.dnf ? '(Ab)' : ''));
 }
 
 test('temporada: se guarda; carrera suelta: no toca el guardado', () => {

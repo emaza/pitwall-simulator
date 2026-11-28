@@ -14,7 +14,7 @@ import {
 } from './state.js';
 import { newGame, practiceRun, runQuali, startProject, startWeekend, trainCrew } from './game.js';
 import { buildStrategies } from './strategy.js';
-import { boxNow, cancelPit, clearToasts, computeLap, radio, startRace, teamOrder } from './race.js';
+import { boxNow, cancelPit, clearToasts, computeLap, radio, startRace, applyTeamOrder } from './race.js';
 import { afterResults, newSeason, processResults } from './results.js';
 import { drawStatic, startLoop, stopLoop } from './tracks.js';
 import {
@@ -364,7 +364,7 @@ export const actions = {
     car.plan.sort((a, b) => a.lap - b.lap);
     updateRaceUI();
   },
-  swap: () => teamOrder(),
+  swap: () => applyTeamOrder(),
   results: () => {
     if (race && race.finished) processResults();
   },

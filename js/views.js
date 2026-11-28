@@ -16,7 +16,7 @@ import {
   standingsTeams,
   teamDrivers,
 } from './state.js';
-import { projCost } from './game.js';
+import { projectCost } from './game.js';
 /* ---------- vistas ---------- */
 export function tyre(k, lg, left) {
   const T = TYRES[k];
@@ -203,8 +203,8 @@ export function viewHQ() {
       const p = game.projects.find(x => x.area === k);
       const v = t[k];
       const rk = areaRank(k, game.player);
-      const ce = projCost(k, 'evo'),
-        cm = projCost(k, 'major');
+      const ce = projectCost(k, 'evo'),
+        cm = projectCost(k, 'major');
       const pct = v2 => clamp(((v2 - 60) / 40) * 100, 0, 100);
       return `<div class="area">
       <div class="nm">${AREAS[k]}</div><div class="val">${Math.round(v)}</div>
