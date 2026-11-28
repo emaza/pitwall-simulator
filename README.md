@@ -1,0 +1,31 @@
+# Muro de Boxes
+
+Juego de estrategia en el navegador en el que diriges una escudería de monoplazas: desarrollas el coche, preparas cada fin de semana y decides desde el muro de boxes cuándo parar, qué neumático poner y cuándo atacar.
+
+Es una sola página HTML sin dependencias de compilación. Para jugar, abre `index.html` en el navegador (o publícalo con GitHub Pages).
+
+## Modos de juego
+
+- **Temporada completa**: calendarios reales de 2020 a 2026 (17–24 grandes premios, con sus fechas) o la temporada clásica de 10 carreras. Al terminar se puede seguir con el año siguiente.
+- **Carrera suelta**: un fin de semana en cualquiera de los 32 circuitos.
+
+## Qué incluye
+
+- **Sede**: desarrollo de aerodinámica, motor, chasis y fiabilidad; entrenamiento de mecánicos; presupuesto, patrocinadores y confianza de la directiva.
+- **Libres**: reglaje de carga aerodinámica para cada piloto (cada uno tiene su estilo) y estimación de la vida de los neumáticos.
+- **Clasificación**: riesgo de la vuelta rápida de cada piloto.
+- **Estrategia**: planes de paradas propuestos y editor de plan propio; opción de correr el número de vueltas real.
+- **Carrera** en tiempo real (1×, 4×, 16×, 60×) sobre el trazado real, con carril de boxes, desgaste en directo, lluvia, Safety Car, averías, undercut y overcut de los rivales, órdenes de equipo y radio del equipo.
+- **Campeonato**: clasificaciones, resultados carrera a carrera, datos de todos los equipos y calendario.
+- **Registro de decisiones**: cada decisión de la simulación con sus probabilidades, para revisar la lógica.
+
+Atajos de teclado en carrera: barra espaciadora (pausa / seguir), `+` y `−` (velocidad).
+
+La partida se guarda en el almacenamiento local del navegador.
+
+## Créditos y licencias de los datos
+
+- Trazados de los circuitos: [f1-circuits](https://github.com/bacinger/f1-circuits), © 2019-2025 Tomislav Bacinger, licencia MIT.
+- Calendarios, fechas y número de vueltas: [F1DB](https://github.com/f1db/f1db), licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Las características de cada circuito en el juego (desgaste, facilidad para adelantar, lluvia, Safety Car…) son una estimación propia.
+- Los equipos y los pilotos son ficticios. Proyecto no oficial, sin relación con la Fórmula 1 ni con sus marcas.
