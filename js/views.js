@@ -10,7 +10,7 @@ import {
   areaRank,
   calendarLabel,
   carRank,
-  fmtDate,
+  formatDate,
   saved,
   standingsDrivers,
   standingsTeams,
@@ -106,7 +106,7 @@ export function viewMode() {
     `<button class="mcard" data-act="pickmode" data-kind="classic"><span class="mbig">Clásica</span><span>10 grandes premios</span><span class="muted">La temporada corta original del juego</span><span class="mcodes">${CLASSIC.map(r => GPS[r[0]].code).join(' ')}</span></button>` +
     YEARS.map(y => {
       const L = SEASONS[y];
-      return `<button class="mcard" data-act="pickmode" data-kind="year" data-v="${y}"><span class="mbig">${y}</span><span>${L.length} grandes premios</span><span class="muted">${fmtDate(L[0][0])} – ${fmtDate(L[L.length - 1][0])}</span><span class="mcodes">${L.map(r => (GPS[r[1]] || {}).code).join(' ')}</span></button>`;
+      return `<button class="mcard" data-act="pickmode" data-kind="year" data-v="${y}"><span class="mbig">${y}</span><span>${L.length} grandes premios</span><span class="muted">${formatDate(L[0][0])} – ${formatDate(L[L.length - 1][0])}</span><span class="mcodes">${L.map(r => (GPS[r[1]] || {}).code).join(' ')}</span></button>`;
     }).join('');
   const tr = Object.keys(TRACKS).sort(
     (a, b) =>
@@ -148,7 +148,7 @@ export function viewSingleEnd() {
     circuit = CIRCUITS[0];
   const mine = L.res.filter(r => r.ti === game.player);
   return `<section class="panel stack" style="max-width:720px;margin:4vh auto 0">
-    <div class="eyebrow">${calendarLabel(game.cal)} · ${escapeHtml(circuit.place)}, ${escapeHtml(circuit.country)}${circuit.date ? ' · ' + fmtDate(circuit.date) : ''}</div><h2>${escapeHtml(circuit.name)}</h2>
+    <div class="eyebrow">${calendarLabel(game.cal)} · ${escapeHtml(circuit.place)}, ${escapeHtml(circuit.country)}${circuit.date ? ' · ' + formatDate(circuit.date) : ''}</div><h2>${escapeHtml(circuit.name)}</h2>
     <div class="row" style="gap:28px">${mine.map(r => `<div><div class="lbl">${game.drivers[r.di].code}</div><div class="big-n ${r.dnf ? 'bad' : ''}">${r.dnf ? 'Ab.' : 'P' + r.pos}</div><div class="muted" style="font-size:13px">Salió P${r.grid} · ${r.stops} ${r.stops === 1 ? 'parada' : 'paradas'}${r.pts ? ' · ' + r.pts + ' pts' : ''}</div></div>`).join('')}</div>
     <p>Ganador: <b>${escapeHtml(game.drivers[L.res[0].di].name)}</b> (${escapeHtml(game.teams[L.res[0].ti].name)}).</p>
     <div class="row"><button class="btn primary big" data-act="again">Repetir esta carrera</button><button class="btn" data-act="choose">Elegir otra</button><button class="btn" data-act="intro">Menú</button></div>
@@ -237,7 +237,7 @@ export function viewHQ() {
   const sd = standingsDrivers();
   return `<div class="hq">
    <section class="panel next">
-     <div><div class="eyebrow">Próxima carrera · Ronda ${game.round + 1} de ${CIRCUITS.length} · ${circuit.place}, ${escapeHtml(circuit.country)}${circuit.date ? ' · ' + fmtDate(circuit.date) : ''}</div><h2>${circuit.name}</h2></div>
+     <div><div class="eyebrow">Próxima carrera · Ronda ${game.round + 1} de ${CIRCUITS.length} · ${circuit.place}, ${escapeHtml(circuit.country)}${circuit.date ? ' · ' + formatDate(circuit.date) : ''}</div><h2>${circuit.name}</h2></div>
      <canvas class="trk" data-c="${game.round}" aria-label="Trazado de ${circuit.place}"></canvas>
      ${traits(circuit)}
      <div class="obj"><div><div class="eyebrow">Objetivo del patrocinador</div><p>${escapeHtml(game.objective.text)}</p></div><b class="mono good">+${formatMoney(game.objective.bonus)}</b></div>

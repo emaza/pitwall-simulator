@@ -15,7 +15,7 @@ import {
   calendarLabel,
   carRank,
   tyreLifeAt,
-  fmtDate,
+  formatDate,
   standingsDrivers,
   standingsTeams,
   teamDrivers,
@@ -164,7 +164,7 @@ export function sheetCal() {
   return `<section class="panel"><div class="scroll"><table class="tbl"><thead><tr><th>Ronda</th><th>Fecha</th><th>Gran premio</th><th class="n">Vueltas</th><th>Desgaste</th><th>Adelantar</th><th class="n">Safety Car</th><th class="n">Lluvia</th><th class="n">Boxes</th><th class="n">2 paradas vs 1</th><th>Estado</th></tr></thead><tbody>
    ${CIRCUITS.map((c, i) => {
      const h = done.get(i);
-     return `<tr class="${i === game.round && !h ? 'me' : ''}"><td>${i + 1}</td><td class="mono" style="font-size:12px;white-space:nowrap">${c.date ? fmtDate(c.date) : '—'}</td><td>${escapeHtml(c.name)}<br><span class="muted" style="font-size:12.5px">${escapeHtml(c.place)} · ${escapeHtml(gpCountry(c))}</span></td><td class="n">${c.laps} <span class="muted">(${c.realLaps})</span></td><td>${c.wear >= 1.2 ? 'Alto' : c.wear >= 0.95 ? 'Medio' : 'Bajo'} (×${formatNumber(c.wear, 2)})</td><td>${formatNumber(c.pass, 2)}</td><td class="n">${formatProbability(c.sc)}/v</td><td class="n">${Math.round(c.rain * 100)} %</td><td class="n">${formatNumber(c.pitLoss + 2.4, 1)} s</td><td class="n">${(twoStopAdvantage(c) >= 0 ? '+' : '') + formatNumber(twoStopAdvantage(c), 1)} s</td><td>${h ? 'Ganó ' + game.drivers[h.winner].code : i === game.round ? 'Siguiente' : '—'}</td></tr>`;
+     return `<tr class="${i === game.round && !h ? 'me' : ''}"><td>${i + 1}</td><td class="mono" style="font-size:12px;white-space:nowrap">${c.date ? formatDate(c.date) : '—'}</td><td>${escapeHtml(c.name)}<br><span class="muted" style="font-size:12.5px">${escapeHtml(c.place)} · ${escapeHtml(gpCountry(c))}</span></td><td class="n">${c.laps} <span class="muted">(${c.realLaps})</span></td><td>${c.wear >= 1.2 ? 'Alto' : c.wear >= 0.95 ? 'Medio' : 'Bajo'} (×${formatNumber(c.wear, 2)})</td><td>${formatNumber(c.pass, 2)}</td><td class="n">${formatProbability(c.sc)}/v</td><td class="n">${Math.round(c.rain * 100)} %</td><td class="n">${formatNumber(c.pitLoss + 2.4, 1)} s</td><td class="n">${(twoStopAdvantage(c) >= 0 ? '+' : '') + formatNumber(twoStopAdvantage(c), 1)} s</td><td>${h ? 'Ganó ' + game.drivers[h.winner].code : i === game.round ? 'Siguiente' : '—'}</td></tr>`;
    }).join('')}</tbody></table></div>
    <p class="muted" style="font-size:12.5px;margin-top:8px">«2 paradas vs 1»: diferencia estimada entre la mejor estrategia de 2 paradas y la mejor de 1 (negativo = conviene parar dos veces). Es la que usan los rivales para decidir su plan.</p></section>`;
 }
@@ -281,7 +281,7 @@ export function viewPractice() {
   return `${steps('Libres')}
   <div class="wk">
    <section class="panel stack">
-     <div><div class="eyebrow">${circuit.place}, ${escapeHtml(circuit.country)}${circuit.date ? ' · ' + fmtDate(circuit.date) : ''} · Libres</div><h2>${circuit.name}</h2></div>
+     <div><div class="eyebrow">${circuit.place}, ${escapeHtml(circuit.country)}${circuit.date ? ' · ' + formatDate(circuit.date) : ''} · Libres</div><h2>${circuit.name}</h2></div>
      ${arr}
      <canvas class="trk" data-c="${weekend.ci}"></canvas>
      ${traits(circuit)}
