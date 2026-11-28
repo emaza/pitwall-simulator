@@ -13,8 +13,15 @@ import './views.js';
 import './sheet.js';
 import './ui.js';
 import './menu.js';
-import {R, S} from './state.js';
-import {render} from './ui.js';
+import { R, S } from './state.js';
+import { render } from './ui.js';
 /* ---------- arranque ---------- */
-window.__mdb={get S(){return S;},get R(){return R;}};
+window.__mdb = {
+  get S() {
+    return S;
+  },
+  get R() {
+    return R;
+  },
+};
 render();

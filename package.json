@@ -4,6 +4,8 @@
   "description": "Juego de estrategia de monoplazas en el navegador. Sin dependencias ni compilación.",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "format": "npx --yes prettier@3.8.1 --write .",
+    "format:check": "npx --yes prettier@3.8.1 --check ."
   }
 }

@@ -18,6 +18,8 @@ Tests de la lógica, sin dependencias (Node 20 o posterior):
 npm test
 ```
 
+El código se formatea con Prettier: `npm run format` (ver [docs/DATOS.md](docs/DATOS.md#formato-del-código)).
+
 ## Documentación
 
 - [Guía del jugador](docs/GUIA.md): todo lo que necesitas saber para jugar.
