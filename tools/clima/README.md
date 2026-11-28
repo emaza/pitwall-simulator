@@ -1,21 +1,21 @@
 # Tiempo real de cada gran premio
 
-Datos de la opción «Tiempo real de ese día» del juego (constante `REAL_WX` de `index.html`).
+Datos de la opción «Tiempo real de ese día» del juego (`data/real_wx.json`, constante `REAL_WX`).
 
 | Fichero | Qué es |
 |---|---|
 | `fuentes.json` | Resumen de lo descargado por carrera (clave `año-ronda`): minutos con lluvia, lluvia en las 3 h previas y temperatura de la pista de la estación del circuito ([OpenF1](https://openf1.org), 2023–2026), y lluvia por hora de [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). |
 | `datos-2020-2022.csv` | Datos de 2020–2022 recopilados a mano (separador `;`): salida en mojado («Sí»/«No»), vueltas reales de inicio y fin de la lluvia, intensidad (ligera / moderada / intensa), un segundo tramo opcional y temperatura de la pista. |
 | `build.py` | Convierte las fuentes en el formato del juego. |
-| `real_wx.json` | Resultado: `{"año-ronda": {"w0": humedad al salir, "seg": [[desde, hasta, humedad]], "track": °C}}`. |
+| `real_wx.json` | Resultado: `{"año-ronda": {"w0": humedad al salir, "seg": [[desde, hasta, humedad]], "track": °C}}`. El mismo contenido se escribe en `data/real_wx.json`, que es el que carga el juego. |
 
 ## Regenerar
 
 ```sh
-python3 tools/clima/build.py > /tmp/real_wx.js
+python3 tools/clima/build.py
 ```
 
-Después se sustituye la línea `const REAL_WX=...;` de `index.html` por la que imprime el script.
+Escribe `tools/clima/real_wx.json` y `data/real_wx.json`; no hay que tocar el código del juego.
 
 ## Cómo se obtuvieron las fuentes
 

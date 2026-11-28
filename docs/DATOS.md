@@ -2,19 +2,30 @@
 
 ## Estructura
 
-Todo el juego está en `index.html`: estilos, datos y lógica en JavaScript sin dependencias ni compilación. Solo carga fuentes de Google Fonts. Las secciones principales del script, en orden:
+Juego estático, sin dependencias ni compilación; solo carga fuentes de Google Fonts. Los datos se leen con `fetch`, así que hay que servirlo desde una web (GitHub Pages o `python3 -m http.server`); abriendo `index.html` desde el disco muestra un aviso.
 
-| Sección | Qué contiene |
+| Archivo | Qué contiene |
 |---|---|
-| Datos | Equipos y pilotos ficticios, circuitos (`TRACKS`), grandes premios (`GPS`), calendarios (`SEASONS`), tiempo real de cada GP (`REAL_WX`), neumáticos, puntos, modos de ritmo. |
-| Calendario | `makeCircuit`, `calendarFor`, `setCalendar`: construyen la lista de carreras de la partida (`CIRCUITS`). |
-| Estado | Partida (`S`), carrera en curso (`R`), guardado. |
-| Sede y fin de semana | Desarrollo, libres, clasificación, estrategias. |
-| Física | Degradación, agua, desgaste, tiempo por vuelta, paradas. |
-| Carrera | Simulación vuelta a vuelta, IA, adelantamientos, incidentes, Safety Car, clima, radio y registro. |
-| Resultados | Puntos, dinero, directiva, moral, cambio de temporada. |
-| Pistas | Suavizado de trazados, dibujo en canvas, carril de boxes, animación de los coches. |
-| Vistas | HTML de cada pantalla, la vista de campeonato y la interfaz de carrera. |
+| `index.html` | Página base: fuentes, `css/styles.css` y `js/boot.js`. |
+| `css/styles.css` | Todos los estilos. |
+| `data/*.json` | Datos: circuitos (`tracks.json` → `TRACKS`), grandes premios (`gps.json` → `GPS`), calendarios (`seasons.json` → `SEASONS`), calendario clásico (`classic.json` → `CLASSIC`), tiempo real de cada GP (`real_wx.json` → `REAL_WX`), equipos (`teams.json` → `TEAM_DEFS`) y pilotos (`drivers.json` → `DRIVER_DEFS`). Formato en [data/README.md](../data/README.md). |
+| `js/boot.js` | Arranque: carga los JSON y después los scripts de `js/`, en este orden. |
+| `js/util.js` | Utilidades: azar, formato de números y tiempos, escape de HTML. |
+| `js/calendar.js` | `makeCircuit`, `calendarFor`, `setCalendar`: construyen la lista de carreras de la partida (`CIRCUITS`); preferencias del jugador. |
+| `js/sound.js` | Sonidos con Web Audio (coches, radio, semáforo) y su compensación de retraso. |
+| `js/state.js` | Neumáticos, puntos, modos de ritmo; partida (`S`), carrera en curso (`R`), guardado. |
+| `js/game.js` | Nueva partida, desarrollo en la sede, libres y clasificación. |
+| `js/strategy.js` | Estrategias de paradas propuestas. |
+| `js/physics.js` | Degradación, agua, desgaste, tiempo por vuelta, paradas. |
+| `js/race.js` | Simulación vuelta a vuelta, IA, adelantamientos, incidentes, Safety Car, clima, radio y registro. |
+| `js/results.js` | Puntos, dinero, directiva, moral, cambio de temporada. |
+| `js/tracks.js` | Suavizado de trazados, dibujo en canvas, carril de boxes, animación de los coches. |
+| `js/views.js`, `js/sheet.js` | HTML de cada pantalla; vista de campeonato y datos; interfaz de carrera. |
+| `js/ui.js` | `render`, acciones de los botones, eventos y teclado. |
+| `js/menu.js` | Menú desplegable (sonido e ir al inicio). |
+| `js/main.js` | Primer `render()`. |
+
+Los scripts son clásicos (no módulos): comparten el ámbito global, así que lo que declara uno lo ven los siguientes.
 
 ## Guardado
 
@@ -70,7 +81,7 @@ Todo el juego está en `index.html`: estilos, datos y lógica en JavaScript sin 
 - **Calendarios 2020–2026, fechas, nombre del gran premio y distancia**: [F1DB](https://github.com/f1db/f1db) (CC BY 4.0).
   - Las vueltas reales de cada carrera se calculan como `distancia / longitud del trazado actual`. Así, el GP de Sakhir 2020, que se corrió en el óvalo exterior, usa las vueltas del trazado principal.
   - El calendario 2026 es el que trae la base de datos, incluidos sus cambios (por ejemplo, el GP de Baréin disputado en Sepang).
-- **Tiempo real de cada GP** (`REAL_WX`, opcional): ver `tools/clima/`.
+- **Tiempo real de cada GP** (`data/real_wx.json`, opcional): ver `tools/clima/`.
   - **2023–2026:** estación meteorológica del circuito vía [OpenF1](https://openf1.org): lluvia minuto a minuto y temperatura de la pista.
   - **Intensidad de la lluvia:** [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
   - **2020–2022:** datos recopilados a mano (`tools/clima/datos-2020-2022.csv`): salida en mojado, vueltas con lluvia, intensidad y temperatura de la pista.

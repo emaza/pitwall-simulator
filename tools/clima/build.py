@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Construye los datos de tiempo real que usa el juego (constante REAL_WX de index.html).
+"""Construye los datos de tiempo real que usa el juego (data/real_wx.json, constante REAL_WX).
 
 Entradas (en esta carpeta):
   fuentes.json              resumen de OpenF1 (estación del circuito, 2023-2026) y Open-Meteo (mm/h), ver descargar.py
   datos-2020-2022.csv       datos de 2020-2022 recopilados a mano (separador «;»; vueltas reales, «Sí»/«No», intensidad)
 Salida:
   real_wx.json              {"año-ronda": {"w0": humedad al salir, "seg": [[desde, hasta, humedad], ...], "track": °C}}
-  y la línea `const REAL_WX=...;` por la salida estándar, para pegarla en index.html.
+  ../../data/real_wx.json   lo mismo, una carrera por línea: es el archivo que carga el juego.
 
-Uso:  python3 tools/clima/build.py > /tmp/real_wx.js
+Uso:  python3 tools/clima/build.py
 """
 import csv, json, os, re
 
@@ -139,7 +139,11 @@ def main():
             if key in src:
                 real[key] = from_template(row, laps.get(key))
     json.dump(real, open(os.path.join(AQUI, 'real_wx.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print('const REAL_WX=' + json.dumps(real, ensure_ascii=False, separators=(',', ':')) + ';')
+    juego = os.path.join(AQUI, '..', '..', 'data', 'real_wx.json')
+    lineas = ['  ' + json.dumps(k) + ': ' + json.dumps(v, ensure_ascii=False, separators=(',', ':')) for k, v in real.items()]
+    with open(juego, 'w', encoding='utf-8') as f:
+        f.write('{\n' + ',\n'.join(lineas) + '\n}\n')
+    print(f'{len(real)} carreras → data/real_wx.json')
 
 
 if __name__ == '__main__':

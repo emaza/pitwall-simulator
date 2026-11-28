@@ -2,13 +2,22 @@
 
 Juego de estrategia en el navegador en el que diriges una escudería de monoplazas: desarrollas el coche, preparas cada fin de semana y decides desde el muro de boxes cuándo parar, qué neumático poner y cuándo atacar.
 
-Es una sola página HTML sin dependencias de compilación. Para jugar, abre `index.html` en el navegador (o publícalo con GitHub Pages).
+Es una web estática, sin dependencias ni compilación: HTML, CSS (`css/`), JavaScript (`js/`) y datos en JSON (`data/`). Se publica tal cual con GitHub Pages.
+
+Para jugar en local hay que servir la carpeta, porque los datos se cargan con `fetch` y el navegador no lo permite abriendo `index.html` desde el disco:
+
+```sh
+python3 -m http.server
+```
+
+y abre `http://localhost:8000`.
 
 ## Documentación
 
 - [Guía del jugador](docs/GUIA.md): todo lo que necesitas saber para jugar.
 - [Lógica de la simulación](docs/LOGICA.md): fórmulas y reglas de la carrera, la IA, la economía y la directiva.
 - [Datos y estado](docs/DATOS.md): estructura del código, qué se guarda, fuentes de datos y características de circuitos y equipos.
+- [Formato de los datos](data/README.md): qué hay en cada archivo de `data/`.
 
 ## Modos de juego
 
