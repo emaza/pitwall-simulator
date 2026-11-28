@@ -27,7 +27,7 @@ Todo el juego está en `index.html`: estilos, datos y lógica en JavaScript sin 
 | Campo | Contenido |
 |---|---|
 | `phase` | Pantalla actual: `intro`, `mode`, `teams`, `hq`, `practice`, `quali`, `strategy`, `race`, `results`, `season`, `singleEnd`, `fired`. |
-| `cal`, `mode`, `realLaps`, `realWeather` | Calendario elegido (`{type:'year',year}`, `{type:'classic'}` o `{type:'single',track}`), modo (`season` / `single`), si se corren las vueltas reales y si se usa el tiempo real de ese día. |
+| `cal`, `mode`, `realLaps`, `realWeather` | Calendario elegido (`{type:'year',year}`, `{type:'classic'}` o `{type:'single',track}`, con `year` y `round` si la carrera suelta es de un año concreto), modo (`season` / `single`), si se corren las vueltas reales y si se usa el tiempo real de ese día. |
 | `season`, `round` | Número de temporada de la partida y ronda actual. |
 | `player` | Índice de tu equipo. |
 | `money`, `board`, `target` | Presupuesto, confianza de la directiva (0–100) y objetivo de constructores. |

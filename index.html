@@ -243,6 +243,11 @@ table{border-collapse:collapse;width:100%}
 .dl.me{background:color-mix(in srgb,var(--team) 12%,transparent)}
 .dcopy{width:100%;min-height:120px;margin-bottom:10px;background:var(--panel-2);color:var(--fg);border:1px solid var(--line);border-radius:4px;font:11.5px/1.4 var(--mono);padding:8px}
 @media (max-width:560px){.dl{grid-template-columns:34px minmax(0,1fr)}.dl .dc{display:none}}
+.modal-bg{position:fixed;inset:0;z-index:40;background:rgba(4,6,9,.78);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.modal{background:var(--panel);border:1px solid var(--bad);border-top:4px solid var(--bad);border-radius:8px;padding:20px;max-width:520px;width:100%;display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal p{font-size:15.5px;line-height:1.5}
+.modal-acts{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:480px){.modal-acts .btn{flex:1 1 100%}}
 .sheet-bg{position:fixed;inset:0;z-index:30;background:rgba(4,6,9,.72);display:flex;justify-content:center;padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
 .sheet-in{background:var(--bg);border:1px solid var(--line);border-radius:8px;width:min(1180px,100%);display:flex;flex-direction:column;min-height:0;max-height:100%}
 .sheet-head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
@@ -269,7 +274,13 @@ details.spoil summary{cursor:pointer;font:700 13px/1.4 var(--display);letter-spa
 .mbig{font:800 34px/1 var(--display);text-transform:uppercase}
 .mcodes{font:500 10.5px/1.5 var(--mono);color:var(--dim);overflow-wrap:anywhere}
 .cgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
-.ccard{padding:10px}.ccard .trk{aspect-ratio:16/9;margin-bottom:4px}.ccard b{font:700 17px/1.1 var(--display);text-transform:uppercase}
+.ccard{padding:10px;cursor:default}.ccard .trk{aspect-ratio:16/9;margin-bottom:4px}.ccard b{font:700 17px/1.1 var(--display);text-transform:uppercase}
+.cmain{all:unset;display:grid;gap:4px;cursor:pointer;border-radius:4px}
+.cmain:focus-visible,.ychip:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.cmain:hover b{text-decoration:underline}
+.cyears{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.ychip{font:600 11.5px/1 var(--mono);color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:3px;padding:5px 7px;cursor:pointer}
+.ychip:hover{border-color:var(--muted)}
 .chk{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
 .chk input{accent-color:var(--team)}
 .podium{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -359,6 +370,7 @@ function latestAt(track){for(const y of YEARS){const r=[...SEASONS[y]].reverse()
 function yearsAt(track){return YEARS.filter(y=>SEASONS[y].some(x=>x[2]===track)).sort((a,b)=>a-b);}
 function calendarFor(cal,real){
   if(cal&&cal.type==='year'&&SEASONS[cal.year])return SEASONS[cal.year].map(([d,gp,tr,rl],i)=>Object.assign(makeCircuit(gp,tr,rl,d,real),{wxKey:cal.year+'-'+(i+1)}));
+  if(cal&&cal.type==='single'&&cal.year&&SEASONS[cal.year]&&SEASONS[cal.year][cal.round-1]){const [d,gp,tr,rl]=SEASONS[cal.year][cal.round-1];return [Object.assign(makeCircuit(gp,tr,rl,d,real),{wxKey:cal.year+'-'+cal.round})];}
   if(cal&&cal.type==='single'){const l=latestAt(cal.track);return [makeCircuit(l?l.gp:null,cal.track,l?l.realLaps:58,null,real)];}
   return CLASSIC.map(([gp,tr,rl])=>makeCircuit(gp,tr,rl,null,real));
 }
@@ -368,7 +380,7 @@ function setCalendar(){CIRCUITS=calendarFor(S.cal,!!S.realLaps);}
 const PKEY='muro-de-boxes-prefs';let PREFS={};
 try{PREFS=JSON.parse(localStorage.getItem(PKEY)||'{}')||{};}catch(e){PREFS={};}
 function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify(PREFS));}catch(e){}}
-function calLabel(cal,season){if(cal&&cal.type==='year')return 'Temporada '+cal.year;if(cal&&cal.type==='single')return 'Carrera suelta';return 'Temporada '+(season||1);}
+function calLabel(cal,season){if(cal&&cal.type==='year')return 'Temporada '+cal.year;if(cal&&cal.type==='single')return 'Carrera suelta'+(cal.year?' '+cal.year:'');return 'Temporada '+(season||1);}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 function fmtDate(d){if(!d)return '';const [y,m,dd]=d.split('-').map(Number);return dd+' '+MESES[m-1]+' '+y;}
 const TYRES={
@@ -480,7 +492,7 @@ function startWeekend(){
   S.phase='practice';save();render();window.scrollTo(0,0);
 }
 // ---------- tiempo real de ese día ----------
-function realWxFor(c){return S.realWeather&&c&&c.wxKey&&REAL_WX[c.wxKey]?REAL_WX[c.wxKey]:null;}
+function realWxFor(c){const on=S.realWeather||(S.cal&&S.cal.type==='single'&&S.cal.year);return on&&c&&c.wxKey&&REAL_WX[c.wxKey]?REAL_WX[c.wxKey]:null;}
 // convierte los datos reales al mismo objeto «rain» que usa el tiempo al azar (vueltas = fracción × vueltas de esta carrera)
 function realRain(RW,c){
   const L=c.laps,seg=(RW.seg||[]).map(([a,b,p])=>({start:a<=0.02?0:Math.max(1,Math.round(a*L)),dur:Math.max(1,Math.round((b-a)*L)),peak:p}));
@@ -1248,7 +1260,7 @@ function topBar(){
   const rd=S.phase==='season'||S.phase==='fired'?'Fin':`${Math.min(S.round+1,CIRCUITS.length)}/${CIRCUITS.length}`;
   if(S.mode==='single')return `<header class="bar${S.phase==='race'?' in-race':''}"><div class="bar-in gut">
     <div class="brand"><span class="livery"></span>${esc(t.name)}</div>
-    <div class="bstat"><span>Carrera suelta</span><b>${esc(CIRCUITS[0].name)}</b></div>
+    <div class="bstat"><span>${calLabel(S.cal)}</span><b>${esc(CIRCUITS[0].name)}</b></div>
     <div class="grow"></div><button class="btn sm" data-act="sheet">Datos</button><button class="btn sm" data-act="menu" title="Volver a la pantalla de inicio">⌂ Menú</button></div></header>`;
   return `<header class="bar${S.phase==='race'?' in-race':''}"><div class="bar-in gut">
     <div class="brand"><span class="livery"></span>${esc(t.name)}</div>
@@ -1287,7 +1299,10 @@ function viewMode(){
     +`<button class="mcard" data-act="pickmode" data-kind="classic"><span class="mbig">Clásica</span><span>10 grandes premios</span><span class="muted">La temporada corta original del juego</span><span class="mcodes">${CLASSIC.map(r=>GPS[r[0]].code).join(' ')}</span></button>`;
   const tr=Object.keys(TRACKS).sort((a,b)=>TRACKS[a].country.localeCompare(TRACKS[b].country,'es')||TRACKS[a].place.localeCompare(TRACKS[b].place,'es'));
   const tc=tr.map(k=>{const t=TRACKS[k],l=latestAt(k),c=makeCircuit(l&&l.gp,k,l?l.realLaps:58,null);
-    return `<button class="ccard" data-act="pickmode" data-kind="single" data-v="${k}"><canvas class="trk" data-track="${k}" aria-hidden="true"></canvas><b>${esc(t.place)}</b><span class="muted">${esc(t.country)}</span><span class="mcodes">${yearsAt(k).join(' · ')}</span></button>`;}).join('');
+    const runs=[];YEARS.slice().sort((a,b)=>a-b).forEach(y=>SEASONS[y].forEach((r,i)=>{if(r[2]===k)runs.push({y,rd:i+1,gp:r[1]});}));
+    const dup=y=>runs.filter(x=>x.y===y).length>1;
+    return `<div class="ccard"><button class="cmain" data-act="pickmode" data-kind="single" data-v="${k}" title="Sin año: tiempo al azar"><canvas class="trk" data-track="${k}" aria-hidden="true"></canvas><b>${esc(t.place)}</b><span class="muted">${esc(t.country)}</span></button>
+      <div class="cyears">${runs.map(x=>`<button class="ychip" data-act="pickmode" data-kind="single" data-v="${k}" data-year="${x.y}" data-round="${x.rd}" title="${esc((GPS[x.gp]||{}).name||'')} ${x.y}">${x.y}${dup(x.y)?' '+((GPS[x.gp]||{}).code||''):''}</button>`).join('')}</div></div>`;}).join('');
   return `<main class="wrap gut stack">
    <div class="row" style="justify-content:space-between"><div><div class="eyebrow">Nueva partida</div><h2>¿Qué quieres correr?</h2></div><button class="btn sm" data-act="intro">Volver</button></div>
    ${hasSaved()?`<div class="obj" style="border-color:var(--amber);border-style:solid"><div><div class="eyebrow" style="color:var(--amber)">Tienes una partida guardada</div><p>${esc(savedLabel())}. Si empiezas una nueva, se borrará.</p></div><button class="btn" data-act="continue">Continuar la guardada</button></div>`:''}
@@ -1295,7 +1310,7 @@ function viewMode(){
    <p class="muted" style="font-size:13.5px">El calendario real de cada año, con sus fechas y circuitos. Al terminar puedes seguir con la temporada siguiente.</p>
    <div class="mgrid">${yc}</div>
    <h3 style="margin-top:12px">Carrera suelta</h3>
-   <p class="muted" style="font-size:13.5px">Un solo fin de semana (libres, clasificación, estrategia y carrera) en el circuito que elijas.</p>
+   <p class="muted" style="font-size:13.5px">Un solo fin de semana (libres, clasificación, estrategia y carrera) en el circuito que elijas. Pulsa un año para correr ese gran premio con sus datos reales (nombre, fecha, vueltas y el tiempo que hizo ese día); pulsando el circuito, el tiempo sale al azar.</p>
    <div class="cgrid">${tc}</div>
    <p class="muted" style="font-size:12px">Calendarios: F1DB (CC BY 4.0). Tiempo real: OpenF1 (estación del circuito) y Open-Meteo.com (CC BY 4.0). Trazados: f1-circuits de Tomislav Bacinger (MIT). Equipos y pilotos ficticios.</p>
   </main>`;
@@ -1303,7 +1318,7 @@ function viewMode(){
 function viewSingleEnd(){
   const L=S.last,c=CIRCUITS[0];const mine=L.res.filter(r=>r.ti===S.player);
   return `<section class="panel stack" style="max-width:720px;margin:4vh auto 0">
-    <div class="eyebrow">Carrera suelta · ${esc(c.place)}, ${esc(c.country)}</div><h2>${esc(c.name)}</h2>
+    <div class="eyebrow">${calLabel(S.cal)} · ${esc(c.place)}, ${esc(c.country)}${c.date?' · '+fmtDate(c.date):''}</div><h2>${esc(c.name)}</h2>
     <div class="row" style="gap:28px">${mine.map(r=>`<div><div class="lbl">${S.drivers[r.di].code}</div><div class="big-n ${r.dnf?'bad':''}">${r.dnf?'Ab.':'P'+r.pos}</div><div class="muted" style="font-size:13px">Salió P${r.grid} · ${r.stops} ${r.stops===1?'parada':'paradas'}${r.pts?' · '+r.pts+' pts':''}</div></div>`).join('')}</div>
     <p>Ganador: <b>${esc(S.drivers[L.res[0].di].name)}</b> (${esc(S.teams[L.res[0].ti].name)}).</p>
     <div class="row"><button class="btn primary big" data-act="again">Repetir esta carrera</button><button class="btn" data-act="choose">Elegir otra</button><button class="btn" data-act="intro">Menú</button></div>
@@ -1313,10 +1328,12 @@ function viewTeams(){
   const tiers=['Favorito','Favorito','Favorito','Aspirante','Aspirante','Aspirante','Zona media','Zona media','Supervivencia','Supervivencia'];
   const tierC=['good','good','good','','', '','warn','warn','bad','bad'];
   return `<main class="wrap gut stack">
-   <div class="row" style="justify-content:space-between"><div><div class="eyebrow">Nueva partida · ${S.pending?(S.pending.type==='single'?'Carrera suelta en '+esc(TRACKS[S.pending.track].place):calLabel(S.pending)+' · '+calendarFor(S.pending).length+' GP'):''}</div><h2>Elige tu escudería</h2></div><button class="btn sm" data-act="choose">Volver</button></div>
-   ${S.confirm!=null&&hasSaved()?`<div class="panel stack" style="border-color:var(--bad)"><div class="eyebrow" style="color:var(--bad)">Se borrará tu partida guardada</div>
-     <p>Vas a empezar con <b>${esc(TEAM_DEFS[S.confirm].name)}</b>. La partida en curso (<b>${esc(savedLabel())}</b>) se perderá y no se puede recuperar.</p>
-     <div class="row"><button class="btn primary" data-act="pickteam" data-i="${S.confirm}" style="background:var(--bad);border-color:var(--bad);color:#fff">Empezar y borrar la anterior</button><button class="btn" data-act="cancelpick">Cancelar</button><button class="btn" data-act="continue">Continuar la guardada</button></div></div>`:''}
+   <div class="row" style="justify-content:space-between"><div><div class="eyebrow">Nueva partida · ${S.pending?(S.pending.type==='single'?'Carrera suelta en '+esc(TRACKS[S.pending.track].place)+(S.pending.year?' · '+esc(calendarFor(S.pending)[0].name)+' '+S.pending.year+' con su tiempo real':''):calLabel(S.pending)+' · '+calendarFor(S.pending).length+' GP'):''}</div><h2>Elige tu escudería</h2></div><button class="btn sm" data-act="choose">Volver</button></div>
+   ${S.confirm!=null&&hasSaved()?`<div class="modal-bg"><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mdl-t" aria-describedby="mdl-d">
+     <div class="eyebrow" id="mdl-t" style="color:var(--bad)">Se borrará tu partida guardada</div>
+     <p id="mdl-d">Vas a empezar con <b>${esc(TEAM_DEFS[S.confirm].name)}</b>. La partida en curso (<b>${esc(savedLabel())}</b>) se perderá y no se puede recuperar.</p>
+     <div class="modal-acts"><button class="btn primary" data-act="pickteam" data-i="${S.confirm}" style="background:var(--bad);border-color:var(--bad);color:#fff">Empezar y borrar la anterior</button><button class="btn" data-act="cancelpick">Cancelar</button><button class="btn" data-act="continue">Continuar la guardada</button></div>
+   </div></div>`:''}
    <p class="muted">Cuanto más modesto el equipo, menos presupuesto y peor coche, pero también menos exigencia de la directiva.</p>
    <div class="teams">${TEAM_DEFS.map((t,i)=>{const ds=[DRIVER_DEFS[i*2],DRIVER_DEFS[i*2+1]];
     const bar=(l,v)=>`<span>${l}</span><div class="meter"><i style="width:${clamp((v-60)/35*100,4,100)}%"></i></div><b>${v}</b>`;
@@ -1781,6 +1798,8 @@ function render(){
   else if(p==='mode')html=viewMode();
   else{const v={hq:viewHQ,practice:viewPractice,quali:viewQuali,strategy:viewStrategy,race:viewRace,results:viewResults,season:viewSeason,fired:viewFired,singleEnd:viewSingleEnd}[p];html=topBar()+`<main class="wrap gut">${v()}</main>`;}
   app.innerHTML=html;
+  const mdl=document.querySelector('.modal');document.documentElement.style.overflow=mdl?'hidden':'';
+  if(mdl)(mdl.querySelector('[data-act=cancelpick]')||mdl.querySelector('button')).focus();   // foco en la opción segura
   document.querySelectorAll('canvas.trk').forEach(drawStatic);
   if(p==='race'){updateRaceUI();if(!rafId){lastTs=0;rafId=requestAnimationFrame(raceLoop);}}
 }
@@ -1795,7 +1814,7 @@ const actions={
     stopLoop();R=null;SHEET.open=false;renderSheet();clearToasts();S={phase:'intro'};render();window.scrollTo(0,0);
   },
   choose:()=>{stopLoop();R=null;S={phase:'mode'};render();window.scrollTo(0,0);},
-  pickmode:el=>{const k=el.dataset.kind;S={phase:'teams',pending:k==='year'?{type:'year',year:+el.dataset.v}:k==='single'?{type:'single',track:el.dataset.v}:{type:'classic'}};render();window.scrollTo(0,0);},
+  pickmode:el=>{const k=el.dataset.kind;S={phase:'teams',pending:k==='year'?{type:'year',year:+el.dataset.v}:k==='single'?Object.assign({type:'single',track:el.dataset.v},el.dataset.year?{year:+el.dataset.year,round:+el.dataset.round}:{}):{type:'classic'}};render();window.scrollTo(0,0);},
   again:()=>{const cal=S.cal,ti=S.player;S={phase:'teams',pending:cal};newGame(ti);},
   continue:()=>{S=JSON.parse(JSON.stringify(saved));setCalendar();render();},
   // si hay una partida guardada, pedir confirmación antes de sustituirla
@@ -1855,6 +1874,12 @@ const actions={
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=actions[el.dataset.act];if(f)f(el,e);});
 document.addEventListener('keydown',e=>{
+  const mdl=document.querySelector('.modal');
+  if(mdl){
+    if(e.key==='Tab'){const bs=[...mdl.querySelectorAll('button')],i=bs.indexOf(document.activeElement);e.preventDefault();bs[(i+(e.shiftKey?bs.length-1:1)+bs.length)%bs.length].focus();}
+    if(e.key==='Escape')e.preventDefault();   // hay que elegir una opción
+    return;
+  }
   if(SHEET.open){if(e.key==='Escape'){e.preventDefault();closeSheet();}return;}
   const up=e.key==='+'||e.code==='NumpadAdd'||(e.key==='='&&!e.shiftKey),down=e.key==='-'||e.code==='NumpadSubtract';
   if(up||down){

@@ -8,9 +8,11 @@ Esta guía cuenta lo que necesitas saber para jugar a **Muro de Boxes**. Si quie
 2. Elige qué correr:
    - **Temporada completa**: el calendario real de un año entre 2020 y 2026, con sus fechas (de 17 a 24 grandes premios), o la **Clásica** de 10 carreras. Al terminar puedes seguir con el año siguiente.
    - **Carrera suelta**: un solo fin de semana en cualquiera de los 32 circuitos. No hay directiva ni presupuesto que gestionar.
+     - Pulsando un **año** de la tarjeta corres ese gran premio concreto con sus datos reales: nombre, fecha, vueltas y el tiempo que hizo ese día.
+     - Pulsando el circuito, el tiempo sale al azar.
 3. Elige escudería. Los equipos de arriba tienen mejor coche y más dinero, pero la directiva les exige más. Debajo del nombre ves el objetivo de la directiva (posición en el campeonato de constructores).
 
-Solo hay una partida guardada. Si ya tienes una y empiezas otra, el juego te avisa y te pide confirmación antes de borrarla.
+Solo hay una partida guardada. Si ya tienes una y eliges equipo para otra, aparece una ventana que no se puede cerrar sin elegir: **Empezar y borrar la anterior**, **Cancelar** o **Continuar la guardada**.
 
 En cualquier momento puedes pulsar **⌂ Menú** (arriba) para volver al inicio: la partida queda guardada. Si lo haces en plena carrera, te pide confirmar porque esa carrera se pierde (al continuar vuelves a la pantalla de estrategia).
 

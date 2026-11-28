@@ -140,7 +140,7 @@ Limitada entre 3 % y 92 %. `ventaja` es cuánto antes habría acabado la vuelta.
 
 ### Tiempo real de ese día (opcional)
 
-- **Cuándo se aplica:** solo en las temporadas por año y con la casilla «Tiempo real de ese día» de la sede marcada (desmarcada por defecto). Si no hay datos de ese GP, o en la Clásica y la carrera suelta, el tiempo sale al azar como arriba.
+- **Cuándo se aplica:** en las temporadas por año, con la casilla «Tiempo real de ese día» de la sede marcada (desmarcada por defecto), y siempre en una carrera suelta elegida por año. Si no hay datos de ese GP, en la Clásica o en una carrera suelta sin año, el tiempo sale al azar como arriba.
 - **De dónde sale cada GP** (constante `REAL_WX`):
   - `w0`: humedad al salir;
   - `seg`: hasta 3 tramos de lluvia `[desde, hasta, humedad máxima]`, en fracción de carrera;
