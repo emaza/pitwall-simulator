@@ -1730,7 +1730,7 @@ function renderCtrls(live){
 }
 function renderOverlay(){
   let ov='';
-  if(!R.started)ov=`<div class="overlay"><div class="box"><div class="lights" aria-hidden="true"><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i></div><h2>Coches en parrilla</h2><p class="muted">A velocidad 1× cada vuelta dura lo mismo que en la realidad. Usa 4×, 16× o 60× para acelerar.</p><button class="btn primary big" data-act="go">Apagar semáforos</button></div></div>`;
+  if(!R.started)ov=`<div class="overlay"><div class="box"><div class="lights" aria-hidden="true"><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i></div><h2>Coches en parrilla</h2><p class="muted">A velocidad 1× cada vuelta dura lo mismo que en la realidad. Usa 4×, 16× o 60× para acelerar.</p><button class="btn primary big" data-act="go">Salida</button></div></div>`;
   else if(R.done){const top=running().slice(0,3);ov=`<div class="overlay"><div class="box"><div class="eyebrow">Bandera a cuadros</div><div class="podium">${top.map((car,i)=>`<div style="--tc:${car.team.color}"><span class="lbl">P${i+1}</span><b>${car.d.code}</b><span class="muted" style="font-size:12px">${car.team.short}</span></div>`).join('')}</div><button class="btn primary big" data-act="results">Ver resultados</button></div></div>`;}
   $('#overlay').innerHTML=ov;
 }
@@ -1893,7 +1893,15 @@ const actions={
       if(op==='del')pl.stops.splice(i,1);}
     pl.stops.sort((a,b)=>a.lap-b.lap);save();render();},
   race:()=>{startRace();window.scrollTo(0,0);},
-  go:()=>{if(!R||R.started)return;R.started=true;R.paused=false;R.clock=0;computeLap();updateRaceUI();},
+  // salida: los cinco semáforos se apagan uno a uno y, al apagarse el último, empieza la carrera
+  go:()=>{if(!R||R.started||R.starting)return;const r=R;r.starting=true;
+    document.querySelectorAll('[data-act=go],#playbtn').forEach(b=>b.disabled=true);
+    const ls=[...document.querySelectorAll('#overlay .lights i')];let k=0;
+    const step=()=>{if(R!==r)return;
+      if(k<ls.length){ls[k++].classList.remove('lit');setTimeout(step,k<ls.length?550:350);return;}
+      r.starting=false;r.started=true;r.paused=false;r.clock=0;computeLap();
+      document.querySelectorAll('#playbtn').forEach(b=>b.disabled=false);updateRaceUI();};
+    setTimeout(step,450);},
   pause:()=>{if(!R)return;if(!R.started){actions.go();return;}if(R.finished){processResults();return;}R.paused=!R.paused;updateRaceUI();},
   speed:el=>{R.speed=+el.dataset.v;if(R.started&&!R.done)R.paused=false;updateRaceUI();},
   mode:el=>{const car=R.pc[+el.dataset.car];car.mode=el.dataset.v;updateRaceUI();},
