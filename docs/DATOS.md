@@ -45,7 +45,18 @@ Sin dependencias: usan el runner integrado de Node (versión 20 o posterior). `t
 - `tests/logic.test.js`: datos coherentes, calendarios, física (desgaste y agua), escape de HTML y azar reproducible.
 - `tests/game.test.js`: guardado (la carrera suelta no toca la temporada; la temporada terminada se borra) y una carrera completa con azar fijado, que debe dar exactamente el orden de llegada de referencia. Si se cambia la lógica de carrera a propósito, hay que actualizar esa referencia.
 
-Una GitHub Action (`.github/workflows/test.yml`) los ejecuta en cada PR.
+## Formato del código
+
+El código se formatea con [Prettier](https://prettier.io/) (configuración en `.prettierrc.json`: comillas simples, líneas de hasta 100 caracteres). Después de editar:
+
+```sh
+npm run format          # formatea js/, css/, tests/ e index.html
+npm run format:check    # solo comprueba
+```
+
+Los datos (`data/`), `tools/` y los `.md` no se formatean (`.prettierignore`). Las plantillas de HTML dentro de los textos de JavaScript se dejan como están, porque cambiar sus espacios podría cambiar lo que se ve.
+
+Una GitHub Action (`.github/workflows/test.yml`) ejecuta los tests y comprueba el formato en cada PR.
 
 ## Guardado
 

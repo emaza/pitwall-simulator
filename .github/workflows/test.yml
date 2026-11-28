@@ -19,3 +19,5 @@ jobs:
         run: for f in data/*.json; do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))"; done
       - name: Tests
         run: npm test
+      - name: Formato (Prettier)
+        run: npm run format:check

@@ -1,0 +1,4 @@
+# datos generados o grandes: no se formatean
+data/
+tools/
+*.md
