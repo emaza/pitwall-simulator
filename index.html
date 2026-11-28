@@ -1917,7 +1917,9 @@ const actions={
   next:()=>afterResults(),
   newseason:()=>newSeason(),
 };
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=actions[el.dataset.act];if(f)f(el,e);});
+// el aviso «¿Salir? Se pierde la carrera» solo dura hasta la siguiente acción: cualquier otro clic o tecla lo devuelve a «Menú»
+function disarmMenu(keep){document.querySelectorAll('[data-act=menu][data-armed="1"]').forEach(b=>{if(b===keep)return;delete b.dataset.armed;b.textContent='⌂ Menú';});}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');disarmMenu(el&&el.dataset.act==='menu'?el:null);if(!el||el.disabled)return;const f=actions[el.dataset.act];if(f)f(el,e);});
 const SND_TXT={imp:'Sonido de las notificaciones importantes',track:'Sonido de los coches',radio:'Sonido de las notificaciones de radio'};
 function sndBtn(ch,cls){const on=sndOn(ch);
   return `<button class="btn sm sndbtn${cls?' '+cls:''}" data-act="sound" data-ch="${ch}" title="${SND_TXT[ch]}: ${on?'activado':'silenciado'}" aria-label="${SND_TXT[ch]}" aria-pressed="${on}">${on?'🔊':'🔇'}</button>`;}
@@ -1929,6 +1931,7 @@ function toggleSound(ch){
   if(pv){sndInit();setTimeout(()=>{if(pv==='track'){SND.lastPass=0;sndPass(false);}else sndRadio(pv==='imp');},50);}
   document.querySelectorAll('.sndbtn').forEach(b=>{const c=[...b.classList].find(x=>x.startsWith('snd-'));b.outerHTML=sndBtn(b.dataset.ch,c);});}
 document.addEventListener('keydown',e=>{
+  if(!['Shift','Control','Alt','Meta','Tab'].includes(e.key))disarmMenu();
   const mdl=document.querySelector('.modal');
   if(mdl){
     if(e.key==='Tab'){const bs=[...mdl.querySelectorAll('button')],i=bs.indexOf(document.activeElement);e.preventDefault();bs[(i+(e.shiftKey?bs.length-1:1)+bs.length)%bs.length].focus();}
