@@ -1,7 +1,17 @@
 import { SEASONS } from './data.js';
-import { clamp, fmtLap, num, rand, randInt } from './util.js';
+import { clamp, formatLapTime, formatNumber, rand, randInt } from './util.js';
 import { CIRCUITS, setCalendar } from './calendar.js';
-import { EXP, POINTS, PT, race, game, carRank, save, setRace, standingsTeams } from './state.js';
+import {
+  EXPECTED_POINTS,
+  POINTS,
+  playerTeam,
+  race,
+  game,
+  carRank,
+  save,
+  setRace,
+  standingsTeams,
+} from './state.js';
 import { generateObjective, checkObjective } from './game.js';
 import { classification } from './race.js';
 import { render } from './ui.js';
@@ -23,7 +33,7 @@ function gapText(car, position, leader, averageLap) {
   if (car.dnf) return 'Abandono · ' + car.why;
   if (position === 0) {
     // tiempo total del ganador: 1h 32:15,123
-    return fmtLap(car.total).replace(/^(\d+):/, (match, minutes) => {
+    return formatLapTime(car.total).replace(/^(\d+):/, (match, minutes) => {
       const hours = Math.floor(minutes / 60);
       return hours + 'h ' + String(minutes % 60).padStart(2, '0') + ':';
     });
@@ -33,7 +43,7 @@ function gapText(car, position, leader, averageLap) {
     const lapsDown = Math.floor(gap / averageLap);
     return '+' + lapsDown + (lapsDown === 1 ? ' vuelta' : ' vueltas');
   }
-  return '+' + num(gap, 3) + ' s';
+  return '+' + formatNumber(gap, 3) + ' s';
 }
 
 // puntos de la directiva por la posición en el campeonato frente al objetivo
@@ -92,7 +102,7 @@ export function processResults() {
   // dinero: patrocinio, premio por puntos, bonus del objetivo, gastos y reparaciones
   const myResults = results.filter(entry => entry.ti === game.player);
   const myPoints = myResults.reduce((sum, entry) => sum + entry.pts, 0);
-  const myTeam = PT();
+  const myTeam = playerTeam();
   const objectiveMet = checkObjective(game.objective, results);
   const repairs =
     myResults.filter(entry => entry.dnf && entry.why === 'Accidente').length * CRASH_REPAIR +
@@ -108,7 +118,7 @@ export function processResults() {
   game.money += moneyTotal;
 
   // directiva: puntos frente a los esperados, objetivo y posición en el campeonato
-  const expectedPoints = EXP[clamp(game.target - 1, 0, 9)];
+  const expectedPoints = EXPECTED_POINTS[clamp(game.target - 1, 0, 9)];
   const standingsPosition = standingsTeams().indexOf(game.player) + 1;
   const boardChange = Math.round(
     clamp(((myPoints - expectedPoints) / Math.max(4, expectedPoints)) * 5, -6, 8) +
@@ -235,7 +245,7 @@ export function newSeason() {
     driver.podiums = 0;
     driver.morale = Math.round((driver.morale + 72) / 2);
   });
-  game.money += PT().money * 0.5 + seasonEnd.prize;
+  game.money += playerTeam().money * 0.5 + seasonEnd.prize;
   game.target = Math.max(1, Math.min(seasonEnd.pos, game.target));
   // los proyectos en marcha siguen: se descuenta la temporada que ha pasado
   game.projects = game.projects.map(project => ({

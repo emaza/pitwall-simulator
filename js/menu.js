@@ -1,6 +1,15 @@
 import { $, clamp } from './util.js';
 import { CIRCUITS, PREFS, savePrefs, setCalendar } from './calendar.js';
-import { SND, SND_CH, SND_KEY, sndAny, sndInit, sndOn, sndPass, sndRadio } from './sound.js';
+import {
+  SND,
+  SND_CH,
+  SND_KEY,
+  isAnySoundOn,
+  sndInit,
+  isSoundOn,
+  sndPass,
+  sndRadio,
+} from './sound.js';
 import { race, game, save } from './state.js';
 import { ensureWeekendSetup } from './game.js';
 import { buildStrategies } from './strategy.js';
@@ -16,8 +25,8 @@ export const SND_LBL = [
 ];
 export function menuHTML() {
   const lose = game.phase === 'race' && race && race.started && !race.finished;
-  return `<h4><span aria-hidden="true">${sndAny() ? '🔊' : '🔇'}</span>Sonido</h4>
-    ${SND_LBL.map(([ch, l]) => `<label class="chk"><input type="checkbox" data-snd="${ch}" ${sndOn(ch) ? 'checked' : ''}> ${l}</label>`).join('')}
+  return `<h4><span aria-hidden="true">${isAnySoundOn() ? '🔊' : '🔇'}</span>Sonido</h4>
+    ${SND_LBL.map(([ch, l]) => `<label class="chk"><input type="checkbox" data-snd="${ch}" ${isSoundOn(ch) ? 'checked' : ''}> ${l}</label>`).join('')}
     <hr>${lose ? '<button class="btn sm danger" data-act="exit">✕ Cancelar carrera</button><p class="mwarn">Se pierde la carrera.</p>' : '<button class="btn sm" data-act="exit">⌂ Ir al inicio</button>'}`;
 }
 export function openMenu(btn) {
@@ -44,12 +53,13 @@ export function closeMenu() {
   MENU = null;
 }
 export function syncMenu() {
-  if (MENU) MENU.el.querySelectorAll('[data-snd]').forEach(i => (i.checked = sndOn(i.dataset.snd)));
-  if (MENU) MENU.el.querySelector('h4 span').textContent = sndAny() ? '🔊' : '🔇';
+  if (MENU)
+    MENU.el.querySelectorAll('[data-snd]').forEach(i => (i.checked = isSoundOn(i.dataset.snd)));
+  if (MENU) MENU.el.querySelector('h4 span').textContent = isAnySoundOn() ? '🔊' : '🔇';
 }
 document.addEventListener('change', e => {
   const ch = e.target.dataset && e.target.dataset.snd;
-  if (ch && e.target.checked !== sndOn(ch)) toggleSound(ch);
+  if (ch && e.target.checked !== isSoundOn(ch)) toggleSound(ch);
 });
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
@@ -69,13 +79,13 @@ document.addEventListener('click', e => {
 );
 // con canal: cambia solo ese; sin canal (tecla M): si suena algo se silencia todo, si no se activa todo
 export function toggleSound(ch) {
-  if (ch) PREFS[SND_KEY[ch]] = !sndOn(ch);
+  if (ch) PREFS[SND_KEY[ch]] = !isSoundOn(ch);
   else {
-    const on = !sndAny();
+    const on = !isAnySoundOn();
     SND_CH.forEach(c => (PREFS[SND_KEY[c]] = on));
   }
   savePrefs();
-  const pv = ch ? (sndOn(ch) ? ch : null) : sndAny() ? 'imp' : null;
+  const pv = ch ? (isSoundOn(ch) ? ch : null) : isAnySoundOn() ? 'imp' : null;
   if (pv) {
     sndInit();
     setTimeout(() => {

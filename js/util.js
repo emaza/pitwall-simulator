@@ -1,6 +1,6 @@
 export const app = document.getElementById('app');
 export const root = document.documentElement;
-export const KEY = 'muro-de-boxes-v1';
+export const SAVE_KEY = 'muro-de-boxes-v1';
 
 /* ---------- utilidades ---------- */
 // azar del juego: una sola fuente, sustituible para pruebas con resultados reproducibles (setRandom).
@@ -21,11 +21,11 @@ export const gauss = () => {
   while (!v) v = rnd();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 };
-export const esc = s =>
+export const escapeHtml = s =>
   String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-export const num = (x, d = 1) => x.toFixed(d).replace('.', ',');
-export const fmtM = x => (x < 0 ? '−' : '') + num(Math.abs(x), 1) + ' M€';
-export const fmtLap = s => {
+export const formatNumber = (x, d = 1) => x.toFixed(d).replace('.', ',');
+export const formatMoney = x => (x < 0 ? '−' : '') + formatNumber(Math.abs(x), 1) + ' M€';
+export const formatLapTime = s => {
   if (!isFinite(s)) return '—';
   const m = Math.floor(s / 60);
   return m + ':' + (s - m * 60).toFixed(3).padStart(6, '0').replace('.', ',');

@@ -1,5 +1,5 @@
-import { gauss, num, rand, randInt, rnd } from './util.js';
-import { MODES, race, TYRES, circuitLife, perf } from './state.js';
+import { gauss, formatNumber, rand, randInt, rnd } from './util.js';
+import { MODES, race, TYRES, tyreLifeAt, carPerformance } from './state.js';
 import { estimateRaceTime } from './strategy.js';
 import { PIT_LANE, boxPosition, cancelNextPlanned, radio } from './race.js';
 /* ---------- física ---------- */
@@ -75,7 +75,7 @@ export function lapTime(car, lap) {
   // coche (95 = referencia), piloto (más lento en mojado), moral y reglaje
   let time =
     circuit.base +
-    (95 - perf(car.team, circuit)) * 0.065 +
+    (95 - carPerformance(car.team, circuit)) * 0.065 +
     (95 - driver.pace) * 0.035 * (1 + race.wet * 0.6) -
     (driver.morale - 70) * 0.004 +
     car.setupPen;
@@ -166,9 +166,9 @@ export function logDecision(category, cars, text) {
 export function twoStopAdvantage(circuit) {
   if (circuit._stopDelta != null) return circuit._stopDelta;
   const tyreLives = {
-    S: circuitLife('S', circuit, AVERAGE_TYRE_SKILL),
-    M: circuitLife('M', circuit, AVERAGE_TYRE_SKILL),
-    H: circuitLife('H', circuit, AVERAGE_TYRE_SKILL),
+    S: tyreLifeAt('S', circuit, AVERAGE_TYRE_SKILL),
+    M: tyreLifeAt('M', circuit, AVERAGE_TYRE_SKILL),
+    H: tyreLifeAt('H', circuit, AVERAGE_TYRE_SKILL),
   };
   const totalLaps = circuit.laps;
   let bestOneStop = Infinity;
@@ -233,7 +233,7 @@ function otherCompoundForRule(chosen, lapsLeft, lifeOf) {
  */
 export function chooseDryTyre(car, lapsLeft) {
   const circuit = race.circuit;
-  const lifeOf = tyreKey => circuitLife(tyreKey, circuit, car.driver.tyre);
+  const lifeOf = tyreKey => tyreLifeAt(tyreKey, circuit, car.driver.tyre);
   // la IA con plan de 2 paradas reparte las vueltas que quedan entre las tandas que le faltan
   const stintsLeft = !car.player && car.targetStops ? Math.max(1, car.targetStops - car.stops) : 1;
   const lapsPerStint = Math.ceil(lapsLeft / stintsLeft);
@@ -479,7 +479,7 @@ export function aiStrategy(car, lap, lapsLeft) {
       logDecision(
         'strat',
         [car, carAhead],
-        `${code}: ${aheadCode} (a ${num(car.gapAhead)} s delante) para; gomas al ${formatPercent(car.wear)} → overcut hasta la V${car.ocUntil} (prob. ${formatPercent(overcutChance)}, dado ${formatPercent(roll)}).`
+        `${code}: ${aheadCode} (a ${formatNumber(car.gapAhead)} s delante) para; gomas al ${formatPercent(car.wear)} → overcut hasta la V${car.ocUntil} (prob. ${formatPercent(overcutChance)}, dado ${formatPercent(roll)}).`
       );
       race.lapMsgs.push({ car, duel: duel, type: 'ocStart' });
       return null;
@@ -508,7 +508,7 @@ export function aiStrategy(car, lap, lapsLeft) {
       TYRES[carAhead.tyre].pace -
       TYRES[newTyre].pace;
     const gapToBeat = car.gapAhead + 0.15;
-    const summary = `${code} evalúa undercut sobre ${aheadCode}: hueco ${num(car.gapAhead)} s; ganancia estimada ${num(gainPerLap, 2)} s/v × 1,4 = ${num(gainPerLap * 1.4, 2)} s frente a ${num(gapToBeat, 2)} s necesarios`;
+    const summary = `${code} evalúa undercut sobre ${aheadCode}: hueco ${formatNumber(car.gapAhead)} s; ganancia estimada ${formatNumber(gainPerLap, 2)} s/v × 1,4 = ${formatNumber(gainPerLap * 1.4, 2)} s frente a ${formatNumber(gapToBeat, 2)} s necesarios`;
     if (gainPerLap * 1.4 > gapToBeat) {
       const undercutChance = 0.3 + 0.5 * car.ucAgg;
       const roll = rnd();
@@ -552,13 +552,13 @@ export function duelMessages(lap) {
     const target = duel.tgt;
     if (target.player)
       radio(
-        `¡Undercut de ${tag(attacker)} sobre ${target.driver.code}! Ha entrado a boxes a ${num(duel.gap)} s. Si no cubrimos pronto, nos adelantará en la parada.`,
+        `¡Undercut de ${tag(attacker)} sobre ${target.driver.code}! Ha entrado a boxes a ${formatNumber(duel.gap)} s. Si no cubrimos pronto, nos adelantará en la parada.`,
         'bad',
         { at, pause: true }
       );
     else if (attacker.player)
       radio(
-        `${attacker.driver.code} intenta el undercut sobre ${tag(target)}, que va ${num(duel.gap)} s delante.`,
+        `${attacker.driver.code} intenta el undercut sobre ${tag(target)}, que va ${formatNumber(duel.gap)} s delante.`,
         'info',
         { at }
       );
@@ -625,7 +625,7 @@ export function duelMessages(lap) {
     )
       return;
     radio(
-      `${tag(carAhead)}, que iba ${num(car.gapAhead)} s delante de ${car.driver.code}, entra a boxes. Si alargamos la tanda con aire limpio podemos intentar el overcut.`,
+      `${tag(carAhead)}, que iba ${formatNumber(car.gapAhead)} s delante de ${car.driver.code}, entra a boxes. Si alargamos la tanda con aire limpio podemos intentar el overcut.`,
       'info',
       { at: pitEntryTime(carAhead, lap) }
     );
@@ -647,7 +647,7 @@ export function duelMessages(lap) {
       logDecision(
         'strat',
         [duel.att, duel.tgt],
-        `Duelo resuelto: el ${duel.kind === 'uc' ? 'undercut' : 'overcut'} de ${duel.att.driver.code} sobre ${duel.tgt.driver.code} ${worked ? 'HA FUNCIONADO' : 'ha fallado'} (tras las dos paradas, ${duel.att.driver.code} queda ${num(Math.abs(duel.att.total - duel.tgt.total))} s ${worked ? 'delante' : 'detrás'}).`
+        `Duelo resuelto: el ${duel.kind === 'uc' ? 'undercut' : 'overcut'} de ${duel.att.driver.code} sobre ${duel.tgt.driver.code} ${worked ? 'HA FUNCIONADO' : 'ha fallado'} (tras las dos paradas, ${duel.att.driver.code} queda ${formatNumber(Math.abs(duel.att.total - duel.tgt.total))} s ${worked ? 'delante' : 'detrás'}).`
       );
       const kindName = duel.kind === 'uc' ? 'undercut' : 'overcut';
       const attacker = duel.att;

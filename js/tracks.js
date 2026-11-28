@@ -1,7 +1,7 @@
 import { TEAM_DEFS, TRACKS } from './data.js';
 import { clamp } from './util.js';
 import { CIRCUITS } from './calendar.js';
-import { sndLead, sndPass } from './sound.js';
+import { soundLatency, sndPass } from './sound.js';
 import { race } from './state.js';
 import { formatProbability } from './physics.js';
 import {
@@ -17,7 +17,7 @@ import { refreshUI } from './sheet.js';
 /* ---------- pistas ---------- */
 // Trazados: proyecto f1-circuits, (c) 2019-2025 Tomislav Bacinger, licencia MIT.
 export const trackCache = {};
-export function crSmooth(P, sub) {
+export function smoothCatmullRom(P, sub) {
   const out = [],
     n = P.length;
   const tj = (a, b) => Math.pow(Math.hypot(b[0] - a[0], b[1] - a[1]), 0.5) || 1e-4;
@@ -47,9 +47,9 @@ export function crSmooth(P, sub) {
   return out;
 }
 export function getTrack(ci) {
-  return getTrackKey(CIRCUITS[ci].track);
+  return getTrackByKey(CIRCUITS[ci].track);
 }
-export function getTrackKey(key) {
+export function getTrackByKey(key) {
   if (trackCache[key]) return trackCache[key];
   const raw = TRACKS[key].pts,
     cfg = {};
@@ -57,7 +57,7 @@ export function getTrackKey(key) {
   for (let i = 0; i < raw.length; i += 2) pts.push([raw[i], raw[i + 1]]);
   if (cfg.shift) pts = pts.slice(cfg.shift).concat(pts.slice(0, cfg.shift));
   if (cfg.rev) pts = [pts[0]].concat(pts.slice(1).reverse());
-  pts = crSmooth(pts, 4);
+  pts = smoothCatmullRom(pts, 4);
   let best = { a: 0, s: 0 };
   for (let a = 0; a < 180; a += 3) {
     const r = (a * Math.PI) / 180,
@@ -142,7 +142,7 @@ export function fitCanvas(cv) {
   ctx.clearRect(0, 0, w, h);
   return { ctx, w, h };
 }
-export const ss = x => {
+export const smoothstep = x => {
   x = clamp(x, 0, 1);
   return x * x * (3 - 2 * x);
 };
@@ -170,7 +170,7 @@ export function trackView(tr, w, h) {
   };
   const lane = (g, extra) => {
     const f = PIT_LANE.fin + g * PIT_LANE.span;
-    const r = g < 0.2 ? ss(g / 0.2) : g > 0.8 ? ss((1 - g) / 0.2) : 1;
+    const r = g < 0.2 ? smoothstep(g / 0.2) : g > 0.8 ? smoothstep((1 - g) / 0.2) : 1;
     return off(f, lw * 1.45 * r + (extra || 0));
   };
   return { P, at, nrm, off, lane, lw };
@@ -258,7 +258,7 @@ export function drawStatic(cv) {
   const { ctx, w, h } = fitCanvas(cv);
   drawTrack(
     ctx,
-    cv.dataset.track ? getTrackKey(cv.dataset.track) : getTrack(+cv.dataset.c),
+    cv.dataset.track ? getTrackByKey(cv.dataset.track) : getTrack(+cv.dataset.c),
     w,
     h,
     0
@@ -404,7 +404,7 @@ export function drawRace() {
   // «fiuu» al cruzar la meta, también en la salida desde la parrilla. Se sabe de antemano cuándo cruza cada coche (fin de su vuelta),
   // así que el sonido se lanza un poco antes, lo que tarda el audio del dispositivo en salir, para que suene justo al pasar
   if (race.started && !race.paused) {
-    const lead = sndLead() * race.speed,
+    const lead = soundLatency() * race.speed,
       now = race.clock;
     race.cars.forEach(car => {
       const n = car.cur,

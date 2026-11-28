@@ -3,7 +3,7 @@ import './helpers/fake-dom.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TRACKS, SEASONS, CLASSIC, TEAM_DEFS, DRIVER_DEFS, GPS } from '../js/data.js';
-import { esc, clamp, setRandom } from '../js/util.js';
+import { escapeHtml, clamp, setRandom } from '../js/util.js';
 import { calendarFor } from '../js/calendar.js';
 import { wearPenalty, wetnessPenalty } from '../js/physics.js';
 import { seeded } from './helpers/seed.js';
@@ -56,10 +56,10 @@ test('física: el desgaste y el agua cuestan tiempo', () => {
 
 test('seguridad: esc neutraliza HTML', () => {
   assert.equal(
-    esc('<img src=x onerror="alert(1)">&'),
+    escapeHtml('<img src=x onerror="alert(1)">&'),
     '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;&amp;'
   );
-  assert.equal(esc(42), '42');
+  assert.equal(escapeHtml(42), '42');
   assert.equal(clamp(5, 0, 3), 3);
 });
 

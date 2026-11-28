@@ -6,11 +6,11 @@ export const SND = { ctx: null, master: null, noise: null, lastPass: 0 };
 export const SND_CH = ['imp', 'track', 'radio'],
   SND_KEY = { imp: 'sndImp', track: 'sndTrack', radio: 'sndRadio' };
 
-export function sndOn(ch) {
+export function isSoundOn(ch) {
   return PREFS[SND_KEY[ch]] !== false;
 }
-export function sndAny() {
-  return SND_CH.some(sndOn);
+export function isAnySoundOn() {
+  return SND_CH.some(isSoundOn);
 }
 export function sndInit() {
   if (SND.ctx) {
@@ -35,7 +35,7 @@ export function sndInit() {
   return SND.ctx;
 }
 export function sndReady(ch) {
-  if (!sndOn(ch)) return null;
+  if (!isSoundOn(ch)) return null;
   const c = SND.ctx;
   if (!c || c.state !== 'running') return null;
   return c;
@@ -139,7 +139,7 @@ export function sndRadio(important) {
   if (important) sndTone(c, dst, 1760, t + 0.15, 0.09, 0.14);
 }
 // retraso de la salida de audio del dispositivo (en móviles y con Bluetooth puede pasar de 0,1 s): los sonidos se adelantan esa cantidad para ir a la vez que la imagen
-export function sndLead() {
+export function soundLatency() {
   const c = SND.ctx;
   if (!c) return 0;
   return clamp((c.outputLatency || 0) + (c.baseLatency || 0), 0, 0.5);
@@ -154,7 +154,7 @@ export function sndLight() {
   document.addEventListener(
     ev,
     () => {
-      if (sndAny()) sndInit();
+      if (isAnySoundOn()) sndInit();
     },
     true
   )

@@ -1,5 +1,14 @@
 import { REAL_WX } from './data.js';
-import { clamp, esc, fmtLap, num, pick, rand, randInt, rnd } from './util.js';
+import {
+  clamp,
+  escapeHtml,
+  formatLapTime,
+  formatNumber,
+  pick,
+  rand,
+  randInt,
+  rnd,
+} from './util.js';
 import { CIRCUITS } from './calendar.js';
 import { sndRadio } from './sound.js';
 import { MODES, race, game, TYRES, save, setRace, teamDrivers } from './state.js';
@@ -201,26 +210,26 @@ function logRaceStart(weekend, circuit) {
     logDecision(
       'race',
       null,
-      `Clima real del ${circuit.name} ${circuit.date ? circuit.date.slice(0, 4) : ''}: ${realWeatherText(realWeather, circuit.laps)}${realWeather.track != null ? `; pista ${realWeather.track} °C → desgaste de los slicks ×${num(trackTempWearFactor(realWeather.track), 2)}` : ''}.`
+      `Clima real del ${circuit.name} ${circuit.date ? circuit.date.slice(0, 4) : ''}: ${realWeatherText(realWeather, circuit.laps)}${realWeather.track != null ? `; pista ${realWeather.track} °C → desgaste de los slicks ×${formatNumber(trackTempWearFactor(realWeather.track), 2)}` : ''}.`
     );
   }
   logDecision(
     'race',
     null,
-    `Circuito: ${circuit.place}, ${circuit.laps} v., facilidad para adelantar ${num(circuit.pass, 2)}, desgaste ×${num(circuit.wear, 2)}, prob. de Safety Car ${formatProbability(circuit.sc)} por vuelta, pérdida en el carril de boxes ${num(circuit.pitLoss, 1)} s (${circuit.pitLossReal} s en la carrera real de ${circuit.realLaps} v., escalada a ${circuit.laps} v.) + la parada. Humedad inicial ${formatPercent(race.wet)}.`
+    `Circuito: ${circuit.place}, ${circuit.laps} v., facilidad para adelantar ${formatNumber(circuit.pass, 2)}, desgaste ×${formatNumber(circuit.wear, 2)}, prob. de Safety Car ${formatProbability(circuit.sc)} por vuelta, pérdida en el carril de boxes ${formatNumber(circuit.pitLoss, 1)} s (${circuit.pitLossReal} s en la carrera real de ${circuit.realLaps} v., escalada a ${circuit.laps} v.) + la parada. Humedad inicial ${formatPercent(race.wet)}.`
   );
   race.cars.forEach(car => {
     if (car.player)
       logDecision(
         'race',
         car,
-        `${car.driver.code} (tú): sale P${car.grid + 1} con ${tyreNameLower(car.tyre)}; carga ${ensureWeekendSetup(weekend).setupD[car.di % 2]} y le va mejor ${weekend.idealD[car.di % 2]}: ${setupDistance(car.di % 2)} puntos fuera (+${num(car.setupPen, 2)} s/v); plan: ${car.plan.length ? car.plan.map(stop => 'V' + stop.lap + ' → ' + tyreNameLower(stop.tyre)).join(', ') : 'sin paradas'}.`
+        `${car.driver.code} (tú): sale P${car.grid + 1} con ${tyreNameLower(car.tyre)}; carga ${ensureWeekendSetup(weekend).setupD[car.di % 2]} y le va mejor ${weekend.idealD[car.di % 2]}: ${setupDistance(car.di % 2)} puntos fuera (+${formatNumber(car.setupPen, 2)} s/v); plan: ${car.plan.length ? car.plan.map(stop => 'V' + stop.lap + ' → ' + tyreNameLower(stop.tyre)).join(', ') : 'sin paradas'}.`
       );
     else
       logDecision(
         'race',
         car,
-        `${car.driver.code} (${car.team.short}): sale P${car.grid + 1} con ${tyreNameLower(car.tyre)}; plan de ${car.targetStops} ${car.targetStops === 1 ? 'parada' : 'paradas'} (en este circuito 2 paradas ${twoStopAdvantage(circuit) < 0 ? 'ganan' : 'pierden'} ~${num(Math.abs(twoStopAdvantage(circuit)), 1)} s → prob. de elegir 2: ${formatPercent(car.p2)}); para cuando sus gomas llegan al ${formatPercent(car.thresh)}; reacciona a la lluvia con +${formatPercent(car.react)} de margen; agresividad undercut ${formatPercent(car.ucAgg)}, overcut ${formatPercent(car.ocAgg)}; reglaje +${num(car.setupPen, 2)} s/v.`
+        `${car.driver.code} (${car.team.short}): sale P${car.grid + 1} con ${tyreNameLower(car.tyre)}; plan de ${car.targetStops} ${car.targetStops === 1 ? 'parada' : 'paradas'} (en este circuito 2 paradas ${twoStopAdvantage(circuit) < 0 ? 'ganan' : 'pierden'} ~${formatNumber(Math.abs(twoStopAdvantage(circuit)), 1)} s → prob. de elegir 2: ${formatPercent(car.p2)}); para cuando sus gomas llegan al ${formatPercent(car.thresh)}; reacciona a la lluvia con +${formatPercent(car.react)} de margen; agresividad undercut ${formatPercent(car.ucAgg)}, overcut ${formatPercent(car.ocAgg)}; reglaje +${formatNumber(car.setupPen, 2)} s/v.`
       );
   });
 }
@@ -298,7 +307,7 @@ export function toast(message) {
   if (!box) return;
   const element = document.createElement('div');
   element.className = 'toast ' + message.kind;
-  element.innerHTML = `<span class="lv">V${message.lap}</span><span>${esc(message.text)}</span>`;
+  element.innerHTML = `<span class="lv">V${message.lap}</span><span>${escapeHtml(message.text)}</span>`;
   element.addEventListener('click', () => element.remove());
   box.appendChild(element);
   while (box.children.length > 3) box.firstElementChild.remove();
@@ -461,7 +470,7 @@ function registerUndercuts(order, lap) {
     logDecision(
       'strat',
       [car, carAhead],
-      `Duelo: ${car.driver.code} para con ${carAhead.driver.code} a ${num(car.gapAhead)} s delante → cuenta como undercut${car.ucIntent || car.player ? '' : ' (aunque paró por desgaste, no a propósito)'}. Se resolverá cuando ambos hayan parado.`
+      `Duelo: ${car.driver.code} para con ${carAhead.driver.code} a ${formatNumber(car.gapAhead)} s delante → cuenta como undercut${car.ucIntent || car.player ? '' : ' (aunque paró por desgaste, no a propósito)'}. Se resolverá cuando ambos hayan parado.`
     );
   });
 }
@@ -497,7 +506,7 @@ function simulateLapTimes(order, lap, isSafetyCar) {
       );
     }
     // de qué depende el riesgo, para el registro
-    const riskFactors = `regularidad ${driver.cons}, ritmo ${paceMode.label.toLowerCase()}${race.wet > 0.05 ? ', pista ' + formatPercent(race.wet) : ''}${slickCrashRisk(car) > 1 ? ', slicks en mojado ×' + num(slickCrashRisk(car), 1) : ''}${lap === 1 ? ', 1.ª vuelta ×4' : ''}`;
+    const riskFactors = `regularidad ${driver.cons}, ritmo ${paceMode.label.toLowerCase()}${race.wet > 0.05 ? ', pista ' + formatPercent(race.wet) : ''}${slickCrashRisk(car) > 1 ? ', slicks en mojado ×' + formatNumber(slickCrashRisk(car), 1) : ''}${lap === 1 ? ', 1.ª vuelta ×4' : ''}`;
     if (!isSafetyCar) {
       // error de pilotaje: pierde tiempo
       const errorChance =
@@ -513,10 +522,10 @@ function simulateLapTimes(order, lap, isSafetyCar) {
         logDecision(
           'inc',
           car,
-          `${car.driver.code}: error, pierde ${num(loss)} s (prob. ${formatProbability(errorChance)} por vuelta: ${riskFactors}).`
+          `${car.driver.code}: error, pierde ${formatNumber(loss)} s (prob. ${formatProbability(errorChance)} por vuelta: ${riskFactors}).`
         );
         if (car.player)
-          radio(`${car.driver.code} se pasa de frenada y pierde ${num(loss)} s.`, 'warn', {
+          radio(`${car.driver.code} se pasa de frenada y pierde ${formatNumber(loss)} s.`, 'warn', {
             at: lapStart + time * 0.5,
           });
       }
@@ -570,7 +579,7 @@ function simulateLapTimes(order, lap, isSafetyCar) {
       logDecision(
         'pit',
         car,
-        `${car.driver.code}: parada de ${num(pitInfo.stop)} s${pitInfo.slow ? ' (lenta: error de los mecánicos)' : ''}${pitInfo.wait ? ', espera ' + num(pitInfo.wait) + ' s a que su compañero deje el box' : ''}; pierde ${num(pitInfo.total)} s en total${isSafetyCar ? ' (con Safety Car el carril cuesta ×0,55)' : ''}. Mecánicos ${Math.round(car.team.crew)}.`
+        `${car.driver.code}: parada de ${formatNumber(pitInfo.stop)} s${pitInfo.slow ? ' (lenta: error de los mecánicos)' : ''}${pitInfo.wait ? ', espera ' + formatNumber(pitInfo.wait) + ' s a que su compañero deje el box' : ''}; pierde ${formatNumber(pitInfo.total)} s en total${isSafetyCar ? ' (con Safety Car el carril cuesta ×0,55)' : ''}. Mecánicos ${Math.round(car.team.crew)}.`
       );
     }
     car.lapT = time;
@@ -627,7 +636,7 @@ function resolveOvertakes(liveCars, lap, isSafetyCar) {
         logDecision(
           'pass',
           [car, rival],
-          `${car.driver.code}${paceTag(car)} ataca a ${rival.driver.code}${paceTag(rival)}: le habría sacado ${num(timeGained, 2)} s en la vuelta → prob. ${formatPercent(passChance)} = 0,08 + (${num(timeGained, 2)} + 0,1) × facilidad ${num(circuit.pass, 2)}${lap === 1 ? ' × 1,7 (1.ª vuelta)' : ''}${race.wet > 0.3 ? ' × 1,25 (mojado)' : ''}${passLimitText(passChance)}; dado ${formatPercent(roll)} → ${passes ? 'ADELANTA' : 'se queda detrás'}.`
+          `${car.driver.code}${paceTag(car)} ataca a ${rival.driver.code}${paceTag(rival)}: le habría sacado ${formatNumber(timeGained, 2)} s en la vuelta → prob. ${formatPercent(passChance)} = 0,08 + (${formatNumber(timeGained, 2)} + 0,1) × facilidad ${formatNumber(circuit.pass, 2)}${lap === 1 ? ' × 1,7 (1.ª vuelta)' : ''}${race.wet > 0.3 ? ' × 1,25 (mojado)' : ''}${passLimitText(passChance)}; dado ${formatPercent(roll)} → ${passes ? 'ADELANTA' : 'se queda detrás'}.`
         );
         // si falla se queda detrás de este coche, pero sigue delante de los que ya había pasado
         if (!passes) {
@@ -690,7 +699,7 @@ function commitLap(liveCars, lap, isSafetyCar) {
       if (car.lapT < race.fastest.t) {
         race.fastest = { t: car.lapT, car };
         if (car.player && lap > 3)
-          radio(`Vuelta rápida de ${car.driver.code}: ${fmtLap(car.lapT)}.`, 'good', {
+          radio(`Vuelta rápida de ${car.driver.code}: ${formatLapTime(car.lapT)}.`, 'good', {
             at: lapRecord.e,
           });
       }
@@ -712,12 +721,12 @@ function commitLap(liveCars, lap, isSafetyCar) {
 // por qué un coche ha quedado por delante de otro sin adelantarle en pista
 function positionChangeReason(car, other, isSafetyCar) {
   if (other.pitInfo && !car.pitInfo)
-    return `porque ${other.driver.code} entra en boxes (pierde ${num(other.pitInfo.total)} s)`;
+    return `porque ${other.driver.code} entra en boxes (pierde ${formatNumber(other.pitInfo.total)} s)`;
   if (other.pitInfo && car.pitInfo)
-    return `al parar los dos en la misma vuelta: ${car.driver.code} pierde ${num(car.pitInfo.total)} s y ${other.driver.code} ${num(other.pitInfo.total)} s`;
+    return `al parar los dos en la misma vuelta: ${car.driver.code} pierde ${formatNumber(car.pitInfo.total)} s y ${other.driver.code} ${formatNumber(other.pitInfo.total)} s`;
   if (other.punct) return `porque ${other.driver.code} pincha`;
   if (isSafetyCar) return 'durante el Safety Car (reagrupamiento)';
-  return `por ritmo: ${car.driver.code} hace la vuelta en ${num(car.lapT, 2)} s y ${other.driver.code} en ${num(other.lapT, 2)} s`;
+  return `por ritmo: ${car.driver.code} hace la vuelta en ${formatNumber(car.lapT, 2)} s y ${other.driver.code} en ${formatNumber(other.lapT, 2)} s`;
 }
 
 // cambios de posición que no son un adelantamiento en pista: paradas de otros, Safety Car, etc.
@@ -766,7 +775,7 @@ function playerCarsRadio(newOrder, startPositions, lap) {
     if (car.pitInfo) {
       const pitInfo = car.pitInfo;
       radio(
-        `${car.driver.code} para: ${num(pitInfo.stop)} s${pitInfo.wait ? ` (+${num(pitInfo.wait)} s esperando al compañero)` : ''}${pitInfo.slow ? ' — parada lenta' : ''}. Sale P${position} con ${TYRES[car.tyre].name.toLowerCase()}.`,
+        `${car.driver.code} para: ${formatNumber(pitInfo.stop)} s${pitInfo.wait ? ` (+${formatNumber(pitInfo.wait)} s esperando al compañero)` : ''}${pitInfo.slow ? ' — parada lenta' : ''}. Sale P${position} con ${TYRES[car.tyre].name.toLowerCase()}.`,
         pitInfo.slow ? 'bad' : 'info',
         { at, key: 'pit' + car.di + '_' + lap }
       );
@@ -808,7 +817,7 @@ function playerCarsRadio(newOrder, startPositions, lap) {
     if (!TYRES[car.tyre].wet && race.wet > 0.32 && !car.warn.wet) {
       car.warn.wet = true;
       radio(
-        `${car.driver.code} sigue con ${TYRES[car.tyre].name.toLowerCase()}s en pista mojada: pierde unos ${num(wetnessPenalty(car.tyre, race.wet), 0)} s por vuelta y el riesgo de accidente es ${slickCrashRisk(car) > 8 ? 'altísimo' : 'alto'}.`,
+        `${car.driver.code} sigue con ${TYRES[car.tyre].name.toLowerCase()}s en pista mojada: pierde unos ${formatNumber(wetnessPenalty(car.tyre, race.wet), 0)} s por vuelta y el riesgo de accidente es ${slickCrashRisk(car) > 8 ? 'altísimo' : 'alto'}.`,
         'bad',
         { at, cond: () => sameTyres() && race.wet > 0.25 }
       );
@@ -865,7 +874,7 @@ function updateSafetyCar(lap, newOrder, leaderLapStart, crashTime) {
   logDecision(
     'race',
     null,
-    `Safety Car: ${crashTime != null ? 'sale por un accidente' : 'sale por un incidente en pista (prob. ' + formatProbability(circuit.sc * (1 + race.wet * 2)) + ' por vuelta en este circuito' + (race.wet > 0 ? ', ×' + num(1 + race.wet * 2, 2) + ' por el mojado' : '') + ')'}; durará ${race.sc.left} ${race.sc.left === 1 ? 'vuelta' : 'vueltas'} (al azar entre 1 y 3).`
+    `Safety Car: ${crashTime != null ? 'sale por un accidente' : 'sale por un incidente en pista (prob. ' + formatProbability(circuit.sc * (1 + race.wet * 2)) + ' por vuelta en este circuito' + (race.wet > 0 ? ', ×' + formatNumber(1 + race.wet * 2, 2) + ' por el mojado' : '') + ')'}; durará ${race.sc.left} ${race.sc.left === 1 ? 'vuelta' : 'vueltas'} (al azar entre 1 y 3).`
   );
   const leaderLapEnd = Math.min(...newOrder.map(car => car.total));
   // sale unos segundos después del accidente, o en algún punto de la vuelta del líder
@@ -875,7 +884,7 @@ function updateSafetyCar(lap, newOrder, leaderLapStart, crashTime) {
       : leaderLapStart + rand(0.25, 0.85) * (leaderLapEnd - leaderLapStart);
   race.scWin = { from: at, to: Infinity };
   radio(
-    `¡SAFETY CAR! Parar ahora cuesta unos ${num(circuit.pitLoss * 0.55 + 2.4, 0)} s en vez de ${num(circuit.pitLoss + 2.4, 0)}.`,
+    `¡SAFETY CAR! Parar ahora cuesta unos ${formatNumber(circuit.pitLoss * 0.55 + 2.4, 0)} s en vez de ${formatNumber(circuit.pitLoss + 2.4, 0)}.`,
     'sc',
     { at, pause: true }
   );
@@ -1139,14 +1148,14 @@ export function boxNow(car, tyreKey) {
       logDecision(
         'pit',
         car,
-        `${car.driver.code} (tú): parada inmediata pedida antes de la entrada a boxes → ${tyreNameLower(tyreKey)}; ${num(stop.stop)} s de parada${stop.wait ? ' + ' + num(stop.wait) + ' s de espera' : ''}, pierde ${num(stop.total)} s.`
+        `${car.driver.code} (tú): parada inmediata pedida antes de la entrada a boxes → ${tyreNameLower(tyreKey)}; ${formatNumber(stop.stop)} s de parada${stop.wait ? ' + ' + formatNumber(stop.wait) + ' s de espera' : ''}, pierde ${formatNumber(stop.total)} s.`
       );
       radio(
         `Box, box, ${car.driver.code}: entra en boxes en esta vuelta a por ${TYRES[tyreKey].name.toLowerCase()}.`,
         'info'
       );
       radio(
-        `${car.driver.code} para: ${num(stop.stop)} s${stop.wait ? ` (+${num(stop.wait)} s esperando al compañero)` : ''}${stop.slow ? ' — parada lenta' : ''}. Vuelve a pista con ${TYRES[tyreKey].name.toLowerCase()}.`,
+        `${car.driver.code} para: ${formatNumber(stop.stop)} s${stop.wait ? ` (+${formatNumber(stop.wait)} s esperando al compañero)` : ''}${stop.slow ? ' — parada lenta' : ''}. Vuelve a pista con ${TYRES[tyreKey].name.toLowerCase()}.`,
         stop.slow ? 'bad' : 'info',
         { at: lapRecord.e, key: 'pit' + car.di + '_' + drawnLap }
       );

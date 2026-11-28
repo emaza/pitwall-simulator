@@ -74,10 +74,10 @@ export function setCalendar() {
   CIRCUITS = calendarFor(game.cal, !!game.realLaps);
 }
 // preferencias del jugador (no forman parte de la partida)
-export const PKEY = 'muro-de-boxes-prefs';
+export const PREFS_KEY = 'muro-de-boxes-prefs';
 export let PREFS = {};
 try {
-  PREFS = JSON.parse(localStorage.getItem(PKEY) || '{}') || {};
+  PREFS = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {};
 } catch (e) {
   PREFS = {};
 }
@@ -85,6 +85,6 @@ delete PREFS.sound;
 delete PREFS.sndAll; // interruptores de sonido de versiones anteriores
 export function savePrefs() {
   try {
-    localStorage.setItem(PKEY, JSON.stringify(PREFS));
+    localStorage.setItem(PREFS_KEY, JSON.stringify(PREFS));
   } catch (e) {}
 }
