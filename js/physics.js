@@ -50,11 +50,11 @@ export function wetnessPenalty(tyreKey, wetness) {
 // desgaste que gana el neumático en una vuelta (1 = gastado)
 export function wearRate(car) {
   const tyreInfo = TYRES[car.tyre];
-  const circuit = race.c;
+  const circuit = race.circuit;
   const circuitWear = tyreInfo.wet ? 1 : circuit.wear * (race.tempWear || 1);
   let rate = (1 / (tyreInfo.life * (circuit.lifeMul || 1))) * circuitWear;
   rate *= MODES[car.mode].wear; // atacar gasta más, conservar menos
-  rate *= 1.15 - (car.d.tyre / 100) * 0.3; // pilotos finos con las gomas las gastan menos
+  rate *= 1.15 - (car.driver.tyre / 100) * 0.3; // pilotos finos con las gomas las gastan menos
   if (tyreInfo.wet && race.wet < 0.25) rate *= 1 + (0.25 - race.wet) * 7; // gomas de agua en seco se destruyen
   if (!tyreInfo.wet && race.wet > 0.25) rate *= 0.6; // slicks en mojado apenas se gastan
   if (race.sc.active) rate *= 0.3; // detrás del Safety Car casi no se gastan
@@ -67,11 +67,11 @@ export function wearRate(car) {
  * @param {number} lap número de vuelta (1 = la de salida)
  */
 export function lapTime(car, lap) {
-  const circuit = race.c;
+  const circuit = race.circuit;
   if (race.sc.active) return circuit.base * 1.4 + rand(0, 0.3);
   const tyreInfo = TYRES[car.tyre];
   const paceMode = MODES[car.mode];
-  const driver = car.d;
+  const driver = car.driver;
   // coche (95 = referencia), piloto (más lento en mojado), moral y reglaje
   let time =
     circuit.base +
@@ -85,7 +85,7 @@ export function lapTime(car, lap) {
     wearPenalty(car.wear) +
     wetnessPenalty(car.tyre, race.wet) +
     race.wet * 5 +
-    (race.L - lap) * 0.03 * (race.c.perLap || 1) +
+    (race.totalLaps - lap) * 0.03 * (race.circuit.perLap || 1) +
     paceMode.pace;
   // variación de cada vuelta: más en pilotos poco constantes
   time += gauss() * (0.16 + (100 - driver.cons) * 0.006);
@@ -109,7 +109,7 @@ export function lapTime(car, lap) {
  * @param {number} driveTime tiempo de esa vuelta sin la parada
  */
 export function pitStopTime(car, lapStart, driveTime) {
-  const laneLoss = race.c.pitLoss * (race.sc.active ? 0.55 : 1); // con Safety Car se pierde mucho menos
+  const laneLoss = race.circuit.pitLoss * (race.sc.active ? 0.55 : 1); // con Safety Car se pierde mucho menos
   // trabajo de los mecánicos: mejor equipo, parada más rápida
   let stationary = 1.9 + (100 - car.team.crew) * 0.035 + Math.abs(gauss()) * 0.25;
   let isSlow = false;
@@ -232,8 +232,8 @@ function otherCompoundForRule(chosen, lapsLeft, lifeOf) {
  * Deja la explicación en car._why para el registro de decisiones.
  */
 export function chooseDryTyre(car, lapsLeft) {
-  const circuit = race.c;
-  const lifeOf = tyreKey => circuitLife(tyreKey, circuit, car.d.tyre);
+  const circuit = race.circuit;
+  const lifeOf = tyreKey => circuitLife(tyreKey, circuit, car.driver.tyre);
   // la IA con plan de 2 paradas reparte las vueltas que quedan entre las tandas que le faltan
   const stintsLeft = !car.player && car.targetStops ? Math.max(1, car.targetStops - car.stops) : 1;
   const lapsPerStint = Math.ceil(lapsLeft / stintsLeft);
@@ -279,10 +279,10 @@ export function usedTwoDryCompounds(car) {
  * @returns {string|null} neumático al que cambia, o null si sigue
  */
 export function aiPitDecision(car, lap) {
-  const lapsLeft = race.L - lap;
+  const lapsLeft = race.totalLaps - lap;
   const wetness = race.wet;
   const tyreInfo = TYRES[car.tyre];
-  const code = car.d.code;
+  const code = car.driver.code;
   // 1. lluvia con slicks: para a neumáticos de agua cuando la humedad pasa su umbral de reacción
   const wetReaction = 0.26 + car.react;
   if (!tyreInfo.wet && wetness > wetReaction && lapsLeft > 1) {
@@ -380,7 +380,7 @@ export function aiPitDecision(car, lap) {
  */
 export function aiStrategy(car, lap, lapsLeft) {
   if (race.sc.active || race.wet > 0.15 || lapsLeft <= 3) return;
-  const code = car.d.code;
+  const code = car.driver.code;
   // ya está haciendo un overcut: alarga la tanda hasta la vuelta prevista
   if (car.ocUntil) {
     if (lap < car.ocUntil && car.wear < 0.98) {
@@ -402,7 +402,7 @@ export function aiStrategy(car, lap, lapsLeft) {
   );
   if (undercut) {
     undercut.reacted = true;
-    const attackerCode = undercut.att.d.code;
+    const attackerCode = undercut.att.driver.code;
     // con gomas aún buenas puede responder con un overcut
     if (lapsLeft > 6 && car.wear < 0.62) {
       const overcutChance = 0.35 + 0.45 * car.ocAgg;
@@ -425,7 +425,7 @@ export function aiStrategy(car, lap, lapsLeft) {
           [car, undercut.att],
           `${code}: ${attackerCode} le hizo undercut. Gomas al ${formatPercent(car.wear)} (< 62 %) → responde con overcut hasta la V${car.ocUntil} (prob. ${formatPercent(overcutChance)} por su carácter, dado ${formatPercent(roll)}).`
         );
-        race.lapMsgs.push({ car, d: duel, type: 'ocReact' });
+        race.lapMsgs.push({ car, duel: duel, type: 'ocReact' });
         return null;
       }
       logDecision(
@@ -442,7 +442,7 @@ export function aiStrategy(car, lap, lapsLeft) {
         [car, undercut.att],
         `${code}: cubre el undercut de ${attackerCode} y para esta vuelta: ${car._why}.`
       );
-      race.lapMsgs.push({ car, d: undercut, type: 'cover' });
+      race.lapMsgs.push({ car, duel: undercut, type: 'cover' });
       return dryTyre;
     }
     logDecision(
@@ -453,7 +453,7 @@ export function aiStrategy(car, lap, lapsLeft) {
   }
   const carAhead = car.aheadCar;
   if (!carAhead || carAhead.ti === car.ti || lapsLeft <= 6) return;
-  const aheadCode = carAhead.d.code;
+  const aheadCode = carAhead.driver.code;
   // overcut: el rival de delante para y yo alargo la tanda con aire limpio
   if (
     carAhead.pitTo &&
@@ -481,7 +481,7 @@ export function aiStrategy(car, lap, lapsLeft) {
         [car, carAhead],
         `${code}: ${aheadCode} (a ${num(car.gapAhead)} s delante) para; gomas al ${formatPercent(car.wear)} → overcut hasta la V${car.ocUntil} (prob. ${formatPercent(overcutChance)}, dado ${formatPercent(roll)}).`
       );
-      race.lapMsgs.push({ car, d: duel, type: 'ocStart' });
+      race.lapMsgs.push({ car, duel: duel, type: 'ocStart' });
       return null;
     }
     logDecision(
@@ -537,14 +537,14 @@ export function pitEntryTime(car, lap) {
   let driveTime;
   if (lapRecord.pit) driveTime = lapRecord.pit.driveT;
   else if (lapRecord.e != null) driveTime = lapRecord.e - lapRecord.s;
-  else driveTime = race.c.base;
+  else driveTime = race.circuit.base;
   return lapRecord.s + driveTime * PIT_LANE.fin;
 }
 
 // mensajes de radio sobre undercuts y overcuts de la vuelta, y resultado de los duelos terminados
 export function duelMessages(lap) {
   // nombre en la radio: el código, y el equipo si no es tuyo
-  const tag = car => `${car.d.code}${car.player ? '' : ' (' + car.team.short + ')'}`;
+  const tag = car => `${car.driver.code}${car.player ? '' : ' (' + car.team.short + ')'}`;
   // duelos nuevos de undercut (de cualquier coche, también los tuyos)
   race.newDuels.forEach(duel => {
     const at = pitEntryTime(duel.att, lap);
@@ -552,13 +552,13 @@ export function duelMessages(lap) {
     const target = duel.tgt;
     if (target.player)
       radio(
-        `¡Undercut de ${tag(attacker)} sobre ${target.d.code}! Ha entrado a boxes a ${num(duel.gap)} s. Si no cubrimos pronto, nos adelantará en la parada.`,
+        `¡Undercut de ${tag(attacker)} sobre ${target.driver.code}! Ha entrado a boxes a ${num(duel.gap)} s. Si no cubrimos pronto, nos adelantará en la parada.`,
         'bad',
         { at, pause: true }
       );
     else if (attacker.player)
       radio(
-        `${attacker.d.code} intenta el undercut sobre ${tag(target)}, que va ${num(duel.gap)} s delante.`,
+        `${attacker.driver.code} intenta el undercut sobre ${tag(target)}, que va ${num(duel.gap)} s delante.`,
         'info',
         { at }
       );
@@ -568,13 +568,13 @@ export function duelMessages(lap) {
   // respuestas de esta vuelta: cubrir un undercut, no cubrirlo o empezar un overcut
   race.lapMsgs.forEach(message => {
     const car = message.car;
-    const duel = message.d;
+    const duel = message.duel;
     const at = pitEntryTime(car, lap);
     if (message.type === 'cover') {
       const attacker = duel.att;
       if (attacker.player)
         radio(
-          `${tag(car)} cubre el undercut de ${attacker.d.code} y para en esta vuelta.`,
+          `${tag(car)} cubre el undercut de ${attacker.driver.code} y para en esta vuelta.`,
           'warn',
           {
             at,
@@ -586,7 +586,7 @@ export function duelMessages(lap) {
       const rival = duel.tgt;
       if (rival.player)
         radio(
-          `${tag(car)} no responde a la parada de ${rival.d.code}: alarga la tanda para intentar el overcut.`,
+          `${tag(car)} no responde a la parada de ${rival.driver.code}: alarga la tanda para intentar el overcut.`,
           'warn',
           { at }
         );
@@ -596,7 +596,7 @@ export function duelMessages(lap) {
       const rival = duel.tgt;
       if (rival.player)
         radio(
-          `${tag(car)} no para tras ${rival.d.code}: intenta el overcut con pista libre.`,
+          `${tag(car)} no para tras ${rival.driver.code}: intenta el overcut con pista libre.`,
           'warn',
           {
             at,
@@ -619,13 +619,13 @@ export function duelMessages(lap) {
       carAhead.ti === car.ti ||
       car.gapAhead > 2.5 ||
       car.wear > 0.85 ||
-      race.L - lap < 6 ||
+      race.totalLaps - lap < 6 ||
       race.wet > 0.15 ||
       race.sc.active
     )
       return;
     radio(
-      `${tag(carAhead)}, que iba ${num(car.gapAhead)} s delante de ${car.d.code}, entra a boxes. Si alargamos la tanda con aire limpio podemos intentar el overcut.`,
+      `${tag(carAhead)}, que iba ${num(car.gapAhead)} s delante de ${car.driver.code}, entra a boxes. Si alargamos la tanda con aire limpio podemos intentar el overcut.`,
       'info',
       { at: pitEntryTime(carAhead, lap) }
     );
@@ -647,7 +647,7 @@ export function duelMessages(lap) {
       logDecision(
         'strat',
         [duel.att, duel.tgt],
-        `Duelo resuelto: el ${duel.kind === 'uc' ? 'undercut' : 'overcut'} de ${duel.att.d.code} sobre ${duel.tgt.d.code} ${worked ? 'HA FUNCIONADO' : 'ha fallado'} (tras las dos paradas, ${duel.att.d.code} queda ${num(Math.abs(duel.att.total - duel.tgt.total))} s ${worked ? 'delante' : 'detrás'}).`
+        `Duelo resuelto: el ${duel.kind === 'uc' ? 'undercut' : 'overcut'} de ${duel.att.driver.code} sobre ${duel.tgt.driver.code} ${worked ? 'HA FUNCIONADO' : 'ha fallado'} (tras las dos paradas, ${duel.att.driver.code} queda ${num(Math.abs(duel.att.total - duel.tgt.total))} s ${worked ? 'delante' : 'detrás'}).`
       );
       const kindName = duel.kind === 'uc' ? 'undercut' : 'overcut';
       const attacker = duel.att;
@@ -655,7 +655,7 @@ export function duelMessages(lap) {
       if (attacker.player || target.player) {
         const isGoodForPlayer = attacker.player ? worked : !worked;
         radio(
-          `El ${kindName} de ${tag(attacker)} sobre ${tag(target)} ${worked ? 'ha funcionado: ' + attacker.d.code + ' queda por delante' : 'ha fallado: ' + target.d.code + ' mantiene la posición'}.`,
+          `El ${kindName} de ${tag(attacker)} sobre ${tag(target)} ${worked ? 'ha funcionado: ' + attacker.driver.code + ' queda por delante' : 'ha fallado: ' + target.driver.code + ' mantiene la posición'}.`,
           isGoodForPlayer ? 'good' : 'bad',
           { at }
         );
@@ -680,7 +680,7 @@ export function playerPit(car, lap) {
     logDecision(
       'pit',
       car,
-      `${car.d.code} (tú): parada pedida desde el muro → ${tyreNameLower(requestedTyre)}.`
+      `${car.driver.code} (tú): parada pedida desde el muro → ${tyreNameLower(requestedTyre)}.`
     );
     return requestedTyre;
   }
@@ -689,7 +689,7 @@ export function playerPit(car, lap) {
     logDecision(
       'pit',
       car,
-      `${car.d.code} (tú): parada del plan en la V${lap} → ${tyreNameLower(plannedTyre)}.`
+      `${car.driver.code} (tú): parada del plan en la V${lap} → ${tyreNameLower(plannedTyre)}.`
     );
     return plannedTyre;
   }

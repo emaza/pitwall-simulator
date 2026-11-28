@@ -349,7 +349,7 @@ export const actions = {
     const v = el.dataset.v;
     if (car.req === v) {
       car.req = null;
-      radio(`${car.d.code}: cancelamos la parada.`, 'info');
+      radio(`${car.driver.code}: cancelamos la parada.`, 'info');
     } else boxNow(car, v);
     updateRaceUI();
   },
@@ -360,12 +360,15 @@ export const actions = {
     const minLap = race.lap + 1;
     if (op === 'add') {
       const last = car.plan.length ? car.plan[car.plan.length - 1].lap : race.lap;
-      car.plan.push({ lap: clamp(Math.max(last, race.lap) + 8, minLap, race.L - 1), tyre: 'M' });
+      car.plan.push({
+        lap: clamp(Math.max(last, race.lap) + 8, minLap, race.totalLaps - 1),
+        tyre: 'M',
+      });
     } else {
       const p = car.plan[i];
       if (!p) return;
       if (op === 'minus') p.lap = Math.max(minLap, p.lap - 1);
-      if (op === 'plus') p.lap = Math.min(race.L - 1, p.lap + 1);
+      if (op === 'plus') p.lap = Math.min(race.totalLaps - 1, p.lap + 1);
       if (op === 'cycle') p.tyre = TYRE_KEYS[(TYRE_KEYS.indexOf(p.tyre) + 1) % TYRE_KEYS.length];
       if (op === 'del') car.plan.splice(i, 1);
     }

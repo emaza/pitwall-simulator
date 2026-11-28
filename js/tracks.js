@@ -293,14 +293,14 @@ export function advance(sec) {
     race.clock = Math.max(race.clock, Math.min(target, lc, pm));
     releaseDueRadio();
     if (!race.finished && race.clock >= lc) {
-      if (race.lap < race.L) computeLap();
+      if (race.lap < race.totalLaps) computeLap();
       else endRace();
       race.uiNow = true;
     } else if (race.clock >= target) break;
   }
   if (race.finished && !race.done) {
     const run = runningCars();
-    const mx = run.length ? Math.max(...run.map(c => c.rec[race.L].e)) : 0;
+    const mx = run.length ? Math.max(...run.map(c => c.rec[race.totalLaps].e)) : 0;
     if (race.clock >= mx + 1.5) {
       race.done = true;
       race.paused = true;
@@ -342,8 +342,8 @@ export function carState(car, T) {
   while (car.rec[car.cur] && car.rec[car.cur].e != null && T >= car.rec[car.cur].e) car.cur++;
   const r = car.rec[car.cur];
   if (!r || r.e == null) {
-    if (car.cur > race.L && car.rec[race.L])
-      return { prog: race.L + 1 - car.rec[race.L].e * 1e-6, finished: true };
+    if (car.cur > race.totalLaps && car.rec[race.totalLaps])
+      return { prog: race.totalLaps + 1 - car.rec[race.totalLaps].e * 1e-6, finished: true };
     return { prog: car.cur - 1, f: 0 };
   }
   if (T < r.s) return { prog: -car.grid * 0.001, f: car.gridF, grid: true };
@@ -486,7 +486,7 @@ export function drawRace() {
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.font = `700 ${Math.round(Math.max(11, rr * 2.6))}px 'Barlow Condensed','Arial Narrow',sans-serif`;
-      const lbl = car.d.code + (x.st.stopped ? ' · BOX' : '');
+      const lbl = car.driver.code + (x.st.stopped ? ' · BOX' : '');
       const tw = ctx.measureText(lbl).width;
       const fs = Math.max(11, rr * 2.6);
       const lx = clamp(q[0] + rr * 2.2, 4, w - tw - 10),

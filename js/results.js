@@ -67,13 +67,13 @@ export function processResults() {
   const weekend = game.weekend;
   const finishOrder = classification();
   const leader = finishOrder[0];
-  const averageLap = leader.total / race.L;
+  const averageLap = leader.total / race.totalLaps;
   const results = finishOrder.map((car, position) => {
     const points = !car.dnf && position < 10 ? POINTS[position] : 0;
-    car.d.points += points;
+    car.driver.points += points;
     car.team.points += points;
-    if (!car.dnf && position === 0) car.d.wins++;
-    if (!car.dnf && position < 3) car.d.podiums++;
+    if (!car.dnf && position === 0) car.driver.wins++;
+    if (!car.dnf && position < 3) car.driver.podiums++;
     let gap = gapText(car, position, leader, averageLap);
     if (car.pen) gap += ' (incl. 20 s)';
     return {

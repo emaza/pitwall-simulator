@@ -24,10 +24,10 @@ function playRace() {
   race.paused = false;
   race.clock = 0;
   while (!race.finished) {
-    if (race.lap < race.L) computeLap();
+    if (race.lap < race.totalLaps) computeLap();
     else endRace();
   }
-  return classification().map(c => c.d.code + (c.dnf ? '(Ab)' : ''));
+  return classification().map(c => c.driver.code + (c.dnf ? '(Ab)' : ''));
 }
 
 test('temporada: se guarda; carrera suelta: no toca el guardado', () => {
