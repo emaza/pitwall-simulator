@@ -63,6 +63,8 @@
  * @typedef {object} Coche  un coche en la carrera en curso
  * @property {number} di       índice del piloto
  * @property {number} ti       índice del equipo
+ * @property {Equipo} team
+ * @property {Piloto} driver
  * @property {boolean} player
  * @property {number} grid
  * @property {number} total    tiempo acumulado (s)
@@ -76,8 +78,8 @@
  * @property {number} cur      vuelta que se está dibujando
  *
  * @typedef {object} Carrera  carrera en curso (race); no se guarda
- * @property {Circuito} c
- * @property {number} L        vueltas totales
+ * @property {Circuito} circuit
+ * @property {number} totalLaps
  * @property {number} lap
  * @property {number} clock    reloj de carrera (s)
  * @property {number} speed    1, 4, 16 o 60
