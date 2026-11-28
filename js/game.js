@@ -16,32 +16,36 @@ import {
 } from './state.js';
 import { render } from './ui.js';
 /* ---------- nueva partida ---------- */
-export function newGame(ti) {
-  const cal = (game && game.pending) || { type: 'classic' };
+
+// partida nueva con el equipo elegido (el calendario viene de game.pending)
+export function newGame(teamIndex) {
+  const calendar = (game && game.pending) || { type: 'classic' };
   setGame({
     phase: 'hq',
     season: 1,
     round: 0,
-    player: ti,
-    cal,
-    mode: cal.type === 'single' ? 'single' : 'season',
+    player: teamIndex,
+    cal: calendar,
+    mode: calendar.type === 'single' ? 'single' : 'season',
     realLaps: !!PREFS.realLaps,
     realWeather: !!PREFS.realWeather,
-    teams: TEAM_DEFS.map(t => ({ ...t, points: 0 })),
-    drivers: DRIVER_DEFS.map(d => ({
-      name: d[0],
-      code: d[1],
-      pace: d[2],
-      cons: d[3],
-      tyre: d[4],
+    teams: TEAM_DEFS.map(team => ({ ...team, points: 0 })),
+    // data/drivers.json: [nombre, código, ritmo, constancia, cuidado de neumáticos]
+    drivers: DRIVER_DEFS.map(([name, code, pace, consistency, tyreSkill]) => ({
+      name,
+      code,
+      pace,
+      cons: consistency,
+      tyre: tyreSkill,
       morale: 72,
       points: 0,
       wins: 0,
       podiums: 0,
     })),
-    money: TEAM_DEFS[ti].money,
+    money: TEAM_DEFS[teamIndex].money,
     board: 60,
-    target: ti >= 5 ? ti : ti + 1,
+    // objetivo de puesto en constructores: los equipos de cabeza, mejorar uno; el resto, mantenerse
+    target: teamIndex >= 5 ? teamIndex : teamIndex + 1,
     projects: [],
     crewTrainedRound: -1,
     history: [],
@@ -51,7 +55,7 @@ export function newGame(ti) {
     seasonEnd: null,
   });
   setCalendar();
-  game.objective = genObjective();
+  game.objective = generateObjective();
   if (game.mode === 'single') {
     startWeekend();
     return;
@@ -61,31 +65,33 @@ export function newGame(ti) {
   window.scrollTo(0, 0);
 }
 
-export function genObjective() {
-  const r = carRank(game.player);
-  let opts;
-  if (r <= 1)
-    opts = [
+// objetivo de la carrera según lo bueno que es tu coche (puesto en el ranking de coches, 0 = el mejor)
+export function generateObjective() {
+  const carRanking = carRank(game.player);
+  let options;
+  if (carRanking <= 1)
+    options = [
       { type: 'bestPos', n: 1, text: 'Ganar la carrera', bonus: 3 },
       { type: 'bothPos', n: 3, text: 'Doble podio', bonus: 3.5 },
       { type: 'bothPos', n: 5, text: 'Ambos coches en el top 5', bonus: 2.5 },
     ];
-  else if (r <= 4)
-    opts = [
+  else if (carRanking <= 4)
+    options = [
       { type: 'bestPos', n: 3, text: 'Un coche en el podio', bonus: 3 },
       { type: 'bothPos', n: 8, text: 'Ambos coches en el top 8', bonus: 2.5 },
       { type: 'points', n: 15, text: 'Sumar al menos 15 puntos', bonus: 2.5 },
     ];
-  else if (r <= 6)
-    opts = [
+  else if (carRanking <= 6)
+    options = [
       { type: 'bothPos', n: 10, text: 'Ambos coches en los puntos', bonus: 2.5 },
       { type: 'bestPos', n: 6, text: 'Un coche en el top 6', bonus: 2.5 },
       { type: 'points', n: 6, text: 'Sumar al menos 6 puntos', bonus: 2 },
     ];
   else {
-    const ro = rankOrder();
-    const rival = ro[r - 1];
-    opts = [
+    // equipos de abajo: ganar al equipo que tiene justo por delante en el ranking de coches
+    const ranking = rankOrder();
+    const rival = ranking[carRanking - 1];
+    options = [
       { type: 'bestPos', n: 10, text: 'Puntuar con al menos un coche', bonus: 2 },
       {
         type: 'beatTeam',
@@ -96,34 +102,49 @@ export function genObjective() {
       { type: 'bothPos', n: 14, text: 'Ambos coches en el top 14', bonus: 1.5 },
     ];
   }
-  return pick(opts);
+  return pick(options);
 }
-export function testObjective(o, res) {
-  const mine = res.filter(r => r.ti === game.player).map(r => r.pos || 99);
-  if (o.type === 'bestPos') return Math.min(...mine) <= o.n;
-  if (o.type === 'bothPos') return Math.max(...mine) <= o.n;
-  if (o.type === 'points')
-    return res.filter(r => r.ti === game.player).reduce((s, r) => s + r.pts, 0) >= o.n;
-  if (o.type === 'beatTeam') {
-    const th = res.filter(r => r.ti === o.rival).map(r => r.pos || 99);
-    return Math.max(...mine) < Math.min(...th);
+
+// ¿se ha cumplido el objetivo con estos resultados? (pos null = abandono, cuenta como el último)
+export function checkObjective(objective, results) {
+  const myPositions = results
+    .filter(entry => entry.ti === game.player)
+    .map(entry => entry.pos || 99);
+  if (objective.type === 'bestPos') return Math.min(...myPositions) <= objective.n;
+  if (objective.type === 'bothPos') return Math.max(...myPositions) <= objective.n;
+  if (objective.type === 'points')
+    return (
+      results
+        .filter(entry => entry.ti === game.player)
+        .reduce((sum, entry) => sum + entry.pts, 0) >= objective.n
+    );
+  if (objective.type === 'beatTeam') {
+    const rivalPositions = results
+      .filter(entry => entry.ti === objective.rival)
+      .map(entry => entry.pos || 99);
+    return Math.max(...myPositions) < Math.min(...rivalPositions);
   }
   return false;
 }
 
 /* ---------- desarrollo ---------- */
-export function projCost(area, kind) {
-  const v = PT()[area];
-  const f = 1 + Math.max(0, v - 70) / 35;
-  return Math.round((kind === 'evo' ? 3.4 : 8.6) * f * 10) / 10;
+// coste (M€) de una evolución ('evo') o de un paquete grande; sube cuanto mejor es ya esa área
+export function projectCost(area, kind) {
+  const currentLevel = PT()[area];
+  const difficulty = 1 + Math.max(0, currentLevel - 70) / 35;
+  return Math.round((kind === 'evo' ? 3.4 : 8.6) * difficulty * 10) / 10;
 }
+
+// encarga una mejora: la evolución llega en la próxima carrera; el paquete grande, dos carreras después
 export function startProject(area, kind) {
-  if (game.projects.some(p => p.area === area)) return;
-  const cost = projCost(area, kind);
+  if (game.projects.some(project => project.area === area)) return;
+  const cost = projectCost(area, kind);
   if (game.money < cost) return;
   let gain;
   if (kind === 'evo') gain = area === 'rel' ? rand(2, 5) : rand(1, 3);
-  else gain = rnd() < 0.15 ? rand(0, 1) : area === 'rel' ? rand(5, 10) : rand(3, 7);
+  else if (rnd() < 0.15)
+    gain = rand(0, 1); // el paquete grande puede salir mal (15 %)
+  else gain = area === 'rel' ? rand(5, 10) : rand(3, 7);
   game.money -= cost;
   game.projects.push({
     area,
@@ -135,6 +156,8 @@ export function startProject(area, kind) {
   save();
   render();
 }
+
+// entrenar a los mecánicos: una vez por carrera, hasta 97
 export function trainCrew() {
   if (game.money < 1.5 || game.crewTrainedRound === game.round || PT().crew >= 97) return;
   game.money -= 1.5;
@@ -145,73 +168,90 @@ export function trainCrew() {
 }
 
 /* ---------- fin de semana ---------- */
+
+// lluvia al azar del fin de semana (si no se usa el tiempo real): null, o el plan de lluvia
+function randomRainPlan(circuit) {
+  if (!(rnd() < circuit.rain)) return null;
+  if (rnd() < 0.4) {
+    // 40 %: ya llueve en la salida
+    const rain = {
+      start: 0,
+      dur: Math.round(randInt(4, Math.min(16, circuit.short - 8)) * (circuit.lifeMul || 1)),
+      peak: rand(0.35, 1),
+      warn: -1,
+    };
+    rain.wet0 = clamp(rain.peak * rand(0.85, 1.05), 0.3, 1);
+    return rain;
+  }
+  // 60 %: empieza a llover durante la carrera, con aviso del radar 2–4 vueltas antes
+  const start = randInt(5, Math.max(6, circuit.laps - 10));
+  const rain = {
+    start,
+    dur: Math.round(randInt(5, 18) * (circuit.lifeMul || 1)),
+    peak: rand(0.3, 1),
+  };
+  rain.warn = Math.max(1, start - randInt(2, 4));
+  return rain;
+}
+
+// previsión que se muestra al jugador: probabilidad y ventana de vueltas, con algo de error
+function weatherForecast(rain, circuit) {
+  let chance;
+  if (!rain) chance = randInt(0, Math.round(circuit.rain * 55));
+  else if (rain.start === 0) chance = 100;
+  else chance = randInt(50, 90);
+  const forecast = { pct: chance, wetStart: !!(rain && rain.start === 0) };
+  if (rain) {
+    forecast.from = Math.max(1, rain.start + randInt(-3, 2));
+    forecast.to = Math.min(circuit.laps, rain.start + rain.dur + randInt(-3, 3));
+  } else if (chance > 15) {
+    // sin lluvia real, una previsión con más del 15 % da igualmente una ventana (que no se cumplirá)
+    forecast.from = randInt(5, circuit.laps - 10);
+    forecast.to = forecast.from + randInt(4, 12);
+  }
+  if (rain && rain.more && rain.more.length) {
+    const lastShower = rain.more[rain.more.length - 1];
+    forecast.to = Math.min(circuit.laps, lastShower.start + lastShower.dur + randInt(-3, 3));
+  }
+  if (forecast.from) forecast.to = Math.max(forecast.from, forecast.to);
+  return forecast;
+}
+
+// empieza el fin de semana de la ronda actual: llegan las mejoras, se decide el tiempo y se va a libres
 export function startWeekend() {
   const circuit = CIRCUITS[game.round];
   const arrived = [];
-  game.projects = game.projects.filter(p => {
-    if (p.ready <= game.round) {
-      const t = PT();
-      t[p.area] = Math.min(99, t[p.area] + p.gain);
-      arrived.push({ area: p.area, gain: p.gain, kind: p.kind });
+  game.projects = game.projects.filter(project => {
+    if (project.ready <= game.round) {
+      const myTeam = PT();
+      myTeam[project.area] = Math.min(99, myTeam[project.area] + project.gain);
+      arrived.push({ area: project.area, gain: project.gain, kind: project.kind });
       return false;
     }
     return true;
   });
-  const aiErr = game.teams.map((t, i) =>
-    i === game.player ? 0 : randInt(0, carRank(i) < 3 ? 1 : 2)
+  // error de reglaje de cada equipo de la IA (0–2 puntos; los de cabeza, 0–1)
+  const aiSetupError = game.teams.map((team, teamIndex) =>
+    teamIndex === game.player ? 0 : randInt(0, carRank(teamIndex) < 3 ? 1 : 2)
   );
-  let rain = null;
-  const RW = realWxFor(circuit);
-  if (RW) rain = realRain(RW, circuit);
-  else if (rnd() < circuit.rain) {
-    if (rnd() < 0.4) {
-      rain = {
-        start: 0,
-        dur: Math.round(randInt(4, Math.min(16, circuit.short - 8)) * (circuit.lifeMul || 1)),
-        peak: rand(0.35, 1),
-        warn: -1,
-      };
-      rain.wet0 = clamp(rain.peak * rand(0.85, 1.05), 0.3, 1);
-    } else {
-      const start = randInt(5, Math.max(6, circuit.laps - 10));
-      rain = {
-        start,
-        dur: Math.round(randInt(5, 18) * (circuit.lifeMul || 1)),
-        peak: rand(0.3, 1),
-      };
-      rain.warn = Math.max(1, start - randInt(2, 4));
-    }
-  }
-  const pct = rain
-    ? rain.start === 0
-      ? 100
-      : randInt(50, 90)
-    : randInt(0, Math.round(circuit.rain * 55));
-  const fc = { pct, wetStart: !!(rain && rain.start === 0) };
-  if (rain) {
-    fc.from = Math.max(1, rain.start + randInt(-3, 2));
-    fc.to = Math.min(circuit.laps, rain.start + rain.dur + randInt(-3, 3));
-  } else if (pct > 15) {
-    fc.from = randInt(5, circuit.laps - 10);
-    fc.to = fc.from + randInt(4, 12);
-  }
-  if (rain && rain.more && rain.more.length) {
-    const m = rain.more[rain.more.length - 1];
-    fc.to = Math.min(circuit.laps, m.start + m.dur + randInt(-3, 3));
-  }
-  if (fc.from) fc.to = Math.max(fc.from, fc.to);
+  const realWeather = realWeatherFor(circuit);
+  const rain = realWeather ? realRainPlan(realWeather, circuit) : randomRainPlan(circuit);
+  const forecast = weatherForecast(rain, circuit);
   circuit._stopDelta = null;
+  // se guarda en la partida con estos nombres
+  const idealSetup = clamp(circuit.setup + randInt(-1, 1), 1, 10);
   game.weekend = {
     ci: game.round,
-    realWx: !!RW,
-    trackC: RW && RW.track != null ? RW.track : null,
-    ideal: clamp(circuit.setup + randInt(-1, 1), 1, 10),
+    realWx: !!realWeather,
+    trackC: realWeather && realWeather.track != null ? realWeather.track : null,
+    ideal: idealSetup,
     setup: 5,
     runs: [],
     arrived,
-    aiErr,
+    aiErr: aiSetupError,
     rain,
-    fc,
+    fc: forecast,
+    // error de la estimación de vida de cada compuesto (vueltas); se reduce con cada tanda de libres
     noise: { S: rand(-4, 4), M: rand(-5, 5), H: rand(-6, 6) },
     risk: ['normal', 'normal'],
     quali: null,
@@ -223,157 +263,189 @@ export function startWeekend() {
   render();
   window.scrollTo(0, 0);
 }
+
 // ---------- tiempo real de ese día ----------
-export function realWxFor(c) {
-  const on = game.realWeather || (game.cal && game.cal.type === 'single' && game.cal.year);
-  return on && c && c.wxKey && REAL_WX[c.wxKey] ? REAL_WX[c.wxKey] : null;
+export function realWeatherFor(circuit) {
+  const isOn = game.realWeather || (game.cal && game.cal.type === 'single' && game.cal.year);
+  return isOn && circuit && circuit.wxKey && REAL_WX[circuit.wxKey] ? REAL_WX[circuit.wxKey] : null;
 }
+
 // convierte los datos reales al mismo objeto «rain» que usa el tiempo al azar (vueltas = fracción × vueltas de esta carrera)
-export function realRain(RW, c) {
-  const L = c.laps,
-    seg = (RW.seg || []).map(([a, b, p]) => ({
-      start: a <= 0.02 ? 0 : Math.max(1, Math.round(a * L)),
-      dur: Math.max(1, Math.round((b - a) * L)),
-      peak: p,
-    }));
-  if (!RW.w0 && !seg.length) return null;
+export function realRainPlan(realWeather, circuit) {
+  const totalLaps = circuit.laps;
+  const showers = (realWeather.seg || []).map(([from, to, peak]) => ({
+    start: from <= 0.02 ? 0 : Math.max(1, Math.round(from * totalLaps)),
+    dur: Math.max(1, Math.round((to - from) * totalLaps)),
+    peak,
+  }));
+  if (!realWeather.w0 && !showers.length) return null;
   let rain;
-  if (RW.w0) {
-    const first = seg.length && seg[0].start === 0 ? seg.shift() : null;
+  if (realWeather.w0) {
+    // sale en mojado: el primer chubasco (si empieza en la salida) marca cuánto dura y cuánto llueve
+    const first = showers.length && showers[0].start === 0 ? showers.shift() : null;
     rain = {
       start: 0,
       dur: first ? first.dur : 0,
-      peak: first ? first.peak : RW.w0,
+      peak: first ? first.peak : realWeather.w0,
       warn: -1,
-      wet0: RW.w0,
+      wet0: realWeather.w0,
     };
   } else {
-    rain = seg.shift();
+    rain = showers.shift();
     rain.start = Math.max(1, rain.start);
     rain.warn = Math.max(1, rain.start - randInt(2, 4));
   }
-  seg.forEach(m => {
-    m.warn = Math.max(1, m.start - randInt(2, 4));
+  showers.forEach(shower => {
+    shower.warn = Math.max(1, shower.start - randInt(2, 4));
   });
-  if (seg.length) rain.more = seg;
+  if (showers.length) rain.more = showers;
   rain.real = true;
   return rain;
 }
-export function realWxText(RW, L) {
-  if (!RW.w0 && !(RW.seg || []).length) return 'carrera seca';
-  const p = [];
-  if (RW.w0) p.push('sale en mojado (' + Math.round(RW.w0 * 100) + ' %)');
-  (RW.seg || []).forEach(([a, b, h]) =>
-    p.push(
+
+// resumen del tiempo real: «sale en mojado (50 %), lluvia de la V12 a la V20 (máx. 45 %)»
+export function realWeatherText(realWeather, totalLaps) {
+  if (!realWeather.w0 && !(realWeather.seg || []).length) return 'carrera seca';
+  const parts = [];
+  if (realWeather.w0) parts.push('sale en mojado (' + Math.round(realWeather.w0 * 100) + ' %)');
+  (realWeather.seg || []).forEach(([from, to, peak]) =>
+    parts.push(
       'lluvia de la V' +
-        Math.max(1, Math.round(a * L)) +
+        Math.max(1, Math.round(from * totalLaps)) +
         ' a la V' +
-        Math.round(b * L) +
+        Math.round(to * totalLaps) +
         ' (máx. ' +
-        Math.round(h * 100) +
+        Math.round(peak * 100) +
         ' %)'
     )
   );
-  return p.join(', ');
+  return parts.join(', ');
 }
+
 // temperatura de la pista: más caliente = algo más de desgaste en los slicks (solo con dato real)
-export function tempWearFactor(trackC) {
-  return trackC == null ? 1 : clamp(1 + (trackC - 35) * 0.005, 0.9, 1.15);
+export function trackTempWearFactor(trackTempC) {
+  return trackTempC == null ? 1 : clamp(1 + (trackTempC - 35) * 0.005, 0.9, 1.15);
 }
-export function lifeEst(key) {
-  const weekend = game.weekend,
-    circuit = CIRCUITS[weekend.ci];
-  const ds = teamDrivers(game.player).map(i => game.drivers[i]);
-  const skill = (ds[0].tyre + ds[1].tyre) / 2;
-  const f = [1, 0.55, 0.3, 0.12][Math.min(3, weekend.runs.length)];
-  return Math.max(4, circuitLife(key, circuit, skill) + weekend.noise[key] * f);
+
+// vida estimada (vueltas) de un compuesto para tus pilotos; con cada tanda de libres se afina
+export function tyreLifeEstimate(tyreKey) {
+  const weekend = game.weekend;
+  const circuit = CIRCUITS[weekend.ci];
+  const myDrivers = teamDrivers(game.player).map(driverIndex => game.drivers[driverIndex]);
+  const tyreSkill = (myDrivers[0].tyre + myDrivers[1].tyre) / 2;
+  // parte del error que queda tras 0, 1, 2 o 3 tandas
+  const remainingError = [1, 0.55, 0.3, 0.12][Math.min(3, weekend.runs.length)];
+  return Math.max(
+    4,
+    circuitLife(tyreKey, circuit, tyreSkill) + weekend.noise[tyreKey] * remainingError
+  );
 }
+
 // cada piloto tiene su estilo: prefiere más (+) o menos (−) carga que el ideal del circuito
-export function drvPref(d) {
-  if (d.pref == null) d.pref = pick([-2, -1, -1, 0, 0, 0, 1, 1, 2]);
-  return d.pref;
+export function driverSetupPreference(driver) {
+  if (driver.pref == null) driver.pref = pick([-2, -1, -1, 0, 0, 0, 1, 1, 2]);
+  return driver.pref;
 }
-export function wkSetup(w) {
-  if (!w.setupD) w.setupD = [w.setup || 5, w.setup || 5];
-  if (!w.idealD)
-    w.idealD = teamDrivers(game.player).map(di =>
-      clamp(w.ideal + drvPref(game.drivers[di]), 1, 10)
+
+// prepara la carga elegida (setupD) y la ideal (idealD) de cada uno de tus pilotos
+export function ensureWeekendSetup(weekend) {
+  if (!weekend.setupD) weekend.setupD = [weekend.setup || 5, weekend.setup || 5];
+  if (!weekend.idealD)
+    weekend.idealD = teamDrivers(game.player).map(driverIndex =>
+      clamp(weekend.ideal + driverSetupPreference(game.drivers[driverIndex]), 1, 10)
     );
-  return w;
+  return weekend;
 }
-export function setupOff(j) {
-  const w = wkSetup(game.weekend);
-  return Math.abs(w.setupD[j] - w.idealD[j]);
+
+// puntos de carga que separan el reglaje de tu piloto (0 o 1) de su ideal
+export function setupDistance(driverSlot) {
+  const weekend = ensureWeekendSetup(game.weekend);
+  return Math.abs(weekend.setupD[driverSlot] - weekend.idealD[driverSlot]);
 }
-export function feedback(diff, d) {
-  let p = diff;
-  if (d.cons < 86 && rnd() < 0.15) p += pick([-1, 1]);
-  const a = Math.abs(p);
-  if (a === 0) return 'El coche está clavado. Yo no tocaría nada.';
-  if (p > 0) {
-    if (a === 1) return 'Casi perfecto, aunque me vendría bien un punto más de carga.';
-    if (a <= 3) return 'Falta carga: el coche desliza en las curvas lentas.';
+
+// lo que dice el piloto tras una tanda; los poco constantes a veces se equivocan en un punto
+export function driverFeedback(setupDiff, driver) {
+  let perceived = setupDiff;
+  if (driver.cons < 86 && rnd() < 0.15) perceived += pick([-1, 1]);
+  const distance = Math.abs(perceived);
+  if (distance === 0) return 'El coche está clavado. Yo no tocaría nada.';
+  if (perceived > 0) {
+    if (distance === 1) return 'Casi perfecto, aunque me vendría bien un punto más de carga.';
+    if (distance <= 3) return 'Falta carga: el coche desliza en las curvas lentas.';
     return 'Falta muchísima carga, no puedo atacar ninguna curva.';
   }
-  if (a === 1) return 'Muy cerca. Quizá un punto menos de carga para ganar en recta.';
-  if (a <= 3) return 'Sobra carga: perdemos mucho en las rectas.';
+  if (distance === 1) return 'Muy cerca. Quizá un punto menos de carga para ganar en recta.';
+  if (distance <= 3) return 'Sobra carga: perdemos mucho en las rectas.';
   return 'Llevamos un ala de paracaídas. Nos pasan en recta como si nada.';
 }
+
+// una tanda de libres (máximo 3): tiempo de cada piloto con su reglaje y lo que comenta
 export function practiceRun() {
   const weekend = game.weekend;
   if (weekend.runs.length >= 3) return;
   const circuit = CIRCUITS[weekend.ci];
-  const t = PT();
-  wkSetup(weekend);
-  const ds = teamDrivers(game.player).map(di => game.drivers[di]);
-  const times = ds.map(
-    (d, j) =>
+  const myTeam = PT();
+  ensureWeekendSetup(weekend);
+  const myDrivers = teamDrivers(game.player).map(driverIndex => game.drivers[driverIndex]);
+  const times = myDrivers.map(
+    (driver, slot) =>
       circuit.base +
       0.8 +
-      (95 - perf(t, circuit)) * 0.065 +
-      (95 - d.pace) * 0.035 +
-      setupOff(j) * 0.09 +
+      (95 - perf(myTeam, circuit)) * 0.065 +
+      (95 - driver.pace) * 0.035 +
+      setupDistance(slot) * 0.09 +
       gauss() * 0.12
   );
-  const fb = ds.map((d, j) => feedback(weekend.idealD[j] - weekend.setupD[j], d));
-  weekend.runs.push({ setups: weekend.setupD.slice(), times, fb });
+  const feedback = myDrivers.map((driver, slot) =>
+    driverFeedback(weekend.idealD[slot] - weekend.setupD[slot], driver)
+  );
+  weekend.runs.push({ setups: weekend.setupD.slice(), times, fb: feedback });
   save();
   render();
 }
-export function qualiTime(di, ti, riskKey) {
-  const weekend = game.weekend,
-    circuit = CIRCUITS[weekend.ci],
-    t = game.teams[ti],
-    d = game.drivers[di];
-  const rk = RISKS[riskKey];
-  const setupPen = ti === game.player ? setupOff(di % 2) * 0.09 : weekend.aiErr[ti] * 0.07;
-  let q =
+
+// vuelta de clasificación de un piloto con el riesgo elegido (segura, normal o al límite)
+export function qualiLapTime(driverIndex, teamIndex, riskKey) {
+  const weekend = game.weekend;
+  const circuit = CIRCUITS[weekend.ci];
+  const team = game.teams[teamIndex];
+  const driver = game.drivers[driverIndex];
+  const risk = RISKS[riskKey];
+  const setupPenalty =
+    teamIndex === game.player
+      ? setupDistance(driverIndex % 2) * 0.09
+      : weekend.aiErr[teamIndex] * 0.07;
+  // con poco combustible (−1,6 s) y blandos
+  let time =
     circuit.base -
     1.6 +
-    (95 - perf(t, circuit)) * 0.065 +
-    (95 - d.pace) * 0.035 -
-    (d.morale - 70) * 0.004 +
-    setupPen +
+    (95 - perf(team, circuit)) * 0.065 +
+    (95 - driver.pace) * 0.035 -
+    (driver.morale - 70) * 0.004 +
+    setupPenalty +
     TYRES.S.pace +
-    gauss() * (0.08 + (100 - d.cons) * 0.004) +
-    rk.mean;
-  let err = false;
-  if (rnd() < rk.err) {
-    q += rand(0.5, 2.2);
-    err = true;
+    gauss() * (0.08 + (100 - driver.cons) * 0.004) +
+    risk.mean;
+  let isError = false;
+  if (rnd() < risk.err) {
+    time += rand(0.5, 2.2);
+    isError = true;
   }
-  return { di, ti, t: q, err };
+  // se guarda en la partida (weekend.quali) con estos nombres
+  return { di: driverIndex, ti: teamIndex, t: time, err: isError };
 }
+
+// clasificación: todos los pilotos, ordenados por tiempo
 export function runQuali() {
   const weekend = game.weekend;
-  const res = [];
-  game.drivers.forEach((d, di) => {
-    const ti = Math.floor(di / 2);
-    const rk = ti === game.player ? weekend.risk[di % 2] : 'normal';
-    res.push(qualiTime(di, ti, rk));
+  const results = [];
+  game.drivers.forEach((driver, driverIndex) => {
+    const teamIndex = Math.floor(driverIndex / 2);
+    const riskKey = teamIndex === game.player ? weekend.risk[driverIndex % 2] : 'normal';
+    results.push(qualiLapTime(driverIndex, teamIndex, riskKey));
   });
-  res.sort((a, b) => a.t - b.t);
-  weekend.quali = res;
+  results.sort((a, b) => a.t - b.t);
+  weekend.quali = results;
   save();
   render();
 }

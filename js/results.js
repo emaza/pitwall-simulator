@@ -2,129 +2,190 @@ import { SEASONS } from './data.js';
 import { clamp, fmtLap, num, rand, randInt } from './util.js';
 import { CIRCUITS, setCalendar } from './calendar.js';
 import { EXP, POINTS, PT, race, game, carRank, save, setRace, standingsTeams } from './state.js';
-import { genObjective, testObjective } from './game.js';
-import { classify } from './race.js';
+import { generateObjective, checkObjective } from './game.js';
+import { classification } from './race.js';
 import { render } from './ui.js';
 /* ---------- resultados ---------- */
+
+// Dinero por carrera (M€)
+const PRIZE_PER_POINT = 0.2;
+const RUNNING_COSTS = -2.2; // gastos fijos de cada fin de semana
+const CRASH_REPAIR = 1.5; // reparar un coche tras un accidente
+const FAILURE_REPAIR = 0.6; // reparar una avería
+// Moral de los pilotos (0–100)
+const MORALE_MIN = 40;
+const MORALE_MAX = 100;
+const RIVAL_MORALE_MIN = 55;
+const RIVAL_MORALE_MAX = 90;
+
+// diferencia con el ganador como se muestra en la clasificación
+function gapText(car, position, leader, averageLap) {
+  if (car.dnf) return 'Abandono · ' + car.why;
+  if (position === 0) {
+    // tiempo total del ganador: 1h 32:15,123
+    return fmtLap(car.total).replace(/^(\d+):/, (match, minutes) => {
+      const hours = Math.floor(minutes / 60);
+      return hours + 'h ' + String(minutes % 60).padStart(2, '0') + ':';
+    });
+  }
+  const gap = car.total - leader.total;
+  if (gap > averageLap) {
+    const lapsDown = Math.floor(gap / averageLap);
+    return '+' + lapsDown + (lapsDown === 1 ? ' vuelta' : ' vueltas');
+  }
+  return '+' + num(gap, 3) + ' s';
+}
+
+// puntos de la directiva por la posición en el campeonato frente al objetivo
+function standingsBoardBonus(position, target) {
+  if (position <= target) return 2;
+  if (position > target + 2) return -2;
+  return 0;
+}
+
+// cambio de moral de un piloto del jugador según su resultado y el de su compañero
+function moraleChange(entry, teammate) {
+  let change;
+  if (entry.dnf) {
+    change = entry.why === 'Accidente' ? -4 : -3;
+  } else {
+    // posición esperada según lo bueno que es el coche
+    const expectedPosition = carRank(game.player) * 2 + 3;
+    change = clamp((expectedPosition - entry.pos) * 0.8, -5, 6);
+  }
+  // ganar o perder contra el compañero
+  if (!entry.dnf && teammate && (teammate.dnf || entry.pos < teammate.pos)) change += 2;
+  else if (teammate && !teammate.dnf && (entry.dnf || entry.pos > teammate.pos)) change -= 2;
+  return change;
+}
+
+/**
+ * Cierra la carrera: puntos, dinero, confianza de la directiva, moral de los pilotos y desarrollo de los rivales.
+ * Guarda el resumen en game.last y game.history y pasa a la pantalla de resultados.
+ */
 export function processResults() {
-  const weekend = game.weekend,
-    circuit = CIRCUITS[weekend.ci];
-  const cls = classify();
-  const leader = cls[0];
-  const avg = leader.total / race.L;
-  const res = cls.map((car, i) => {
-    const pts = !car.dnf && i < 10 ? POINTS[i] : 0;
-    car.d.points += pts;
-    car.team.points += pts;
-    if (!car.dnf && i === 0) car.d.wins++;
-    if (!car.dnf && i < 3) car.d.podiums++;
-    let gap = '';
-    if (car.dnf) gap = 'Abandono · ' + car.why;
-    else if (i === 0)
-      gap = fmtLap(car.total).replace(/^(\d+):/, (m, mm) => {
-        const h = Math.floor(mm / 60);
-        return h + 'h ' + String(mm % 60).padStart(2, '0') + ':';
-      });
-    else {
-      const g = car.total - leader.total;
-      gap =
-        g > avg
-          ? '+' + Math.floor(g / avg) + (Math.floor(g / avg) === 1 ? ' vuelta' : ' vueltas')
-          : '+' + num(g, 3) + ' s';
-    }
+  const weekend = game.weekend;
+  const finishOrder = classification();
+  const leader = finishOrder[0];
+  const averageLap = leader.total / race.totalLaps;
+  const results = finishOrder.map((car, position) => {
+    const points = !car.dnf && position < 10 ? POINTS[position] : 0;
+    car.driver.points += points;
+    car.team.points += points;
+    if (!car.dnf && position === 0) car.driver.wins++;
+    if (!car.dnf && position < 3) car.driver.podiums++;
+    let gap = gapText(car, position, leader, averageLap);
     if (car.pen) gap += ' (incl. 20 s)';
     return {
       di: car.di,
       ti: car.ti,
-      pos: car.dnf ? null : i + 1,
+      pos: car.dnf ? null : position + 1,
       gap,
       stops: car.stops,
-      pts,
+      pts: points,
       grid: car.grid + 1,
       dnf: car.dnf,
       why: car.why,
     };
   });
-  const mine = res.filter(r => r.ti === game.player);
-  const pts = mine.reduce((s, r) => s + r.pts, 0);
-  const t = PT();
-  const ok = testObjective(game.objective, res);
-  const damage =
-    mine.filter(r => r.dnf && r.why === 'Accidente').length * 1.5 +
-    mine.filter(r => r.dnf && r.why !== 'Accidente').length * 0.6;
-  const fin = {
-    sponsor: t.sponsor,
-    prize: pts * 0.2,
-    bonus: ok ? game.objective.bonus : 0,
-    ops: -2.2,
-    damage: -damage,
+
+  // dinero: patrocinio, premio por puntos, bonus del objetivo, gastos y reparaciones
+  const myResults = results.filter(entry => entry.ti === game.player);
+  const myPoints = myResults.reduce((sum, entry) => sum + entry.pts, 0);
+  const myTeam = PT();
+  const objectiveMet = checkObjective(game.objective, results);
+  const repairs =
+    myResults.filter(entry => entry.dnf && entry.why === 'Accidente').length * CRASH_REPAIR +
+    myResults.filter(entry => entry.dnf && entry.why !== 'Accidente').length * FAILURE_REPAIR;
+  const finance = {
+    sponsor: myTeam.sponsor,
+    prize: myPoints * PRIZE_PER_POINT,
+    bonus: objectiveMet ? game.objective.bonus : 0,
+    ops: RUNNING_COSTS,
+    damage: -repairs,
   };
-  const total = fin.sponsor + fin.prize + fin.bonus + fin.ops + fin.damage;
-  game.money += total;
-  const exp = EXP[clamp(game.target - 1, 0, 9)];
-  const posNow = standingsTeams().indexOf(game.player) + 1;
-  const bd = Math.round(
-    clamp(((pts - exp) / Math.max(4, exp)) * 5, -6, 8) +
-      (ok ? 3 : -1) +
-      (posNow <= game.target ? 2 : posNow > game.target + 2 ? -2 : 0)
+  const moneyTotal = finance.sponsor + finance.prize + finance.bonus + finance.ops + finance.damage;
+  game.money += moneyTotal;
+
+  // directiva: puntos frente a los esperados, objetivo y posición en el campeonato
+  const expectedPoints = EXP[clamp(game.target - 1, 0, 9)];
+  const standingsPosition = standingsTeams().indexOf(game.player) + 1;
+  const boardChange = Math.round(
+    clamp(((myPoints - expectedPoints) / Math.max(4, expectedPoints)) * 5, -6, 8) +
+      (objectiveMet ? 3 : -1) +
+      standingsBoardBonus(standingsPosition, game.target)
   );
-  game.board = clamp(game.board + bd, 0, 100);
-  const morale = mine.map(r => {
-    const d = game.drivers[r.di];
-    const before = d.morale;
-    const mate = mine.find(x => x.di !== r.di);
-    let dm = 0;
-    if (r.dnf) dm = r.why === 'Accidente' ? -4 : -3;
-    else {
-      const ep = carRank(game.player) * 2 + 3;
-      dm = clamp((ep - r.pos) * 0.8, -5, 6);
-    }
-    if (!r.dnf && mate && (mate.dnf || r.pos < mate.pos)) dm += 2;
-    else if (mate && !mate.dnf && (r.dnf || r.pos > mate.pos)) dm -= 2;
-    d.morale = Math.round(clamp(d.morale + dm, 40, 100));
-    return { di: r.di, before, after: d.morale };
+  game.board = clamp(game.board + boardChange, 0, 100);
+
+  // moral de tus pilotos
+  const moraleChanges = myResults.map(entry => {
+    const driver = game.drivers[entry.di];
+    const before = driver.morale;
+    const teammate = myResults.find(other => other.di !== entry.di);
+    driver.morale = Math.round(
+      clamp(driver.morale + moraleChange(entry, teammate), MORALE_MIN, MORALE_MAX)
+    );
+    return { di: entry.di, before, after: driver.morale };
   });
-  game.drivers.forEach((d, i) => {
-    if (Math.floor(i / 2) !== game.player)
-      d.morale = Math.round(clamp(d.morale + randInt(-2, 2), 55, 90));
+  // la moral de los pilotos rivales varía un poco al azar
+  game.drivers.forEach((driver, driverIndex) => {
+    if (Math.floor(driverIndex / 2) !== game.player)
+      driver.morale = Math.round(
+        clamp(driver.morale + randInt(-2, 2), RIVAL_MORALE_MIN, RIVAL_MORALE_MAX)
+      );
   });
-  game.teams.forEach((tm, i) => {
-    if (i === game.player) return;
-    const rate = (0.6 + (tm.money / 62) * 0.7) * Math.min(1.5, 10 / CIRCUITS.length);
+  // los rivales desarrollan su coche: más si tienen dinero; por carrera, menos en calendarios largos
+  game.teams.forEach((team, teamIndex) => {
+    if (teamIndex === game.player) return;
+    const maxGain = (0.6 + (team.money / 62) * 0.7) * Math.min(1.5, 10 / CIRCUITS.length);
     ['aero', 'engine', 'chassis', 'rel'].forEach(
-      k => (tm[k] = Math.min(99, tm[k] + rand(0, rate)))
+      area => (team[area] = Math.min(99, team[area] + rand(0, maxGain)))
     );
   });
-  const fl = race.fastest.car ? { di: race.fastest.car.di, t: race.fastest.t } : null;
+
+  const fastestLap = race.fastest.car ? { di: race.fastest.car.di, t: race.fastest.t } : null;
   game.history.push({
     round: game.round,
     ci: weekend.ci,
-    winner: res[0].di,
-    pts,
+    winner: results[0].di,
+    pts: myPoints,
     wet: race.maxWet >= 0.15,
-    fl,
-    res: res.map(r => ({
-      di: r.di,
-      ti: r.ti,
-      pos: r.pos,
-      pts: r.pts,
-      grid: r.grid,
-      dnf: r.dnf,
-      why: r.why,
-      stops: r.stops,
-      gap: r.gap,
+    fl: fastestLap,
+    res: results.map(entry => ({
+      di: entry.di,
+      ti: entry.ti,
+      pos: entry.pos,
+      pts: entry.pts,
+      grid: entry.grid,
+      dnf: entry.dnf,
+      why: entry.why,
+      stops: entry.stops,
+      gap: entry.gap,
     })),
   });
-  game.last = { ci: weekend.ci, res, fin, total, ok, obj: game.objective, bd, morale, fl };
+  // resumen para la pantalla de resultados (se guarda con estos nombres en la partida)
+  game.last = {
+    ci: weekend.ci,
+    res: results,
+    fin: finance,
+    total: moneyTotal,
+    ok: objectiveMet,
+    obj: game.objective,
+    bd: boardChange,
+    morale: moraleChanges,
+    fl: fastestLap,
+  };
   game.round++;
   game.weekend = null;
-  game.objective = game.round < CIRCUITS.length ? genObjective() : null;
+  game.objective = game.round < CIRCUITS.length ? generateObjective() : null;
   game.phase = 'results';
   setRace(null);
   save();
   render();
   window.scrollTo(0, 0);
 }
+
+// después de los resultados: siguiente carrera, fin de temporada o despido
 export function afterResults() {
   if (game.mode === 'single') {
     game.phase = 'singleEnd';
@@ -137,37 +198,50 @@ export function afterResults() {
     game.phase = 'fired';
     game.firedWhy = 'La directiva ha perdido la confianza en tu proyecto.';
   } else if (game.round >= CIRCUITS.length) {
-    const pos = standingsTeams().indexOf(game.player) + 1;
-    const diff = game.target - pos;
+    // fin de temporada: la directiva valora el puesto final frente al objetivo
+    const position = standingsTeams().indexOf(game.player) + 1;
+    const diff = game.target - position;
     game.board = clamp(game.board + diff * 8, 0, 100);
-    const prize = (11 - pos) * 1.6;
-    game.seasonEnd = { pos, target: game.target, prize, diff };
+    const prize = (11 - position) * 1.6;
+    game.seasonEnd = { pos: position, target: game.target, prize, diff };
     game.phase = game.board < 20 ? 'fired' : 'season';
     if (game.phase === 'fired')
-      game.firedWhy = `Terminar P${pos} con un objetivo de P${game.target} ha sido demasiado para la directiva.`;
+      game.firedWhy = `Terminar P${position} con un objetivo de P${game.target} ha sido demasiado para la directiva.`;
   } else game.phase = 'hq';
   save();
   render();
   window.scrollTo(0, 0);
 }
+
+// empieza la temporada siguiente con el mismo equipo
 export function newSeason() {
-  const se = game.seasonEnd;
-  game.teams.forEach(t => {
+  const seasonEnd = game.seasonEnd;
+  // los coches se acercan a la media (78) y cambian un poco; con más dinero, mejor
+  game.teams.forEach(team => {
     ['aero', 'engine', 'chassis'].forEach(
-      k => (t[k] = clamp(78 + (t[k] - 78) * 0.7 + rand(-2, 2) + (t.money - 40) / 12, 62, 95))
+      area =>
+        (team[area] = clamp(
+          78 + (team[area] - 78) * 0.7 + rand(-2, 2) + (team.money - 40) / 12,
+          62,
+          95
+        ))
     );
-    t.rel = clamp(78 + (t.rel - 78) * 0.6 + rand(-2, 2), 62, 95);
-    t.points = 0;
+    team.rel = clamp(78 + (team.rel - 78) * 0.6 + rand(-2, 2), 62, 95);
+    team.points = 0;
   });
-  game.drivers.forEach(d => {
-    d.points = 0;
-    d.wins = 0;
-    d.podiums = 0;
-    d.morale = Math.round((d.morale + 72) / 2);
+  game.drivers.forEach(driver => {
+    driver.points = 0;
+    driver.wins = 0;
+    driver.podiums = 0;
+    driver.morale = Math.round((driver.morale + 72) / 2);
   });
-  game.money += PT().money * 0.5 + se.prize;
-  game.target = Math.max(1, Math.min(se.pos, game.target));
-  game.projects = game.projects.map(p => ({ ...p, ready: Math.max(0, p.ready - CIRCUITS.length) }));
+  game.money += PT().money * 0.5 + seasonEnd.prize;
+  game.target = Math.max(1, Math.min(seasonEnd.pos, game.target));
+  // los proyectos en marcha siguen: se descuenta la temporada que ha pasado
+  game.projects = game.projects.map(project => ({
+    ...project,
+    ready: Math.max(0, project.ready - CIRCUITS.length),
+  }));
   if (game.cal && game.cal.type === 'year' && SEASONS[game.cal.year + 1])
     game.cal = { type: 'year', year: game.cal.year + 1 };
   setCalendar();
@@ -177,7 +251,7 @@ export function newSeason() {
   game.seasonEnd = null;
   game.last = null;
   game.crewTrainedRound = -1;
-  game.objective = genObjective();
+  game.objective = generateObjective();
   game.phase = 'hq';
   save();
   render();

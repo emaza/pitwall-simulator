@@ -20,10 +20,23 @@ import {
   standingsTeams,
   teamDrivers,
 } from './state.js';
-import { lifeEst, tempWearFactor, wkSetup } from './game.js';
-import { buildStrategies, planEst, samePlan, stratName, tySeq } from './strategy.js';
-import { pc, pr, stopDelta, wearRate } from './physics.js';
-import { SPEEDS, classify, pendingPit, running, scVisible, shownLap } from './race.js';
+import { tyreLifeEstimate, trackTempWearFactor, ensureWeekendSetup } from './game.js';
+import {
+  buildStrategies,
+  planTimeLoss,
+  samePlan,
+  strategyLabel,
+  tyreSequenceHtml,
+} from './strategy.js';
+import { formatPercent, formatProbability, twoStopAdvantage, wearRate } from './physics.js';
+import {
+  SPEEDS,
+  classification,
+  pendingPit,
+  runningCars,
+  isSafetyCarVisible,
+  displayedLap,
+} from './race.js';
 import { carState } from './tracks.js';
 import { traits, tyre } from './views.js';
 /* ---------- vista de campeonato y datos ---------- */
@@ -151,7 +164,7 @@ export function sheetCal() {
   return `<section class="panel"><div class="scroll"><table class="tbl"><thead><tr><th>Ronda</th><th>Fecha</th><th>Gran premio</th><th class="n">Vueltas</th><th>Desgaste</th><th>Adelantar</th><th class="n">Safety Car</th><th class="n">Lluvia</th><th class="n">Boxes</th><th class="n">2 paradas vs 1</th><th>Estado</th></tr></thead><tbody>
    ${CIRCUITS.map((c, i) => {
      const h = done.get(i);
-     return `<tr class="${i === game.round && !h ? 'me' : ''}"><td>${i + 1}</td><td class="mono" style="font-size:12px;white-space:nowrap">${c.date ? fmtDate(c.date) : '—'}</td><td>${esc(c.name)}<br><span class="muted" style="font-size:12.5px">${esc(c.place)} · ${esc(gpCountry(c))}</span></td><td class="n">${c.laps} <span class="muted">(${c.realLaps})</span></td><td>${c.wear >= 1.2 ? 'Alto' : c.wear >= 0.95 ? 'Medio' : 'Bajo'} (×${num(c.wear, 2)})</td><td>${num(c.pass, 2)}</td><td class="n">${pr(c.sc)}/v</td><td class="n">${Math.round(c.rain * 100)} %</td><td class="n">${num(c.pitLoss + 2.4, 1)} s</td><td class="n">${(stopDelta(c) >= 0 ? '+' : '') + num(stopDelta(c), 1)} s</td><td>${h ? 'Ganó ' + game.drivers[h.winner].code : i === game.round ? 'Siguiente' : '—'}</td></tr>`;
+     return `<tr class="${i === game.round && !h ? 'me' : ''}"><td>${i + 1}</td><td class="mono" style="font-size:12px;white-space:nowrap">${c.date ? fmtDate(c.date) : '—'}</td><td>${esc(c.name)}<br><span class="muted" style="font-size:12.5px">${esc(c.place)} · ${esc(gpCountry(c))}</span></td><td class="n">${c.laps} <span class="muted">(${c.realLaps})</span></td><td>${c.wear >= 1.2 ? 'Alto' : c.wear >= 0.95 ? 'Medio' : 'Bajo'} (×${num(c.wear, 2)})</td><td>${num(c.pass, 2)}</td><td class="n">${formatProbability(c.sc)}/v</td><td class="n">${Math.round(c.rain * 100)} %</td><td class="n">${num(c.pitLoss + 2.4, 1)} s</td><td class="n">${(twoStopAdvantage(c) >= 0 ? '+' : '') + num(twoStopAdvantage(c), 1)} s</td><td>${h ? 'Ganó ' + game.drivers[h.winner].code : i === game.round ? 'Siguiente' : '—'}</td></tr>`;
    }).join('')}</tbody></table></div>
    <p class="muted" style="font-size:12.5px;margin-top:8px">«2 paradas vs 1»: diferencia estimada entre la mejor estrategia de 2 paradas y la mejor de 1 (negativo = conviene parar dos veces). Es la que usan los rivales para decidir su plan.</p></section>`;
 }
@@ -160,7 +173,7 @@ export function sheetHidden() {
   const rows = [];
   if (weekend) {
     const circuit = CIRCUITS[weekend.ci];
-    wkSetup(weekend);
+    ensureWeekendSetup(weekend);
     rows.push(
       ['Fin de semana', esc(circuit.name)],
       ['Carga ideal del circuito', weekend.ideal],
@@ -176,7 +189,7 @@ export function sheetHidden() {
           ? (weekend.rain.start === 0
               ? 'llueve desde la salida'
               : 'desde la V' + weekend.rain.start) +
-            `, ${weekend.rain.dur} v., intensidad ${pc(weekend.rain.peak)}`
+            `, ${weekend.rain.dur} v., intensidad ${formatPercent(weekend.rain.peak)}`
           : 'no lloverá',
       ],
       [
@@ -273,7 +286,7 @@ export function viewPractice() {
      <canvas class="trk" data-c="${weekend.ci}"></canvas>
      ${traits(circuit)}
      <div><h3 style="margin-bottom:8px">Vida estimada de los neumáticos</h3>
-      <div class="row" style="gap:18px">${['S', 'M', 'H'].map(k => `<span class="row" style="gap:6px">${tyre(k)}<b class="mono">~${Math.round(lifeEst(k))} v.</b></span>`).join('')}<span class="muted" style="font-size:12.5px">${['Estimación muy imprecisa: sin datos de pista.', 'Primeros datos, todavía con margen de error.', 'Datos bastante fiables.', 'Datos muy fiables.'][weekend.runs.length]}</span></div></div>
+      <div class="row" style="gap:18px">${['S', 'M', 'H'].map(k => `<span class="row" style="gap:6px">${tyre(k)}<b class="mono">~${Math.round(tyreLifeEstimate(k))} v.</b></span>`).join('')}<span class="muted" style="font-size:12.5px">${['Estimación muy imprecisa: sin datos de pista.', 'Primeros datos, todavía con margen de error.', 'Datos bastante fiables.', 'Datos muy fiables.'][weekend.runs.length]}</span></div></div>
    </section>
    <section class="panel stack">
      <h3>Reglaje de carga aerodinámica</h3>
@@ -281,7 +294,7 @@ export function viewPractice() {
      ${ds
        .map(
          (d, j) => `<div class="slider">
-       <div class="row" style="justify-content:space-between;align-items:baseline"><span class="lbl">${d.code} · ${esc(d.name)}</span><span class="setv" id="setv${j}">${wkSetup(weekend).setupD[j]}</span></div>
+       <div class="row" style="justify-content:space-between;align-items:baseline"><span class="lbl">${d.code} · ${esc(d.name)}</span><span class="setv" id="setv${j}">${ensureWeekendSetup(weekend).setupD[j]}</span></div>
        <input type="range" id="setup${j}" min="1" max="10" step="1" value="${weekend.setupD[j]}" aria-label="Carga aerodinámica de ${esc(d.name)}">
        <div class="ends"><span>Poca carga · más punta</span><span>Mucha carga · más paso por curva</span></div>
      </div>`
@@ -320,7 +333,7 @@ export function viewQuali() {
    <section class="panel stack">
      <div><div class="eyebrow">${circuit.place} · Clasificación</div><h2>Vuelta lanzada</h2></div>
      <p class="muted">Reglaje elegido: ${teamDrivers(game.player)
-       .map((di, j) => game.drivers[di].code + ' carga ' + wkSetup(weekend).setupD[j])
+       .map((di, j) => game.drivers[di].code + ' carga ' + ensureWeekendSetup(weekend).setupD[j])
        .join(' · ')}. Elige cuánto arriesga cada piloto en su vuelta rápida.</p>
      ${mine
        .map((di, j) => {
@@ -359,7 +372,7 @@ export function viewStrategy() {
          ? `<div class="obj" style="border-color:var(--info)"><div><div class="eyebrow" style="color:var(--info)">Llueve en la parrilla</div><p>Pista ${wetLabel(weekend.rain.wet0).toLowerCase()} (${Math.round(weekend.rain.wet0 * 100)} %) para la salida. Se espera que deje de llover hacia la V${fc.to} y que la pista admita slicks hacia la V${weekend.dryLapEst}.</p><p class="muted" style="font-size:13px;margin-top:4px">Con slicks en mojado se pierden muchos segundos por vuelta y el riesgo de accidente se dispara, más cuanto más duro es el compuesto.</p></div></div>`
          : `<div class="obj"><div><div class="eyebrow">Previsión meteorológica</div><p>Probabilidad de lluvia: <b>${fc.pct} %</b>${fc.from ? ` · ventana probable V${fc.from}–V${fc.to}` : ''}</p></div></div>`
      }
-     ${weekend.realWx ? `<p class="muted" style="font-size:13px">Basada en el tiempo real del ${esc(circuit.name)}${circuit.date ? ' ' + circuit.date.slice(0, 4) : ''}${weekend.trackC != null ? ` · pista ~${weekend.trackC} °C (desgaste de los slicks ×${num(tempWearFactor(weekend.trackC), 2)})` : ''}.</p>` : ''}
+     ${weekend.realWx ? `<p class="muted" style="font-size:13px">Basada en el tiempo real del ${esc(circuit.name)}${circuit.date ? ' ' + circuit.date.slice(0, 4) : ''}${weekend.trackC != null ? ` · pista ~${weekend.trackC} °C (desgaste de los slicks ×${num(trackTempWearFactor(weekend.trackC), 2)})` : ''}.</p>` : ''}
      <div class="row" style="gap:18px">${['S', 'M', 'H'].map(k => `<span class="row" style="gap:6px">${tyre(k)}<span class="mono">~${Math.round(weekend.lives[k])} v.</span></span>`).join('')}</div>
      <p class="muted" style="font-size:13.5px">En seco es obligatorio usar al menos dos compuestos distintos; si no, 20 s de sanción. Las estimaciones usan los datos de libres. Durante la carrera puedes mover las paradas, cambiar de compuesto o parar cuando quieras.</p>
      <div class="obj"><div><div class="eyebrow">Objetivo del patrocinador</div><p>${esc(game.objective.text)}</p></div><b class="mono good">+${fmtM(game.objective.bonus)}</b></div>
@@ -370,7 +383,7 @@ export function viewStrategy() {
        .map((di, j) => {
          const d = game.drivers[di];
          return `<div class="stack" style="gap:8px"><div class="lbl">${d.code} · sale P${gridPos(di)}</div>
-      ${weekend.strats.map((s, i) => `<button class="opt ${samePlan(weekend.plans[j], s) ? 'on' : ''}" data-act="strat" data-j="${j}" data-i="${i}"><span class="radio"></span><span class="nm">${stratName(s)} ${tySeq(s.start, s.stops)}</span><span class="mono" style="font-size:13px">${s.wet ? 'Para mojado' : i === 0 ? 'Más rápida' : '+' + num(s.d) + ' s'}</span><span class="sub">Paradas en ${s.stops.map(x => 'V' + x.lap).join(' y ')}</span></button>`).join('')}
+      ${weekend.strats.map((s, i) => `<button class="opt ${samePlan(weekend.plans[j], s) ? 'on' : ''}" data-act="strat" data-j="${j}" data-i="${i}"><span class="radio"></span><span class="nm">${strategyLabel(s)} ${tyreSequenceHtml(s.start, s.stops)}</span><span class="mono" style="font-size:13px">${s.wet ? 'Para mojado' : i === 0 ? 'Más rápida' : '+' + num(s.d) + ' s'}</span><span class="sub">Paradas en ${s.stops.map(x => 'V' + x.lap).join(' y ')}</span></button>`).join('')}
       ${planEditor(j)}</div>`;
        })
        .join('')}
@@ -381,7 +394,7 @@ export function planEditor(j) {
   const weekend = game.weekend,
     circuit = CIRCUITS[weekend.ci],
     pl = weekend.plans[j];
-  const e = planEst(pl);
+  const e = planTimeLoss(pl);
   const ks = [pl.start, ...pl.stops.map(x => x.tyre)];
   const dry = new Set(ks.filter(k => !TYRES[k].wet));
   const warn = !ks.some(k => TYRES[k].wet) && dry.size < 2 && !(weekend.fc && weekend.fc.wetStart);
@@ -405,9 +418,9 @@ export function planEditor(j) {
   </div>`;
 }
 export function viewRace() {
-  return `<section class="race"><div class="rtitle"><div class="eyebrow">${esc(race.c.place)} · ${race.L} vueltas</div><h2>${esc(race.c.name)}</h2></div>
+  return `<section class="race"><div class="rtitle"><div class="eyebrow">${esc(race.circuit.place)} · ${race.totalLaps} vueltas</div><h2>${esc(race.circuit.name)}</h2></div>
    <div class="rhead" id="rhead">
-     <div class="lapc"><span>Vuelta</span><b id="lapn">0/${race.L}</b></div>
+     <div class="lapc"><span>Vuelta</span><b id="lapn">0/${race.totalLaps}</b></div>
      <div class="chips"><span class="chip" id="wx">Seco</span><span class="chip sc" id="scchip" hidden>Safety Car</span><span class="chip flag" id="flag" hidden>Bandera a cuadros</span></div>
      <div class="ctl"><button class="btn sm" data-act="sheet" title="Campeonato y datos">Campeonato</button><button class="btn playbtn primary" id="playbtn" data-act="pause" title="Barra espaciadora" aria-keyshortcuts="Space">▶ Salida</button>
        <div class="seg speeds" role="group" aria-label="Velocidad" title="Teclas + y − para cambiar la velocidad">${SPEEDS.map(v => `<button class="btn sm ${v === race.speed ? 'on' : ''}" data-act="speed" data-v="${v}">${v}×</button>`).join('')}</div></div>
@@ -435,7 +448,11 @@ export function wetLabel(w) {
 }
 export function liveOrder() {
   if (race.done)
-    return classify().map(car => ({ car, st: { finished: !car.dnf, parked: car.dnf }, prog: 0 }));
+    return classification().map(car => ({
+      car,
+      st: { finished: !car.dnf, parked: car.dnf },
+      prog: 0,
+    }));
   const arr = race.cars.map(car => {
     const st = carState(car, race.clock);
     return { car, st, prog: st.prog };
@@ -444,11 +461,11 @@ export function liveOrder() {
   return arr;
 }
 export function lastK(car) {
-  return Math.min(car.cur - 1, race.L);
+  return Math.min(car.cur - 1, race.totalLaps);
 }
 export function gapTxt(x, lead, ahead) {
   if (race.done) {
-    const avg = lead.car.total / race.L,
+    const avg = lead.car.total / race.totalLaps,
       g = x.car.total - lead.car.total;
     if (g > avg) return '+' + Math.floor(g / avg) + ' V';
     return '+' + num(x.car.total - ahead.car.total, 1);
@@ -464,21 +481,23 @@ export function gapTxt(x, lead, ahead) {
         Math.max(
           0.1,
           (ahead.prog - x.prog) *
-            (x.car.rec[1] && x.car.rec[1].e != null ? x.car.rec[1].e - x.car.rec[1].s : race.c.base)
+            (x.car.rec[1] && x.car.rec[1].e != null
+              ? x.car.rec[1].e - x.car.rec[1].s
+              : race.circuit.base)
         ),
         1
       )
     ); // 1.ª vuelta: estimación por posición en pista
   const a = ahead.car.rec[k],
     m = x.car.rec[k];
-  const est = Math.max(0.1, (ahead.prog - x.prog) * race.c.base);
+  const est = Math.max(0.1, (ahead.prog - x.prog) * race.circuit.base);
   if (!a || a.e == null || !m || m.e == null || m.e - a.e <= 0.05 || ahead.st.lane || x.st.lane)
     return '+' + num(est, 1);
   return '+' + num(m.e - a.e, 1);
 }
 export function visTyre(car, st) {
   const r = car.rec[car.cur];
-  if (!race.started || !r || car.cur > race.L || (st && (st.parked || st.finished)))
+  if (!race.started || !r || car.cur > race.totalLaps || (st && (st.parked || st.finished)))
     return { k: car.tyre, age: car.age, wear: car.wear };
   if (r.pit && st && st.lane && st.boxDone) return { k: r.pit.newTyre, age: 0, wear: 0 };
   // desgaste en directo: se interpola entre el inicio y el final de la vuelta en curso
@@ -493,13 +512,13 @@ export function visTyre(car, st) {
 export function updateHead() {
   const lapn = $('#lapn');
   if (!lapn) return;
-  lapn.textContent = `${shownLap()}/${race.L}`;
+  lapn.textContent = `${displayedLap()}/${race.totalLaps}`;
   const wx = $('#wx');
   wx.textContent =
     wetLabel(race.wet) + (race.wet >= 0.08 ? ' · ' + Math.round(race.wet * 100) + ' %' : '');
   wx.classList.toggle('wet', race.wet >= 0.08);
   const scc = $('#scchip');
-  scc.hidden = !scVisible() || race.finished;
+  scc.hidden = !isSafetyCarVisible() || race.finished;
   const scEnd = race.clock >= race.scWin.inLap;
   scc.classList.toggle('ending', scEnd);
   scc.textContent = scEnd ? 'SC in this lap' : 'Safety Car';
@@ -577,7 +596,7 @@ export function renderTower(live) {
               ? `<span class="dn">▼${-d0}</span>`
               : ''
           : '';
-      return `<tr class="${car.player ? 'me' : ''} ${out ? 'dnf' : ''}"><td class="p">${i + 1}</td><td class="sw" style="--tc:${car.team.color}"></td><td class="cd">${car.d.code}</td><td class="st">${mv}</td><td class="gp">${gap}</td><td class="lt ${ltc}">${lt == null || out ? '' : fmtLap(lt)}</td><td>${tyre(vt.k, false, 1 - vt.wear)}</td><td class="ag">${vt.age}</td></tr>`;
+      return `<tr class="${car.player ? 'me' : ''} ${out ? 'dnf' : ''}"><td class="p">${i + 1}</td><td class="sw" style="--tc:${car.team.color}"></td><td class="cd">${car.driver.code}</td><td class="st">${mv}</td><td class="gp">${gap}</td><td class="lt ${ltc}">${lt == null || out ? '' : fmtLap(lt)}</td><td>${tyre(vt.k, false, 1 - vt.wear)}</td><td class="ag">${vt.age}</td></tr>`;
     })
     .join('')}</tbody>`;
 }
@@ -624,7 +643,7 @@ export function renderCtrls(live) {
   if (!a.dnf && !b.dnf && Math.abs(ia - ib) === 1 && race.started && !race.finished) {
     const ah = ia < ib ? a : b,
       bh = ah === a ? b : a;
-    h += `<div class="panel row" style="grid-column:1/-1;justify-content:space-between"><span><span class="lbl">Orden de equipo</span><br><span style="font-size:14px">${ah.d.code} va justo delante de ${bh.d.code}.</span></span><button class="btn" data-act="swap">${ah.d.code}, deja pasar a ${bh.d.code}</button></div>`;
+    h += `<div class="panel row" style="grid-column:1/-1;justify-content:space-between"><span><span class="lbl">Orden de equipo</span><br><span style="font-size:14px">${ah.driver.code} va justo delante de ${bh.driver.code}.</span></span><button class="btn" data-act="swap">${ah.driver.code}, deja pasar a ${bh.driver.code}</button></div>`;
   }
   $('#ctrls').innerHTML = h;
 }
@@ -633,8 +652,8 @@ export function renderOverlay() {
   if (!race.started)
     ov = `<div class="overlay"><div class="box"><div class="lights" aria-hidden="true"><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i></div><h2>Coches en parrilla</h2><p class="muted">A velocidad 1× cada vuelta dura lo mismo que en la realidad. Usa 4×, 16× o 60× para acelerar.</p><button class="btn primary big" data-act="go">Salida</button></div></div>`;
   else if (race.done) {
-    const top = running().slice(0, 3);
-    ov = `<div class="overlay"><div class="box"><div class="eyebrow">Bandera a cuadros</div><div class="podium">${top.map((car, i) => `<div style="--tc:${car.team.color}"><span class="lbl">P${i + 1}</span><b>${car.d.code}</b><span class="muted" style="font-size:12px">${car.team.short}</span></div>`).join('')}</div><button class="btn primary big" data-act="results">Ver resultados</button></div></div>`;
+    const top = runningCars().slice(0, 3);
+    ov = `<div class="overlay"><div class="box"><div class="eyebrow">Bandera a cuadros</div><div class="podium">${top.map((car, i) => `<div style="--tc:${car.team.color}"><span class="lbl">P${i + 1}</span><b>${car.driver.code}</b><span class="muted" style="font-size:12px">${car.team.short}</span></div>`).join('')}</div><button class="btn primary big" data-act="results">Ver resultados</button></div></div>`;
   }
   $('#overlay').innerHTML = ov;
 }
@@ -691,7 +710,7 @@ export function renderDlog() {
           `<button class="btn sm ${race.dcats[k] ? 'on' : ''}" data-act="dcat" data-v="${k}">${DCATS[k]} <span class="mono">${race.dlog.filter(e => e.cat === k).length}</span></button>`
       )
       .join('') +
-    `<span class="seg" role="group" aria-label="Filtrar por piloto" style="margin-left:auto">${[['all', 'Todos'], ['mine', 'Mis pilotos'], ...race.pc.map(c => [String(c.di), c.d.code])].map(([v, l]) => `<button class="btn sm ${String(race.dwho) === v ? 'on' : ''}" data-act="dwho" data-v="${v}">${l}</button>`).join('')}</span>`;
+    `<span class="seg" role="group" aria-label="Filtrar por piloto" style="margin-left:auto">${[['all', 'Todos'], ['mine', 'Mis pilotos'], ...race.pc.map(c => [String(c.di), c.driver.code])].map(([v, l]) => `<button class="btn sm ${String(race.dwho) === v ? 'on' : ''}" data-act="dwho" data-v="${v}">${l}</button>`).join('')}</span>`;
   const rows = dlogRows();
   const show = rows.slice(-300).reverse();
   box.innerHTML = show.length
@@ -714,7 +733,7 @@ export function updateRaceUI() {
   refreshUI();
 }
 export function dcard(car, k, live) {
-  const d = car.d;
+  const d = car.driver;
   const i = live.findIndex(x => x.car === car);
   const x = live[i];
   const st = x.st || {};
@@ -729,12 +748,12 @@ export function dcard(car, k, live) {
   const vt = visTyre(car, st);
   const wear = Math.round(vt.wear * 100);
   const wc = wear < 60 ? 'good' : wear < 85 ? 'warn' : 'bad';
-  const rate = wearRate({ tyre: vt.k, mode: car.mode, d }) / (race.sc.active ? 0.3 : 1);
+  const rate = wearRate({ tyre: vt.k, mode: car.mode, driver: d }) / (race.sc.active ? 0.3 : 1);
   const lapsLeft = Math.max(0, (1 - vt.wear) / rate);
-  const curLap = Math.min(car.cur, race.L),
+  const curLap = Math.min(car.cur, race.totalLaps),
     untilLap = Math.floor(curLap - 1 + lapsLeft);
   const lifeTxt =
-    untilLap >= race.L
+    untilLap >= race.totalLaps
       ? 'llega a meta'
       : untilLap < curLap
         ? 'al límite'
@@ -753,7 +772,7 @@ export function dcard(car, k, live) {
   let boxUI = '';
   const pp = race.started && !car.dnf ? pendingPit(car, st) : null;
   if (lock) boxUI = '';
-  else if (pp && car.cur <= race.L && !(st.lane && st.boxDone))
+  else if (pp && car.cur <= race.totalLaps && !(st.lane && st.boxDone))
     boxUI = `<div class="boxed"><span>${st.stopped ? 'Parado en el box' : st.lane && pp.lap === car.cur ? 'En el carril de boxes' : pp.lap === car.cur ? 'Entra en boxes esta vuelta' : 'Entra en boxes la próxima vuelta'} · ${TYRES[car.rec[pp.lap].pit.newTyre].name}</span>${pp.locked ? '' : `<button class="btn sm" data-act="unbox" data-car="${k}">Cancelar</button>`}</div>`;
   else if (car.req)
     boxUI = `<div class="boxed"><span>Box en la próxima vuelta · ${TYRES[car.req].name}</span><button class="btn sm" data-act="box" data-car="${k}" data-v="${car.req}">Cancelar</button></div>`;

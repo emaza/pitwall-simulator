@@ -8,7 +8,7 @@ import { SEASONS } from '../../js/data.js';
 import { game, race, setGame } from '../../js/state.js';
 import { newGame, startWeekend, runQuali } from '../../js/game.js';
 import { buildStrategies } from '../../js/strategy.js';
-import { startRace, computeLap, endRace, classify } from '../../js/race.js';
+import { startRace, computeLap, endRace, classification } from '../../js/race.js';
 import { processResults, afterResults } from '../../js/results.js';
 import { seeded } from './seed.js';
 
@@ -24,20 +24,20 @@ function playWeekend() {
   race.paused = false;
   race.clock = 0;
   while (!race.finished) {
-    if (race.lap < race.L) computeLap();
+    if (race.lap < race.totalLaps) computeLap();
     else endRace();
   }
   return {
-    circuit: race.c.name,
-    laps: race.L,
+    circuit: race.circuit.name,
+    laps: race.totalLaps,
     decisions: race.dlog.map(e => `V${e.n} [${e.cat}] ${e.txt}`),
     // mensajes ya emitidos y los programados para más adelante (sin navegador el reloj no avanza)
     radio: [
       ...race.log.map(e => `V${e.lap} (${e.kind}) ${e.text}`).reverse(),
       ...race.pend.map(e => `(${e.kind}) ${e.text}`),
     ],
-    result: classify().map(c => ({
-      driver: c.d.code,
+    result: classification().map(c => ({
+      driver: c.driver.code,
       dnf: c.dnf ? c.why : null,
       total: c.dnf ? null : r3(c.total),
       stops: c.stops,
