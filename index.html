@@ -1347,8 +1347,8 @@ function viewIntro(){
 function hasSaved(){return !!(saved&&saved.teams&&saved.phase!=='fired');}
 function savedLabel(){if(!hasSaved())return '';const t=saved.teams[saved.player];return `${t.name} · ${calLabel(saved.cal,saved.season)}${saved.mode==='single'?'':' · ronda '+Math.min(saved.round+1,calendarFor(saved.cal).length)}`;}
 function viewMode(){
-  const yc=YEARS.map(y=>{const L=SEASONS[y];return `<button class="mcard" data-act="pickmode" data-kind="year" data-v="${y}"><span class="mbig">${y}</span><span>${L.length} grandes premios</span><span class="muted">${fmtDate(L[0][0])} – ${fmtDate(L[L.length-1][0])}</span><span class="mcodes">${L.map(r=>(GPS[r[1]]||{}).code).join(' ')}</span></button>`;}).join('')
-    +`<button class="mcard" data-act="pickmode" data-kind="classic"><span class="mbig">Clásica</span><span>10 grandes premios</span><span class="muted">La temporada corta original del juego</span><span class="mcodes">${CLASSIC.map(r=>GPS[r[0]].code).join(' ')}</span></button>`;
+  const yc=`<button class="mcard" data-act="pickmode" data-kind="classic"><span class="mbig">Clásica</span><span>10 grandes premios</span><span class="muted">La temporada corta original del juego</span><span class="mcodes">${CLASSIC.map(r=>GPS[r[0]].code).join(' ')}</span></button>`
+    +YEARS.map(y=>{const L=SEASONS[y];return `<button class="mcard" data-act="pickmode" data-kind="year" data-v="${y}"><span class="mbig">${y}</span><span>${L.length} grandes premios</span><span class="muted">${fmtDate(L[0][0])} – ${fmtDate(L[L.length-1][0])}</span><span class="mcodes">${L.map(r=>(GPS[r[1]]||{}).code).join(' ')}</span></button>`;}).join('');
   const tr=Object.keys(TRACKS).sort((a,b)=>TRACKS[a].country.localeCompare(TRACKS[b].country,'es')||TRACKS[a].place.localeCompare(TRACKS[b].place,'es'));
   const tc=tr.map(k=>{const t=TRACKS[k],l=latestAt(k),c=makeCircuit(l&&l.gp,k,l?l.realLaps:58,null);
     const runs=[];YEARS.slice().sort((a,b)=>a-b).forEach(y=>SEASONS[y].forEach((r,i)=>{if(r[2]===k)runs.push({y,rd:i+1,gp:r[1]});}));
@@ -1930,7 +1930,7 @@ const SND_LBL=[['imp','Notificaciones importantes'],['radio','Notificaciones de 
 function menuHTML(){const lose=S.phase==='race'&&R&&R.started&&!R.finished;
   return `<h4><span aria-hidden="true">${sndAny()?'🔊':'🔇'}</span>Sonido</h4>
     ${SND_LBL.map(([ch,l])=>`<label class="chk"><input type="checkbox" data-snd="${ch}" ${sndOn(ch)?'checked':''}> ${l}</label>`).join('')}
-    <hr>${lose?'<button class="btn sm danger" data-act="exit">✕ Cancelar carrera</button><p class="mwarn">Se pierde la carrera.</p>':'<button class="btn sm" data-act="exit">⌂ Salir al menú</button>'}`;}
+    <hr>${lose?'<button class="btn sm danger" data-act="exit">✕ Cancelar carrera</button><p class="mwarn">Se pierde la carrera.</p>':'<button class="btn sm" data-act="exit">⌂ Ir al menú</button>'}`;}
 function openMenu(btn){closeMenu();const m=document.createElement('div');m.className='mmenu';m.setAttribute('role','dialog');m.setAttribute('aria-label','Menú');m.innerHTML=menuHTML();
   document.body.appendChild(m);MENU={el:m,btn};btn.setAttribute('aria-expanded','true');
   const r=btn.getBoundingClientRect(),w=m.offsetWidth;m.style.top=Math.round(r.bottom+6)+'px';m.style.left=Math.round(Math.max(12,Math.min(r.right-w,innerWidth-w-12)))+'px';
