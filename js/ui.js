@@ -1,6 +1,17 @@
-'use strict';
+import {$, app, clamp} from './util.js';
+import {CIRCUITS, setCalendar} from './calendar.js';
+import {sndLead, sndLight} from './sound.js';
+import {R, S, TYRE_KEYS, clearSave, save, saved, setR, setS, setTeamColor} from './state.js';
+import {newGame, practiceRun, runQuali, startProject, startWeekend, trainCrew} from './game.js';
+import {buildStrategies} from './strategy.js';
+import {boxNow, cancelPit, clearToasts, computeLap, radio, startRace, teamOrder} from './race.js';
+import {afterResults, newSeason, processResults} from './results.js';
+import {drawStatic, startLoop, stopLoop} from './tracks.js';
+import {hasSaved, topBar, viewHQ, viewIntro, viewMode, viewSingleEnd, viewTeams} from './views.js';
+import {DCATS, SHEET, closeSheet, dlogRows, openSheet, renderDlog, renderSheet, updateRaceUI, viewFired, viewPractice, viewQuali, viewRace, viewResults, viewSeason, viewStrategy} from './sheet.js';
+import {MENU, closeMenu, openMenu} from './menu.js';
 /* ---------- render ---------- */
-function render(){
+export function render(){
   if(S.phase==='race'&&!R){S.phase='strategy';}
   setTeamColor();
   const p=S.phase;
@@ -18,7 +29,7 @@ function render(){
 }
 window.addEventListener('resize',()=>{document.querySelectorAll('canvas.trk').forEach(drawStatic);});
 
-const actions={
+export const actions={
   intro:()=>{setS({phase:'intro'});render();},
   // volver al inicio: la partida queda guardada y se puede continuar; en plena carrera pide confirmación
   menu:el=>{if(MENU)closeMenu();else openMenu(el);},

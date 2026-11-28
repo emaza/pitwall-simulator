@@ -1,6 +1,12 @@
-'use strict';
+import {SEASONS} from './data.js';
+import {clamp, fmtLap, num, rand, randInt} from './util.js';
+import {CIRCUITS, setCalendar} from './calendar.js';
+import {EXP, POINTS, PT, R, S, carRank, save, setR, standingsTeams} from './state.js';
+import {genObjective, testObjective} from './game.js';
+import {classify} from './race.js';
+import {render} from './ui.js';
 /* ---------- resultados ---------- */
-function processResults(){
+export function processResults(){
   const w=S.weekend,c=CIRCUITS[w.ci];const cls=classify();const leader=cls[0];const avg=leader.total/R.L;
   const res=cls.map((car,i)=>{
     const pts=!car.dnf&&i<10?POINTS[i]:0;
@@ -33,7 +39,7 @@ function processResults(){
   S.objective=S.round<CIRCUITS.length?genObjective():null;
   S.phase='results';setR(null);save();render();window.scrollTo(0,0);
 }
-function afterResults(){
+export function afterResults(){
   if(S.mode==='single'){S.phase='singleEnd';save();render();window.scrollTo(0,0);return;}
   if(S.board<=0){S.phase='fired';S.firedWhy='La directiva ha perdido la confianza en tu proyecto.';}
   else if(S.round>=CIRCUITS.length){
@@ -46,7 +52,7 @@ function afterResults(){
   } else S.phase='hq';
   save();render();window.scrollTo(0,0);
 }
-function newSeason(){
+export function newSeason(){
   const se=S.seasonEnd;
   S.teams.forEach(t=>{['aero','engine','chassis'].forEach(k=>t[k]=clamp(78+(t[k]-78)*0.7+rand(-2,2)+(t.money-40)/12,62,95));t.rel=clamp(78+(t.rel-78)*0.6+rand(-2,2),62,95);t.points=0;});
   S.drivers.forEach(d=>{d.points=0;d.wins=0;d.podiums=0;d.morale=Math.round((d.morale+72)/2);});

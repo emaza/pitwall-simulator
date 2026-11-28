@@ -1,24 +1,32 @@
-'use strict';
+import {$, clamp} from './util.js';
+import {CIRCUITS, PREFS, savePrefs, setCalendar} from './calendar.js';
+import {SND, SND_CH, SND_KEY, sndAny, sndInit, sndOn, sndPass, sndRadio} from './sound.js';
+import {R, S, save} from './state.js';
+import {wkSetup} from './game.js';
+import {buildStrategies} from './strategy.js';
+import {SPEEDS} from './race.js';
+import {SHEET, closeSheet, updateHead} from './sheet.js';
+import {actions, render} from './ui.js';
 /* ---------- mini menú desplegable: sonido + salir ---------- */
-let MENU=null;
-const SND_LBL=[['imp','Notificaciones importantes'],['radio','Notificaciones de radio'],['track','Sonido ambiente']];
-function menuHTML(){const lose=S.phase==='race'&&R&&R.started&&!R.finished;
+export let MENU=null;
+export const SND_LBL=[['imp','Notificaciones importantes'],['radio','Notificaciones de radio'],['track','Sonido ambiente']];
+export function menuHTML(){const lose=S.phase==='race'&&R&&R.started&&!R.finished;
   return `<h4><span aria-hidden="true">${sndAny()?'🔊':'🔇'}</span>Sonido</h4>
     ${SND_LBL.map(([ch,l])=>`<label class="chk"><input type="checkbox" data-snd="${ch}" ${sndOn(ch)?'checked':''}> ${l}</label>`).join('')}
     <hr>${lose?'<button class="btn sm danger" data-act="exit">✕ Cancelar carrera</button><p class="mwarn">Se pierde la carrera.</p>':'<button class="btn sm" data-act="exit">⌂ Ir al inicio</button>'}`;}
-function openMenu(btn){closeMenu();const m=document.createElement('div');m.className='mmenu';m.setAttribute('role','dialog');m.setAttribute('aria-label','Menú');m.innerHTML=menuHTML();
+export function openMenu(btn){closeMenu();const m=document.createElement('div');m.className='mmenu';m.setAttribute('role','dialog');m.setAttribute('aria-label','Menú');m.innerHTML=menuHTML();
   document.body.appendChild(m);MENU={el:m,btn};btn.setAttribute('aria-expanded','true');
   const r=btn.getBoundingClientRect(),w=m.offsetWidth;m.style.top=Math.round(r.bottom+6)+'px';m.style.left=Math.round(Math.max(12,Math.min(r.right-w,innerWidth-w-12)))+'px';
   const f=m.querySelector('input');if(f)f.focus({preventScroll:true});}
-function closeMenu(){if(!MENU)return;MENU.el.remove();if(MENU.btn.isConnected)MENU.btn.setAttribute('aria-expanded','false');MENU=null;}
-function syncMenu(){if(MENU)MENU.el.querySelectorAll('[data-snd]').forEach(i=>i.checked=sndOn(i.dataset.snd));if(MENU)MENU.el.querySelector('h4 span').textContent=sndAny()?'🔊':'🔇';}
+export function closeMenu(){if(!MENU)return;MENU.el.remove();if(MENU.btn.isConnected)MENU.btn.setAttribute('aria-expanded','false');MENU=null;}
+export function syncMenu(){if(MENU)MENU.el.querySelectorAll('[data-snd]').forEach(i=>i.checked=sndOn(i.dataset.snd));if(MENU)MENU.el.querySelector('h4 span').textContent=sndAny()?'🔊':'🔇';}
 document.addEventListener('change',e=>{const ch=e.target.dataset&&e.target.dataset.snd;if(ch&&e.target.checked!==sndOn(ch))toggleSound(ch);});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');
   if(MENU&&!MENU.el.contains(e.target)&&el!==MENU.btn)closeMenu();
   if(!el||el.disabled)return;const f=actions[el.dataset.act];if(f)f(el,e);});
 ['resize','scroll'].forEach(ev=>addEventListener(ev,()=>{if(MENU&&!MENU.el.contains(document.activeElement))closeMenu();},{passive:true}));
 // con canal: cambia solo ese; sin canal (tecla M): si suena algo se silencia todo, si no se activa todo
-function toggleSound(ch){
+export function toggleSound(ch){
   if(ch)PREFS[SND_KEY[ch]]=!sndOn(ch);else{const on=!sndAny();SND_CH.forEach(c=>PREFS[SND_KEY[c]]=on);}
   savePrefs();
   const pv=ch?(sndOn(ch)?ch:null):(sndAny()?'imp':null);

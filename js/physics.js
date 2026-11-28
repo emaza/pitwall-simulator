@@ -1,16 +1,19 @@
-'use strict';
+import {gauss, num, rand, randInt, rnd} from './util.js';
+import {MODES, R, TYRES, circuitLife, perf} from './state.js';
+import {estStints} from './strategy.js';
+import {PIT, boxG, cancelNextPlanned, radio} from './race.js';
 /* ---------- física ---------- */
-const WARM={S:0.5,M:0.8,H:1.3,I:0.4,W:0.4}; // s perdidos en la vuelta de salida con gomas frías
-const DRYWET={S:1,M:1.25,H:1.55}; // cuánto peor va cada compuesto de seco sobre mojado
-function slickRisk(car){const T=TYRES[car.tyre];return T.wet||R.wet<0.12?1:1+(R.wet-0.1)*16*DRYWET[car.tyre];}
+export const WARM={S:0.5,M:0.8,H:1.3,I:0.4,W:0.4}; // s perdidos en la vuelta de salida con gomas frías
+export const DRYWET={S:1,M:1.25,H:1.55}; // cuánto peor va cada compuesto de seco sobre mojado
+export function slickRisk(car){const T=TYRES[car.tyre];return T.wet||R.wet<0.12?1:1+(R.wet-0.1)*16*DRYWET[car.tyre];}
 // pérdida por desgaste: progresiva desde la primera vuelta y con caída fuerte a partir del 90 %
-function degPen(w){return 0.5*w+0.9*w*w+(w>0.9?(w-0.9)*12:0);}
-function wetPen(k,w){
+export function degPen(w){return 0.5*w+0.9*w*w+(w>0.9?(w-0.9)*12:0);}
+export function wetPen(k,w){
   if(k==='I')return (w<0.45?3.5*Math.pow((0.45-w)/0.45,1.2):0)+(w>0.6?10*Math.pow(w-0.6,1.2):0);
   if(k==='W')return (w<0.75?4*Math.pow((0.75-w)/0.75,1.1):0)+0.6;
   return w>0.05?18*Math.pow(w-0.05,1.3)*(DRYWET[k]||1):0;
 }
-function wearRate(car){
+export function wearRate(car){
   const T=TYRES[car.tyre];let r=1/(T.life*(R.c.lifeMul||1))*(T.wet?1:R.c.wear*(R.tempWear||1));
   r*=MODES[car.mode].wear;r*=1.15-car.d.tyre/100*0.3;
   if(T.wet&&R.wet<0.25)r*=1+(0.25-R.wet)*7;
@@ -18,7 +21,7 @@ function wearRate(car){
   if(R.sc.active)r*=0.3;
   return r;
 }
-function lapTime(car,n){
+export function lapTime(car,n){
   const c=R.c;
   if(R.sc.active)return c.base*1.4+rand(0,0.3);
   const T=TYRES[car.tyre],M=MODES[car.mode],d=car.d;
@@ -33,7 +36,7 @@ function lapTime(car,n){
   return t;
 }
 // s = momento en que el coche empieza la vuelta, dr = tiempo de esa vuelta sin la parada
-function pitTime(car,s,dr){
+export function pitTime(car,s,dr){
   const base=R.c.pitLoss*(R.sc.active?0.55:1);
   let stop=1.9+(100-car.team.crew)*0.035+Math.abs(gauss())*0.25;let slow=false,wait=0;
   if(rnd()<0.05*(1.6-car.team.crew/100)){stop+=rand(2,6);slow=true;}
@@ -46,21 +49,21 @@ function pitTime(car,s,dr){
   R.boxBusy[car.ti]=arrive+wait+stop;
   return {total:base+stop+wait,stop,slow,wait,prevBusy:busy};
 }
-const pc=x=>Math.round(x*100)+' %';
-const pr=x=>(x*100<1?(x*100).toFixed(2):(x*100).toFixed(1)).replace('.',',')+' %';
-const tn=k=>TYRES[k].name.toLowerCase();
+export const pc=x=>Math.round(x*100)+' %';
+export const pr=x=>(x*100<1?(x*100).toFixed(2):(x*100).toFixed(1)).replace('.',',')+' %';
+export const tn=k=>TYRES[k].name.toLowerCase();
 // registro de decisiones del algoritmo
-function dlog(cat,cars,txt){if(!R)return;const cs=(Array.isArray(cars)?cars:[cars]).filter(Boolean);
+export function dlog(cat,cars,txt){if(!R)return;const cs=(Array.isArray(cars)?cars:[cars]).filter(Boolean);
   R.dlog.push({n:R.lap,cat,me:cs.some(c=>c.player),who:cs.map(c=>c.di),txt});if(R.dlog.length>5000)R.dlog.shift();R.dlogDirty=true;}
 // diferencia estimada entre la mejor estrategia de 2 paradas y la mejor de 1 en este circuito (negativa = conviene 2)
-function stopDelta(c){
+export function stopDelta(c){
   if(c._stopDelta!=null)return c._stopDelta;
   const lives={S:circuitLife('S',c,84),M:circuitLife('M',c,84),H:circuitLife('H',c,84)},L=c.laps;let b1=Infinity,b2=Infinity;
   [['M','H'],['H','M'],['S','H'],['S','M'],['M','S'],['H','S']].forEach(([a,b])=>{for(let x=4;x<=L-4;x++)b1=Math.min(b1,estStints(a,[{lap:x,tyre:b}],L,lives,c));});
   [['S','M','S'],['S','H','S'],['M','H','S'],['H','M','S'],['S','S','M'],['M','S','S']].forEach(([a,b,d])=>{for(let x=4;x<=L-8;x++)for(let y=x+4;y<=L-3;y++)b2=Math.min(b2,estStints(a,[{lap:x,tyre:b},{lap:y,tyre:d}],L,lives,c));});
   return c._stopDelta=b2-b1;
 }
-function dryChoice(car,left){
+export function dryChoice(car,left){
   const c=R.c;const lf=k=>circuitLife(k,c,car.d.tyre);
   const stints=!car.player&&car.targetStops?Math.max(1,car.targetStops-car.stops):1,need=Math.ceil(left/stints);
   let ch=['S','M','H'].find(k=>lf(k)*0.95>=need);let why;
@@ -71,9 +74,9 @@ function dryChoice(car,left){
   car._why=`elige ${tn(ch)} (${why}; vida estimada B ${Math.round(lf('S'))}, M ${Math.round(lf('M'))}, D ${Math.round(lf('H'))} v.)`;
   return ch;
 }
-function condTyre(car,left){if(R.wet>0.7)return 'W';if(R.wet>0.22)return 'I';return dryChoice(car,left);}
-function twoOk(car){if(R.maxWet>=0.15)return true;const s=new Set(car.used.filter(k=>!TYRES[k].wet));return s.size>=2||car.used.some(k=>TYRES[k].wet);}
-function aiPit(car,n){
+export function condTyre(car,left){if(R.wet>0.7)return 'W';if(R.wet>0.22)return 'I';return dryChoice(car,left);}
+export function twoOk(car){if(R.maxWet>=0.15)return true;const s=new Set(car.used.filter(k=>!TYRES[k].wet));return s.size>=2||car.used.some(k=>TYRES[k].wet);}
+export function aiPit(car,n){
   const left=R.L-n,w=R.wet,T=TYRES[car.tyre],c=car.d.code;
   const thW=0.26+car.react;
   if(!T.wet&&w>thW&&left>1){const k=w>0.7?'W':'I';dlog('pit',car,`${c}: pista mojada ${pc(w)} > su umbral de reacción ${pc(thW)} → para a ${tn(k)}.`);return k;}
@@ -89,7 +92,7 @@ function aiPit(car,n){
   if(left<=4&&!twoOk(car)){const k=dryChoice(car,left);dlog('pit',car,`${c}: quedan ${left} v. y solo ha usado un compuesto de seco → parada obligatoria: ${car._why}.`);return k;}
   return null;
 }
-function aiStrategy(car,n,left){
+export function aiStrategy(car,n,left){
   if(R.sc.active||R.wet>0.15||left<=3)return;
   const c=car.d.code;
   if(car.ocUntil){
@@ -128,8 +131,8 @@ function aiStrategy(car,n,left){
     else dlog('strat',[car,ah],`${base} → no compensa.`);
   }
 }
-function pitInAt(car,n){const r=car.rec[n];if(!r)return R.clock;const dr=r.pit?r.pit.driveT:(r.e!=null?r.e-r.s:R.c.base);return r.s+dr*PIT.fin;}
-function duelMsgs(n){
+export function pitInAt(car,n){const r=car.rec[n];if(!r)return R.clock;const dr=r.pit?r.pit.driveT:(r.e!=null?r.e-r.s:R.c.base);return r.s+dr*PIT.fin;}
+export function duelMsgs(n){
   const tag=c=>`${c.d.code}${c.player?'':' ('+c.team.short+')'}`;
   // duelos nuevos de undercut (de cualquier coche, también los tuyos)
   R.newDuels.forEach(d=>{
@@ -163,7 +166,7 @@ function duelMsgs(n){
   });
   R.newDuels=[];R.lapMsgs=[];
 }
-function playerPit(car,n){
+export function playerPit(car,n){
   if(car.req){const k=car.req;car.req=null;
     car._replaced=cancelNextPlanned(car);
     dlog('pit',car,`${car.d.code} (tú): parada pedida desde el muro → ${tn(k)}.`);

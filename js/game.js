@@ -1,6 +1,10 @@
-'use strict';
+import {DRIVER_DEFS, REAL_WX, TEAM_DEFS} from './data.js';
+import {clamp, gauss, pick, rand, randInt, rnd} from './util.js';
+import {CIRCUITS, PREFS, setCalendar} from './calendar.js';
+import {PT, RISKS, S, TYRES, carRank, circuitLife, perf, rankOrder, save, setS, teamDrivers} from './state.js';
+import {render} from './ui.js';
 /* ---------- nueva partida ---------- */
-function newGame(ti){
+export function newGame(ti){
   const cal=(S&&S.pending)||{type:'classic'};
   setS({phase:'hq',season:1,round:0,player:ti,cal,mode:cal.type==='single'?'single':'season',realLaps:!!PREFS.realLaps,realWeather:!!PREFS.realWeather,
     teams:TEAM_DEFS.map(t=>({...t,points:0})),
@@ -13,7 +17,7 @@ function newGame(ti){
   save();render();window.scrollTo(0,0);
 }
 
-function genObjective(){
+export function genObjective(){
   const r=carRank(S.player);let opts;
   if(r<=1)opts=[{type:'bestPos',n:1,text:'Ganar la carrera',bonus:3},{type:'bothPos',n:3,text:'Doble podio',bonus:3.5},{type:'bothPos',n:5,text:'Ambos coches en el top 5',bonus:2.5}];
   else if(r<=4)opts=[{type:'bestPos',n:3,text:'Un coche en el podio',bonus:3},{type:'bothPos',n:8,text:'Ambos coches en el top 8',bonus:2.5},{type:'points',n:15,text:'Sumar al menos 15 puntos',bonus:2.5}];
@@ -21,7 +25,7 @@ function genObjective(){
   else{const ro=rankOrder();const rival=ro[r-1];opts=[{type:'bestPos',n:10,text:'Puntuar con al menos un coche',bonus:2},{type:'beatTeam',rival,text:'Ambos coches por delante de '+S.teams[rival].name,bonus:1.5},{type:'bothPos',n:14,text:'Ambos coches en el top 14',bonus:1.5}];}
   return pick(opts);
 }
-function testObjective(o,res){
+export function testObjective(o,res){
   const mine=res.filter(r=>r.ti===S.player).map(r=>r.pos||99);
   if(o.type==='bestPos')return Math.min(...mine)<=o.n;
   if(o.type==='bothPos')return Math.max(...mine)<=o.n;
@@ -31,8 +35,8 @@ function testObjective(o,res){
 }
 
 /* ---------- desarrollo ---------- */
-function projCost(area,kind){const v=PT()[area];const f=1+Math.max(0,v-70)/35;return Math.round((kind==='evo'?3.4:8.6)*f*10)/10;}
-function startProject(area,kind){
+export function projCost(area,kind){const v=PT()[area];const f=1+Math.max(0,v-70)/35;return Math.round((kind==='evo'?3.4:8.6)*f*10)/10;}
+export function startProject(area,kind){
   if(S.projects.some(p=>p.area===area))return;
   const cost=projCost(area,kind);if(S.money<cost)return;
   let gain;
@@ -42,10 +46,10 @@ function startProject(area,kind){
   S.projects.push({area,kind,gain,ready:kind==='evo'?S.round:S.round+2,cost});
   save();render();
 }
-function trainCrew(){if(S.money<1.5||S.crewTrainedRound===S.round||PT().crew>=97)return;S.money-=1.5;PT().crew=Math.min(97,PT().crew+3);S.crewTrainedRound=S.round;save();render();}
+export function trainCrew(){if(S.money<1.5||S.crewTrainedRound===S.round||PT().crew>=97)return;S.money-=1.5;PT().crew=Math.min(97,PT().crew+3);S.crewTrainedRound=S.round;save();render();}
 
 /* ---------- fin de semana ---------- */
-function startWeekend(){
+export function startWeekend(){
   const c=CIRCUITS[S.round];const arrived=[];
   S.projects=S.projects.filter(p=>{if(p.ready<=S.round){const t=PT();t[p.area]=Math.min(99,t[p.area]+p.gain);arrived.push({area:p.area,gain:p.gain,kind:p.kind});return false;}return true;});
   const aiErr=S.teams.map((t,i)=>i===S.player?0:randInt(0,carRank(i)<3?1:2));
@@ -68,9 +72,9 @@ function startWeekend(){
   S.phase='practice';save();render();window.scrollTo(0,0);
 }
 // ---------- tiempo real de ese día ----------
-function realWxFor(c){const on=S.realWeather||(S.cal&&S.cal.type==='single'&&S.cal.year);return on&&c&&c.wxKey&&REAL_WX[c.wxKey]?REAL_WX[c.wxKey]:null;}
+export function realWxFor(c){const on=S.realWeather||(S.cal&&S.cal.type==='single'&&S.cal.year);return on&&c&&c.wxKey&&REAL_WX[c.wxKey]?REAL_WX[c.wxKey]:null;}
 // convierte los datos reales al mismo objeto «rain» que usa el tiempo al azar (vueltas = fracción × vueltas de esta carrera)
-function realRain(RW,c){
+export function realRain(RW,c){
   const L=c.laps,seg=(RW.seg||[]).map(([a,b,p])=>({start:a<=0.02?0:Math.max(1,Math.round(a*L)),dur:Math.max(1,Math.round((b-a)*L)),peak:p}));
   if(!RW.w0&&!seg.length)return null;
   let rain;
@@ -80,35 +84,35 @@ function realRain(RW,c){
   if(seg.length)rain.more=seg;
   rain.real=true;return rain;
 }
-function realWxText(RW,L){
+export function realWxText(RW,L){
   if(!RW.w0&&!(RW.seg||[]).length)return 'carrera seca';
   const p=[];if(RW.w0)p.push('sale en mojado ('+Math.round(RW.w0*100)+' %)');
   (RW.seg||[]).forEach(([a,b,h])=>p.push('lluvia de la V'+Math.max(1,Math.round(a*L))+' a la V'+Math.round(b*L)+' (máx. '+Math.round(h*100)+' %)'));
   return p.join(', ');
 }
 // temperatura de la pista: más caliente = algo más de desgaste en los slicks (solo con dato real)
-function tempWearFactor(trackC){return trackC==null?1:clamp(1+(trackC-35)*0.005,0.9,1.15);}
-function lifeEst(key){
+export function tempWearFactor(trackC){return trackC==null?1:clamp(1+(trackC-35)*0.005,0.9,1.15);}
+export function lifeEst(key){
   const w=S.weekend,c=CIRCUITS[w.ci];const ds=teamDrivers(S.player).map(i=>S.drivers[i]);
   const skill=(ds[0].tyre+ds[1].tyre)/2;const f=[1,0.55,0.3,0.12][Math.min(3,w.runs.length)];
   return Math.max(4,circuitLife(key,c,skill)+w.noise[key]*f);
 }
 // cada piloto tiene su estilo: prefiere más (+) o menos (−) carga que el ideal del circuito
-function drvPref(d){if(d.pref==null)d.pref=pick([-2,-1,-1,0,0,0,1,1,2]);return d.pref;}
-function wkSetup(w){
+export function drvPref(d){if(d.pref==null)d.pref=pick([-2,-1,-1,0,0,0,1,1,2]);return d.pref;}
+export function wkSetup(w){
   if(!w.setupD)w.setupD=[w.setup||5,w.setup||5];
   if(!w.idealD)w.idealD=teamDrivers(S.player).map(di=>clamp(w.ideal+drvPref(S.drivers[di]),1,10));
   return w;
 }
-function setupOff(j){const w=wkSetup(S.weekend);return Math.abs(w.setupD[j]-w.idealD[j]);}
-function feedback(diff,d){
+export function setupOff(j){const w=wkSetup(S.weekend);return Math.abs(w.setupD[j]-w.idealD[j]);}
+export function feedback(diff,d){
   let p=diff;if(d.cons<86&&rnd()<0.15)p+=pick([-1,1]);
   const a=Math.abs(p);
   if(a===0)return 'El coche está clavado. Yo no tocaría nada.';
   if(p>0){if(a===1)return 'Casi perfecto, aunque me vendría bien un punto más de carga.';if(a<=3)return 'Falta carga: el coche desliza en las curvas lentas.';return 'Falta muchísima carga, no puedo atacar ninguna curva.';}
   if(a===1)return 'Muy cerca. Quizá un punto menos de carga para ganar en recta.';if(a<=3)return 'Sobra carga: perdemos mucho en las rectas.';return 'Llevamos un ala de paracaídas. Nos pasan en recta como si nada.';
 }
-function practiceRun(){
+export function practiceRun(){
   const w=S.weekend;if(w.runs.length>=3)return;const c=CIRCUITS[w.ci];const t=PT();
   wkSetup(w);
   const ds=teamDrivers(S.player).map(di=>S.drivers[di]);
@@ -116,14 +120,14 @@ function practiceRun(){
   const fb=ds.map((d,j)=>feedback(w.idealD[j]-w.setupD[j],d));
   w.runs.push({setups:w.setupD.slice(),times,fb});save();render();
 }
-function qualiTime(di,ti,riskKey){
+export function qualiTime(di,ti,riskKey){
   const w=S.weekend,c=CIRCUITS[w.ci],t=S.teams[ti],d=S.drivers[di];const rk=RISKS[riskKey];
   const setupPen=ti===S.player?setupOff(di%2)*0.09:w.aiErr[ti]*0.07;
   let q=c.base-1.6+(95-perf(t,c))*0.065+(95-d.pace)*0.035-(d.morale-70)*0.004+setupPen+TYRES.S.pace+gauss()*(0.08+(100-d.cons)*0.004)+rk.mean;
   let err=false;if(rnd()<rk.err){q+=rand(0.5,2.2);err=true;}
   return {di,ti,t:q,err};
 }
-function runQuali(){
+export function runQuali(){
   const w=S.weekend;const res=[];
   S.drivers.forEach((d,di)=>{const ti=Math.floor(di/2);const rk=ti===S.player?w.risk[di%2]:'normal';res.push(qualiTime(di,ti,rk));});
   res.sort((a,b)=>a.t-b.t);w.quali=res;save();render();

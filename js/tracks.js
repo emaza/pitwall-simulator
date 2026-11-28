@@ -1,8 +1,15 @@
-'use strict';
+import {TEAM_DEFS, TRACKS} from './data.js';
+import {clamp} from './util.js';
+import {CIRCUITS} from './calendar.js';
+import {sndLead, sndPass} from './sound.js';
+import {R} from './state.js';
+import {pr} from './physics.js';
+import {PIT, boxG, computeLap, endRace, flushMsgs, running, scVisible} from './race.js';
+import {refreshUI} from './sheet.js';
 /* ---------- pistas ---------- */
 // Trazados: proyecto f1-circuits, (c) 2019-2025 Tomislav Bacinger, licencia MIT.
-const trackCache={};
-function crSmooth(P,sub){
+export const trackCache={};
+export function crSmooth(P,sub){
   const out=[],n=P.length;const tj=(a,b)=>Math.pow(Math.hypot(b[0]-a[0],b[1]-a[1]),0.5)||1e-4;
   for(let i=0;i<n;i++){const p0=P[(i-1+n)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n];
     const t0=0,t1=t0+tj(p0,p1),t2=t1+tj(p1,p2),t3=t2+tj(p2,p3);
@@ -11,8 +18,8 @@ function crSmooth(P,sub){
       const A1=L(p0,p1,t0,t1),A2=L(p1,p2,t1,t2),A3=L(p2,p3,t2,t3),B1=L(A1,A2,t0,t2),B2=L(A2,A3,t1,t3);out.push(L(B1,B2,t1,t2));}}
   return out;
 }
-function getTrack(ci){return getTrackKey(CIRCUITS[ci].track);}
-function getTrackKey(key){
+export function getTrack(ci){return getTrackKey(CIRCUITS[ci].track);}
+export function getTrackKey(key){
   if(trackCache[key])return trackCache[key];
   const raw=TRACKS[key].pts,cfg={};let pts=[];
   for(let i=0;i<raw.length;i+=2)pts.push([raw[i],raw[i+1]]);
@@ -33,19 +40,19 @@ function getTrackKey(key){
   else{const p=pointAt(tr,0),q=pointAt(tr,0.004);const nx=-(q[1]-p[1]),ny=q[0]-p[0];tr.side=(nx*(cx-p[0])+ny*(cy-p[1]))>0?1:-1;}
   return trackCache[key]=tr;
 }
-function pointAt(tr,f){
+export function pointAt(tr,f){
   const s=f*tr.total;let lo=0,hi=tr.cum.length-1;
   while(lo<hi){const m=(lo+hi+1)>>1;if(tr.cum[m]<=s)lo=m;else hi=m-1;}
   const a=tr.pts[lo],b=tr.pts[(lo+1)%tr.pts.length];const segEnd=lo+1<tr.cum.length?tr.cum[lo+1]:tr.total;const seg=segEnd-tr.cum[lo]||1;const u=(s-tr.cum[lo])/seg;
   return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];
 }
-function fitCanvas(cv){
+export function fitCanvas(cv){
   const r=cv.getBoundingClientRect();const dpr=Math.min(2,window.devicePixelRatio||1);const w=Math.max(10,Math.round(r.width)),h=Math.max(10,Math.round(r.height));
   if(cv.width!==w*dpr||cv.height!==h*dpr){cv.width=w*dpr;cv.height=h*dpr;}
   const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return {ctx,w,h};
 }
-const ss=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
-function trackView(tr,w,h){
+export const ss=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+export function trackView(tr,w,h){
   const [x0,x1,y0,y1]=tr.bb;const pad=Math.max(20,Math.min(w,h)*0.09);
   const sc=Math.min((w-2*pad)/(x1-x0),(h-2*pad)/(y1-y0));const ox=(w-(x1-x0)*sc)/2-x0*sc,oy=(h-(y1-y0)*sc)/2-y0*sc;
   const P=p=>[p[0]*sc+ox,p[1]*sc+oy];
@@ -56,7 +63,7 @@ function trackView(tr,w,h){
   const lane=(g,extra)=>{const f=PIT.fin+g*PIT.span;const r=g<0.2?ss(g/0.2):g>0.8?ss((1-g)/0.2):1;return off(f,lw*1.45*r+(extra||0));};
   return {P,at,nrm,off,lane,lw};
 }
-function drawTrack(ctx,tr,w,h,wet){
+export function drawTrack(ctx,tr,w,h,wet){
   const V=trackView(tr,w,h),lw=V.lw;
   ctx.lineJoin='round';ctx.lineCap='round';
   const path=()=>{ctx.beginPath();tr.pts.forEach((p,i)=>{const q=V.P(p);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});ctx.closePath();};
@@ -76,17 +83,17 @@ function drawTrack(ctx,tr,w,h,wet){
   ctx.fillStyle='rgba(255,255,255,0.5)';ctx.beginPath();ctx.moveTo(lw*0.5,0);ctx.lineTo(-lw*0.35,-lw*0.38);ctx.lineTo(-lw*0.35,lw*0.38);ctx.closePath();ctx.fill();ctx.restore();
   return V;
 }
-function drawStatic(cv){const {ctx,w,h}=fitCanvas(cv);drawTrack(ctx,cv.dataset.track?getTrackKey(cv.dataset.track):getTrack(+cv.dataset.c),w,h,0);}
+export function drawStatic(cv){const {ctx,w,h}=fitCanvas(cv);drawTrack(ctx,cv.dataset.track?getTrackKey(cv.dataset.track):getTrack(+cv.dataset.c),w,h,0);}
 
-let rafId=null,lastTs=0;
-function raceLoop(ts){
+export let rafId=null,lastTs=0;
+export function raceLoop(ts){
   rafId=requestAnimationFrame(raceLoop);if(!R)return;
   const dt=Math.min(100,ts-(lastTs||ts));lastTs=ts;
   if(R.started&&!R.paused&&!R.done)advance(dt/1000*R.speed);
   drawRace();
   if(ts-R.uiT>250||R.uiNow){R.uiT=ts;R.uiNow=false;refreshUI();}
 }
-function advance(sec){
+export function advance(sec){
   const target=R.clock+sec;let guard=0;
   while(R.clock<target&&!R.paused&&guard++<80){
     let lc=Infinity;
@@ -99,9 +106,9 @@ function advance(sec){
   }
   if(R.finished&&!R.done){const run=running();const mx=run.length?Math.max(...run.map(c=>c.rec[R.L].e)):0;if(R.clock>=mx+1.5){R.done=true;R.paused=true;R.uiNow=true;}}
 }
-function startLoop(){if(!rafId){lastTs=0;rafId=requestAnimationFrame(raceLoop);}}
-function stopLoop(){if(rafId)cancelAnimationFrame(rafId);rafId=null;}
-function carState(car,T){
+export function startLoop(){if(!rafId){lastTs=0;rafId=requestAnimationFrame(raceLoop);}}
+export function stopLoop(){if(rafId)cancelAnimationFrame(rafId);rafId=null;}
+export function carState(car,T){
   if(!R.started)return {prog:-car.grid*0.001,f:car.gridF,grid:true};
   if(car.dnf){
     while(car.cur<car.dnfLap&&car.rec[car.cur]&&car.rec[car.cur].e!=null&&T>=car.rec[car.cur].e)car.cur++;
@@ -130,7 +137,7 @@ function carState(car,T){
   if(pr&&pr.pit&&f>=0&&f<PIT.fout)return {prog:n-1+u,g:PIT.gLine+f/PIT.fout*(1-PIT.gLine),lane:true,boxDone:true};
   return {prog:n-1+u,f};
 }
-function drawRace(){
+export function drawRace(){
   const cv=document.getElementById('rc');if(!cv||!R)return;
   const {ctx,w,h}=fitCanvas(cv);const V=drawTrack(ctx,R.track,w,h,R.wet);const lw=V.lw;
   const rr=Math.max(3.2,lw*0.42);
