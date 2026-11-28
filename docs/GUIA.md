@@ -65,6 +65,7 @@ Elige el riesgo de la vuelta rápida de cada piloto:
 - **Barra de arriba (siempre visible)**: vuelta actual, estado de la pista, aviso de Safety Car, pausa / seguir y velocidad.
 - **Velocidad**: 1× es tiempo real (cada vuelta dura lo que dura de verdad); 4×, 16× y 60× para acelerar.
 - **Teclado**: barra espaciadora = pausa / seguir; `+` / `−` = más o menos velocidad.
+- **Sonido**: suena un «fiuu» cada vez que un coche cruza la meta y un aviso con cada mensaje de radio (un chasquido de radio con un pitido para los normales y el mismo chasquido con dos pitidos para los que pausan la carrera). Hay tres botones 🔊 independientes: el de la barra de arriba silencia las notificaciones importantes, el de la esquina del circuito silencia los coches y el del panel de radio silencia las notificaciones normales de radio. La tecla `M` silencia o activa los tres a la vez.
 - **Pausar en momentos clave** (casilla de la radio): el juego se para solo al empezar a llover, al secarse la pista, con un Safety Car, un pinchazo o un abandono tuyo, cuando tus gomas están acabadas o cuando un rival te hace un undercut.
 
 ### Tabla de tiempos

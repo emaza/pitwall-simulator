@@ -213,6 +213,7 @@ table{border-collapse:collapse;width:100%}
 .tower .pit{font:700 10px/1 var(--display);letter-spacing:.1em;background:var(--fg);color:var(--bg);padding:2px 4px;border-radius:2px}
 .up{color:var(--good)} .dn{color:var(--bad)}
 .track-panel{position:relative;padding:0;overflow:hidden}
+.snd-track{position:absolute;top:8px;right:8px;z-index:2}
 #rc{width:100%;aspect-ratio:16/8.2;display:block;background:#090d11}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,9,12,.62);padding:16px}
 .overlay .box{text-align:center;display:grid;gap:14px;justify-items:center;max-width:460px}
@@ -380,6 +381,47 @@ function setCalendar(){CIRCUITS=calendarFor(S.cal,!!S.realLaps);}
 const PKEY='muro-de-boxes-prefs';let PREFS={};
 try{PREFS=JSON.parse(localStorage.getItem(PKEY)||'{}')||{};}catch(e){PREFS={};}
 function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify(PREFS));}catch(e){}}
+/* ---------- sonido (Web Audio, sin archivos) ---------- */
+const SND={ctx:null,master:null,noise:null,lastPass:0};
+// tres interruptores independientes: 'imp' (notificaciones importantes), 'track' (coches en meta) y 'radio' (avisos normales de radio)
+const SND_CH=['imp','track','radio'],SND_KEY={imp:'sndImp',track:'sndTrack',radio:'sndRadio'};
+delete PREFS.sound;delete PREFS.sndAll;
+function sndOn(ch){return PREFS[SND_KEY[ch]]!==false;}
+function sndAny(){return SND_CH.some(sndOn);}
+function sndInit(){
+  if(SND.ctx){if(SND.ctx.state==='suspended')SND.ctx.resume().catch(()=>{});return SND.ctx;}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+  try{SND.ctx=new AC();}catch(e){return null;}
+  SND.master=SND.ctx.createGain();SND.master.gain.value=0.5;SND.master.connect(SND.ctx.destination);
+  const len=SND.ctx.sampleRate,b=SND.ctx.createBuffer(1,len,len),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;SND.noise=b;
+  return SND.ctx;}
+function sndReady(ch){if(!sndOn(ch))return null;const c=SND.ctx;if(!c||c.state!=='running')return null;return c;}
+function sndOut(c,pan){if(!c.createStereoPanner||pan==null)return SND.master;const p=c.createStereoPanner();p.pan.value=pan;p.connect(SND.master);return p;}
+// «fiuu» de un coche que cruza la meta: soplido filtrado + tono que cae (efecto Doppler) y se mueve de izquierda a derecha
+function sndPass(player){
+  const c=sndReady('track');if(!c)return;const now=c.currentTime;
+  if(now-SND.lastPass<(player?0.05:0.12))return;SND.lastPass=now;
+  const dur=0.7,v=player?0.55:0.28,up=1+(Math.random()-0.5)*0.12;
+  const out=c.createStereoPanner?c.createStereoPanner():null;if(out){out.pan.setValueAtTime(-0.7,now);out.pan.linearRampToValueAtTime(0.7,now+dur);out.connect(SND.master);}
+  const dst=out||SND.master;
+  const g=c.createGain();g.gain.setValueAtTime(0.0001,now);g.gain.exponentialRampToValueAtTime(v,now+dur*0.3);g.gain.exponentialRampToValueAtTime(0.0001,now+dur);g.connect(dst);
+  const n=c.createBufferSource();n.buffer=SND.noise;const bp=c.createBiquadFilter();bp.type='bandpass';bp.Q.value=3;
+  bp.frequency.setValueAtTime(3200*up,now);bp.frequency.exponentialRampToValueAtTime(700*up,now+dur);n.connect(bp);bp.connect(g);n.start(now,Math.random()*0.5);n.stop(now+dur);
+  const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(820*up,now);o.frequency.exponentialRampToValueAtTime(300*up,now+dur);
+  const og=c.createGain();og.gain.value=0.12;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;o.connect(lp);lp.connect(og);og.connect(g);o.start(now);o.stop(now+dur);}
+function sndTone(c,dst,f,t0,d,v,type){const o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(v,t0+0.012);g.gain.setValueAtTime(v,t0+d*0.6);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);
+  o.connect(g);g.connect(dst);o.start(t0);o.stop(t0+d+0.02);}
+function sndStatic(c,dst,t0,d,v){const n=c.createBufferSource();n.buffer=SND.noise;const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=2500;const g=c.createGain();
+  g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);n.connect(hp);hp.connect(g);g.connect(dst);n.start(t0,Math.random()*0.5);n.stop(t0+d);}
+// aviso de radio: 'leve' = chasquido + un pitido; 'importante' = chasquido + dos pitidos (el segundo más agudo)
+function sndRadio(important){
+  const c=sndReady(important?'imp':'radio');if(!c)return;
+  if(!important){if(c.currentTime-(SND.lastRadio||0)<0.3)return;SND.lastRadio=c.currentTime;}
+  const t=c.currentTime+0.01,dst=sndOut(c,0);
+  sndStatic(c,dst,t,0.06,0.12);sndTone(c,dst,1320,t+0.06,0.07,0.16);
+  if(important)sndTone(c,dst,1760,t+0.15,0.09,0.14);}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(sndAny())sndInit();},true));
 function calLabel(cal,season){if(cal&&cal.type==='year')return 'Temporada '+cal.year;if(cal&&cal.type==='single')return 'Carrera suelta'+(cal.year?' '+cal.year:'');return 'Temporada '+(season||1);}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 function fmtDate(d){if(!d)return '';const [y,m,dd]=d.split('-').map(Number);return dd+' '+MESES[m-1]+' '+y;}
@@ -813,6 +855,7 @@ function scVisible(){return R.clock>=R.scWin.from&&R.clock<R.scWin.to;}
 function radio(text,kind,o){o=o||{};const e={text,kind:kind||'info',at:o.at==null?R.clock:o.at,pause:!!o.pause,key:o.key,cond:o.cond};
   if(e.at<=R.clock)releaseMsg(e);else R.pend.push(e);}
 function releaseMsg(e){if(e.cond&&!e.cond())return;e.lap=shownLap();R.log.unshift(e);if(R.log.length>80)R.log.pop();toast(e);R.logDirty=true;
+  if(R.started)sndRadio(e.pause);
   if(e.pause&&R.autoPause&&R.started&&!R.finished){R.paused=true;R.uiNow=true;}}
 function flushMsgs(){if(!R.pend.length)return;R.pend.sort((a,b)=>a.at-b.at);while(R.pend.length&&R.pend[0].at<=R.clock){releaseMsg(R.pend.shift());if(R.paused)break;}}
 function toast(e){const box=document.getElementById('toasts');if(!box)return;const el=document.createElement('div');el.className='toast '+e.kind;el.innerHTML=`<span class="lv">V${e.lap}</span><span>${esc(e.text)}</span>`;el.addEventListener('click',()=>el.remove());box.appendChild(el);while(box.children.length>3)box.firstElementChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),300);},4200);}
@@ -1223,6 +1266,7 @@ function drawRace(){
   const {ctx,w,h}=fitCanvas(cv);const V=drawTrack(ctx,R.track,w,h,R.wet);const lw=V.lw;
   const rr=Math.max(3.2,lw*0.42);
   const xs=R.cars.map(car=>({car,st:carState(car,R.clock)}));
+  xs.forEach(x=>{const st=x.st;const k=st.grid||st.parked?-1:Math.floor(st.prog);const prev=x.car._lineLap;x.car._lineLap=k;if(prev!=null&&prev>=0&&k>prev&&R.started&&!R.paused)sndPass(x.car.player);});
   const xy=x=>{const st=x.st;if(st.lane)return V.lane(st.g,st.stopped?lw*0.4:0);if(st.parked)return V.off(st.f,-lw*1.1);if(st.grid)return V.off(st.f,(x.car.grid%2?1:-1)*lw*0.22);return V.at(st.f);};
   const vis=xs.filter(x=>!x.st.finished);
   const act=vis.filter(x=>!x.st.parked);
@@ -1581,15 +1625,15 @@ function viewRace(){
    <div class="rhead" id="rhead">
      <div class="lapc"><span>Vuelta</span><b id="lapn">0/${R.L}</b></div>
      <div class="chips"><span class="chip" id="wx">Seco</span><span class="chip sc" id="scchip" hidden>Safety Car</span><span class="chip flag" id="flag" hidden>Bandera a cuadros</span></div>
-     <div class="ctl"><button class="btn sm" data-act="sheet" title="Campeonato y datos">Campeonato</button><button class="btn playbtn primary" id="playbtn" data-act="pause" title="Barra espaciadora" aria-keyshortcuts="Space">▶ Salida</button>
+     <div class="ctl"><button class="btn sm" data-act="sheet" title="Campeonato y datos">Campeonato</button>${sndBtn('imp')}<button class="btn playbtn primary" id="playbtn" data-act="pause" title="Barra espaciadora" aria-keyshortcuts="Space">▶ Salida</button>
        <div class="seg speeds" role="group" aria-label="Velocidad" title="Teclas + y − para cambiar la velocidad">${SPEEDS.map(v=>`<button class="btn sm ${v===R.speed?'on':''}" data-act="speed" data-v="${v}">${v}×</button>`).join('')}</div></div>
    </div>
    <div class="race-grid">
     <div class="panel tower-wrap" style="padding:8px"><div class="scroll"><table class="tower" id="tower"></table></div><p class="muted" style="font-size:12px;padding:8px 4px 2px">Última vuelta: <span style="color:#c084ff;font-weight:700">morado</span> = vuelta rápida de la carrera, <span class="good">verde</span> = mejor vuelta del piloto. El aro de color del neumático es la vida que le queda.</p></div>
     <div class="race-main" style="min-width:0">
-      <div class="panel track-panel"><canvas id="rc"></canvas><div id="overlay"></div></div>
+      <div class="panel track-panel"><canvas id="rc"></canvas><div id="overlay"></div>${sndBtn('track','snd-track')}</div>
       <div class="ctrls" id="ctrls"></div>
-      <div class="panel radio-panel"><div class="panel-head"><h3>Radio del equipo</h3><label class="chk"><input type="checkbox" id="autop" ${R&&R.autoPause?'checked':''}> Pausar en momentos clave</label></div><ol class="log" id="log"></ol></div>
+      <div class="panel radio-panel"><div class="panel-head"><h3>Radio del equipo</h3><div class="row" style="gap:10px;align-items:center"><label class="chk"><input type="checkbox" id="autop" ${R&&R.autoPause?'checked':''}> Pausar en momentos clave</label>${sndBtn('radio')}</div></div><ol class="log" id="log"></ol></div>
       <div class="panel dlog-panel"><div class="panel-head"><h3>Registro de decisiones</h3><button class="btn sm" data-act="dcopy">Copiar registro</button></div>
         <p class="muted" style="font-size:12.5px;margin-bottom:10px">Cada decisión de la simulación con sus números: por qué para cada coche, qué neumático elige, undercuts y overcuts, cada intento de adelantamiento con su probabilidad y el dado, incidentes, clima y Safety Car. Se calcula cuando el líder empieza cada vuelta, así que puede ir un poco por delante de lo que ves en pista.</p>
         <div class="row" style="margin-bottom:10px" id="dfil"></div>
@@ -1851,6 +1895,7 @@ const actions={
     const fallback=()=>{ta.hidden=false;ta.value=txt;ta.focus();ta.select();el.textContent='Selecciona y copia';};
     try{navigator.clipboard.writeText(txt).then(()=>{el.textContent='Copiado';setTimeout(()=>{el.textContent='Copiar registro';},1500);},fallback);}catch(e){fallback();}},
   sheet:()=>openSheet(),
+  sound:el=>toggleSound(el.dataset.ch),
   sheettab:el=>{SHEET.tab=el.dataset.v;renderSheet();},
   sheetclose:()=>closeSheet(),
   sheetbg:(el,e)=>{if(e&&e.target===el)closeSheet();},
@@ -1872,8 +1917,21 @@ const actions={
   next:()=>afterResults(),
   newseason:()=>newSeason(),
 };
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=actions[el.dataset.act];if(f)f(el,e);});
+// el aviso «¿Salir? Se pierde la carrera» solo dura hasta la siguiente acción: cualquier otro clic o tecla lo devuelve a «Menú»
+function disarmMenu(keep){document.querySelectorAll('[data-act=menu][data-armed="1"]').forEach(b=>{if(b===keep)return;delete b.dataset.armed;b.textContent='⌂ Menú';});}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');disarmMenu(el&&el.dataset.act==='menu'?el:null);if(!el||el.disabled)return;const f=actions[el.dataset.act];if(f)f(el,e);});
+const SND_TXT={imp:'Sonido de las notificaciones importantes',track:'Sonido de los coches',radio:'Sonido de las notificaciones de radio'};
+function sndBtn(ch,cls){const on=sndOn(ch);
+  return `<button class="btn sm sndbtn${cls?' '+cls:''}" data-act="sound" data-ch="${ch}" title="${SND_TXT[ch]}: ${on?'activado':'silenciado'}" aria-label="${SND_TXT[ch]}" aria-pressed="${on}">${on?'🔊':'🔇'}</button>`;}
+// con canal: cambia solo ese; sin canal (tecla M): si suena algo se silencia todo, si no se activa todo
+function toggleSound(ch){
+  if(ch)PREFS[SND_KEY[ch]]=!sndOn(ch);else{const on=!sndAny();SND_CH.forEach(c=>PREFS[SND_KEY[c]]=on);}
+  savePrefs();
+  const pv=ch?(sndOn(ch)?ch:null):(sndAny()?'imp':null);
+  if(pv){sndInit();setTimeout(()=>{if(pv==='track'){SND.lastPass=0;sndPass(false);}else sndRadio(pv==='imp');},50);}
+  document.querySelectorAll('.sndbtn').forEach(b=>{const c=[...b.classList].find(x=>x.startsWith('snd-'));b.outerHTML=sndBtn(b.dataset.ch,c);});}
 document.addEventListener('keydown',e=>{
+  if(!['Shift','Control','Alt','Meta','Tab'].includes(e.key))disarmMenu();
   const mdl=document.querySelector('.modal');
   if(mdl){
     if(e.key==='Tab'){const bs=[...mdl.querySelectorAll('button')],i=bs.indexOf(document.activeElement);e.preventDefault();bs[(i+(e.shiftKey?bs.length-1:1)+bs.length)%bs.length].focus();}
@@ -1889,6 +1947,7 @@ document.addEventListener('keydown',e=>{
     if(SPEEDS[j]!==R.speed){R.speed=SPEEDS[j];updateHead();}
     return;
   }
+  if((e.key==='m'||e.key==='M')&&S.phase==='race'&&R&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const t=e.target||{};if(!((t.tagName==='INPUT'&&!['checkbox','radio','range','button'].includes(t.type))||t.tagName==='TEXTAREA'||t.isContentEditable)){e.preventDefault();toggleSound();}return;}
   if(e.code!=='Space'&&e.key!==' ')return;
   if(S.phase!=='race'||!R||R.finished||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
   const t=e.target||{};const tg=t.tagName;
