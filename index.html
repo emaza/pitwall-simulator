@@ -1592,7 +1592,7 @@ function viewStrategy(){
   <div class="wk">
    <section class="panel stack">
      <div><div class="eyebrow">${c.place} · Domingo</div><h2>Plan de carrera</h2></div>
-     <div class="obj"><div class="stack" style="gap:6px"><div class="eyebrow">Carrera</div><p><b class="mono" style="font-size:18px">${c.laps} vueltas</b> <span class="muted">${c.real?'· las mismas que la carrera real':'· la carrera real tiene '+c.realLaps} · ≈ ${Math.round(c.laps*c.base*1.04/60)} min a velocidad 1×</span></p>
+     <div class="obj"><div class="stack" style="gap:6px"><div class="eyebrow">Carrera</div><p><b class="mono" style="font-size:18px">${c.laps} vueltas</b></p>
        <label class="chk" style="color:var(--fg)"><input type="checkbox" id="reallapsS" ${c.real?'checked':''}> Correr el número de vueltas real (${c.realLaps})</label></div></div>
      ${fc.wetStart?`<div class="obj" style="border-color:var(--info)"><div><div class="eyebrow" style="color:var(--info)">Llueve en la parrilla</div><p>Pista ${wetLabel(w.rain.wet0).toLowerCase()} (${Math.round(w.rain.wet0*100)} %) para la salida. Se espera que deje de llover hacia la V${fc.to} y que la pista admita slicks hacia la V${w.dryLapEst}.</p><p class="muted" style="font-size:13px;margin-top:4px">Con slicks en mojado se pierden muchos segundos por vuelta y el riesgo de accidente se dispara, más cuanto más duro es el compuesto.</p></div></div>`:
      `<div class="obj"><div><div class="eyebrow">Previsión meteorológica</div><p>Probabilidad de lluvia: <b>${fc.pct} %</b>${fc.from?` · ventana probable V${fc.from}–V${fc.to}`:''}</p></div></div>`}
