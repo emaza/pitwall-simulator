@@ -213,7 +213,15 @@ table{border-collapse:collapse;width:100%}
 .tower .pit{font:700 10px/1 var(--display);letter-spacing:.1em;background:var(--fg);color:var(--bg);padding:2px 4px;border-radius:2px}
 .up{color:var(--good)} .dn{color:var(--bad)}
 .track-panel{position:relative;padding:0;overflow:hidden}
-.snd-track{position:absolute;top:8px;right:8px;z-index:2}
+.mmenu{position:fixed;z-index:60;width:250px;max-width:calc(100vw - 24px);background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 14px 34px rgba(0,0,0,.5);padding:12px;display:grid;gap:9px}
+.mmenu h4{margin:0;display:flex;gap:7px;align-items:center;font:700 12px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.mmenu h4 span{font-size:15px;letter-spacing:0}
+.mmenu .chk{font-size:14px;color:var(--fg);padding:2px 0}
+.mmenu hr{border:0;border-top:1px solid var(--line);margin:3px 0}
+.mmenu .btn{width:100%}
+.mmenu .mwarn{margin:0;font-size:12.5px;color:var(--bad)}
+.mmenu .btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,transparent);background:color-mix(in srgb,var(--bad) 10%,var(--panel-2))}
+.mmenu .btn.danger:hover{background:color-mix(in srgb,var(--bad) 20%,var(--panel-2));border-color:var(--bad)}
 #rc{width:100%;aspect-ratio:16/8.2;display:block;background:#090d11}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,9,12,.62);padding:16px}
 .overlay .box{text-align:center;display:grid;gap:14px;justify-items:center;max-width:460px}
@@ -421,6 +429,10 @@ function sndRadio(important){
   const t=c.currentTime+0.01,dst=sndOut(c,0);
   sndStatic(c,dst,t,0.06,0.12);sndTone(c,dst,1320,t+0.06,0.07,0.16);
   if(important)sndTone(c,dst,1760,t+0.15,0.09,0.14);}
+// retraso de la salida de audio del dispositivo (en móviles y con Bluetooth puede pasar de 0,1 s): los sonidos se adelantan esa cantidad para ir a la vez que la imagen
+function sndLead(){const c=SND.ctx;if(!c)return 0;return clamp((c.outputLatency||0)+(c.baseLatency||0),0,0.5);}
+// pitido del semáforo de salida: uno igual por cada luz que se apaga (canal «sonido ambiente»)
+function sndLight(){const c=sndReady('track');if(!c)return;sndTone(c,sndOut(c,0),880,c.currentTime+0.01,0.13,0.2,'triangle');}
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(sndAny())sndInit();},true));
 function calLabel(cal,season){if(cal&&cal.type==='year')return 'Temporada '+cal.year;if(cal&&cal.type==='single')return 'Carrera suelta'+(cal.year?' '+cal.year:'');return 'Temporada '+(season||1);}
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -820,7 +832,7 @@ const PIT={span:0.085,gLine:0.62};PIT.fin=1-PIT.gLine*PIT.span;PIT.fout=(1-PIT.g
 const boxG=ti=>0.2+ti*0.036;
 function startRace(){
   const w=S.weekend,c=CIRCUITS[w.ci];
-  R={c,L:c.laps,lap:0,clock:0,speed:1,paused:true,started:false,finished:false,done:false,cars:[],sc:{active:false,left:0},scWin:{from:Infinity,to:Infinity},
+  R={c,L:c.laps,lap:0,clock:0,speed:4,paused:true,started:false,finished:false,done:false,cars:[],sc:{active:false,left:0},scWin:{from:Infinity,to:Infinity},
      tempWear:tempWearFactor(w.trackC),wet:w.rain&&w.rain.start===0?w.rain.wet0:0,maxWet:w.rain&&w.rain.start===0?w.rain.wet0:0,rain:w.rain,log:[],pend:[],autoPause:true,fastest:{t:Infinity,car:null},track:getTrack(w.ci),pc:[],duels:[],lapMsgs:[],dlog:[],dlogDirty:true,dcats:{pit:1,strat:1,pass:1,inc:1,race:1},dwho:'all',uiT:0,uiNow:true,ctrlKey:'',ovKey:'',logDirty:true};
   w.quali.forEach((q,i)=>{
     const ti=q.ti,team=S.teams[ti],d=S.drivers[q.di],player=ti===S.player;
@@ -1266,7 +1278,13 @@ function drawRace(){
   const {ctx,w,h}=fitCanvas(cv);const V=drawTrack(ctx,R.track,w,h,R.wet);const lw=V.lw;
   const rr=Math.max(3.2,lw*0.42);
   const xs=R.cars.map(car=>({car,st:carState(car,R.clock)}));
-  xs.forEach(x=>{const st=x.st;const k=st.grid||st.parked?-1:Math.floor(st.prog);const prev=x.car._lineLap;x.car._lineLap=k;if(prev!=null&&prev>=0&&k>prev&&R.started&&!R.paused)sndPass(x.car.player);});
+  // «fiuu» al cruzar la meta, también en la salida desde la parrilla. Se sabe de antemano cuándo cruza cada coche (fin de su vuelta),
+  // así que el sonido se lanza un poco antes, lo que tarda el audio del dispositivo en salir, para que suene justo al pasar
+  if(R.started&&!R.paused){const lead=sndLead()*R.speed,now=R.clock;
+    R.cars.forEach(car=>{const n=car.cur,r=car.rec[n];if(!r||r.e==null||(car.dnf&&n>=car.dnfLap))return;car._fz=car._fz||{};
+      const hit=(key,at)=>{if(car._fz[key]||now<at-lead)return;car._fz[key]=1;if(now<=at+0.5*R.speed+lead)sndPass(car.player);};
+      if(n===1&&!r.pit&&car.gridF<0)hit('S',r.s+(r.e-r.s)*(-car.gridF)/(1-car.gridF));
+      hit('L'+n,r.e);});}
   const xy=x=>{const st=x.st;if(st.lane)return V.lane(st.g,st.stopped?lw*0.4:0);if(st.parked)return V.off(st.f,-lw*1.1);if(st.grid)return V.off(st.f,(x.car.grid%2?1:-1)*lw*0.22);return V.at(st.f);};
   const vis=xs.filter(x=>!x.st.finished);
   const act=vis.filter(x=>!x.st.parked);
@@ -1305,7 +1323,7 @@ function topBar(){
   if(S.mode==='single')return `<header class="bar${S.phase==='race'?' in-race':''}"><div class="bar-in gut">
     <div class="brand"><span class="livery"></span>${esc(t.name)}</div>
     <div class="bstat"><span>${calLabel(S.cal)}</span><b>${esc(CIRCUITS[0].name)}</b></div>
-    <div class="grow"></div><button class="btn sm" data-act="sheet">Datos</button><button class="btn sm" data-act="menu" title="Volver a la pantalla de inicio">⌂ Menú</button></div></header>`;
+    <div class="grow"></div><button class="btn sm" data-act="sheet">Datos</button><button class="btn sm" data-act="menu" title="Sonido y salir" aria-haspopup="true" aria-expanded="false">⌂ Menú ▾</button></div></header>`;
   return `<header class="bar${S.phase==='race'?' in-race':''}"><div class="bar-in gut">
     <div class="brand"><span class="livery"></span>${esc(t.name)}</div>
     <div class="bstat"><span>${calLabel(S.cal,S.season)}</span><b>Ronda ${rd}</b></div>
@@ -1313,7 +1331,7 @@ function topBar(){
     <div class="bstat"><span>Objetivo</span><b>P${S.target} constructores</b></div>
     <div class="grow"></div>
     <button class="btn sm" data-act="sheet">Campeonato</button>
-    <button class="btn sm" data-act="menu" title="Volver a la pantalla de inicio">⌂ Menú</button>
+    <button class="btn sm" data-act="menu" title="Sonido y salir" aria-haspopup="true" aria-expanded="false">⌂ Menú ▾</button>
     <div class="conf"><div class="bstat"><span>Confianza de la directiva</span><b>${Math.round(b)} / 100</b></div><div class="meter ${bc}"><i style="width:${b}%"></i></div></div>
   </div></header>`;
 }
@@ -1339,8 +1357,8 @@ function viewIntro(){
 function hasSaved(){return !!(saved&&saved.teams&&saved.phase!=='fired');}
 function savedLabel(){if(!hasSaved())return '';const t=saved.teams[saved.player];return `${t.name} · ${calLabel(saved.cal,saved.season)}${saved.mode==='single'?'':' · ronda '+Math.min(saved.round+1,calendarFor(saved.cal).length)}`;}
 function viewMode(){
-  const yc=YEARS.map(y=>{const L=SEASONS[y];return `<button class="mcard" data-act="pickmode" data-kind="year" data-v="${y}"><span class="mbig">${y}</span><span>${L.length} grandes premios</span><span class="muted">${fmtDate(L[0][0])} – ${fmtDate(L[L.length-1][0])}</span><span class="mcodes">${L.map(r=>(GPS[r[1]]||{}).code).join(' ')}</span></button>`;}).join('')
-    +`<button class="mcard" data-act="pickmode" data-kind="classic"><span class="mbig">Clásica</span><span>10 grandes premios</span><span class="muted">La temporada corta original del juego</span><span class="mcodes">${CLASSIC.map(r=>GPS[r[0]].code).join(' ')}</span></button>`;
+  const yc=`<button class="mcard" data-act="pickmode" data-kind="classic"><span class="mbig">Clásica</span><span>10 grandes premios</span><span class="muted">La temporada corta original del juego</span><span class="mcodes">${CLASSIC.map(r=>GPS[r[0]].code).join(' ')}</span></button>`
+    +YEARS.map(y=>{const L=SEASONS[y];return `<button class="mcard" data-act="pickmode" data-kind="year" data-v="${y}"><span class="mbig">${y}</span><span>${L.length} grandes premios</span><span class="muted">${fmtDate(L[0][0])} – ${fmtDate(L[L.length-1][0])}</span><span class="mcodes">${L.map(r=>(GPS[r[1]]||{}).code).join(' ')}</span></button>`;}).join('');
   const tr=Object.keys(TRACKS).sort((a,b)=>TRACKS[a].country.localeCompare(TRACKS[b].country,'es')||TRACKS[a].place.localeCompare(TRACKS[b].place,'es'));
   const tc=tr.map(k=>{const t=TRACKS[k],l=latestAt(k),c=makeCircuit(l&&l.gp,k,l?l.realLaps:58,null);
     const runs=[];YEARS.slice().sort((a,b)=>a-b).forEach(y=>SEASONS[y].forEach((r,i)=>{if(r[2]===k)runs.push({y,rd:i+1,gp:r[1]});}));
@@ -1584,7 +1602,7 @@ function viewStrategy(){
   <div class="wk">
    <section class="panel stack">
      <div><div class="eyebrow">${c.place} · Domingo</div><h2>Plan de carrera</h2></div>
-     <div class="obj"><div class="stack" style="gap:6px"><div class="eyebrow">Carrera</div><p><b class="mono" style="font-size:18px">${c.laps} vueltas</b> <span class="muted">${c.real?'· las mismas que la carrera real':'· la carrera real tiene '+c.realLaps} · ≈ ${Math.round(c.laps*c.base*1.04/60)} min a velocidad 1×</span></p>
+     <div class="obj"><div class="stack" style="gap:6px"><div class="eyebrow">Carrera</div><p><b class="mono" style="font-size:18px">${c.laps} vueltas</b></p>
        <label class="chk" style="color:var(--fg)"><input type="checkbox" id="reallapsS" ${c.real?'checked':''}> Correr el número de vueltas real (${c.realLaps})</label></div></div>
      ${fc.wetStart?`<div class="obj" style="border-color:var(--info)"><div><div class="eyebrow" style="color:var(--info)">Llueve en la parrilla</div><p>Pista ${wetLabel(w.rain.wet0).toLowerCase()} (${Math.round(w.rain.wet0*100)} %) para la salida. Se espera que deje de llover hacia la V${fc.to} y que la pista admita slicks hacia la V${w.dryLapEst}.</p><p class="muted" style="font-size:13px;margin-top:4px">Con slicks en mojado se pierden muchos segundos por vuelta y el riesgo de accidente se dispara, más cuanto más duro es el compuesto.</p></div></div>`:
      `<div class="obj"><div><div class="eyebrow">Previsión meteorológica</div><p>Probabilidad de lluvia: <b>${fc.pct} %</b>${fc.from?` · ventana probable V${fc.from}–V${fc.to}`:''}</p></div></div>`}
@@ -1625,15 +1643,15 @@ function viewRace(){
    <div class="rhead" id="rhead">
      <div class="lapc"><span>Vuelta</span><b id="lapn">0/${R.L}</b></div>
      <div class="chips"><span class="chip" id="wx">Seco</span><span class="chip sc" id="scchip" hidden>Safety Car</span><span class="chip flag" id="flag" hidden>Bandera a cuadros</span></div>
-     <div class="ctl"><button class="btn sm" data-act="sheet" title="Campeonato y datos">Campeonato</button>${sndBtn('imp')}<button class="btn playbtn primary" id="playbtn" data-act="pause" title="Barra espaciadora" aria-keyshortcuts="Space">▶ Salida</button>
+     <div class="ctl"><button class="btn sm" data-act="sheet" title="Campeonato y datos">Campeonato</button><button class="btn playbtn primary" id="playbtn" data-act="pause" title="Barra espaciadora" aria-keyshortcuts="Space">▶ Salida</button>
        <div class="seg speeds" role="group" aria-label="Velocidad" title="Teclas + y − para cambiar la velocidad">${SPEEDS.map(v=>`<button class="btn sm ${v===R.speed?'on':''}" data-act="speed" data-v="${v}">${v}×</button>`).join('')}</div></div>
    </div>
    <div class="race-grid">
     <div class="panel tower-wrap" style="padding:8px"><div class="scroll"><table class="tower" id="tower"></table></div><p class="muted" style="font-size:12px;padding:8px 4px 2px">Última vuelta: <span style="color:#c084ff;font-weight:700">morado</span> = vuelta rápida de la carrera, <span class="good">verde</span> = mejor vuelta del piloto. El aro de color del neumático es la vida que le queda.</p></div>
     <div class="race-main" style="min-width:0">
-      <div class="panel track-panel"><canvas id="rc"></canvas><div id="overlay"></div>${sndBtn('track','snd-track')}</div>
+      <div class="panel track-panel"><canvas id="rc"></canvas><div id="overlay"></div></div>
       <div class="ctrls" id="ctrls"></div>
-      <div class="panel radio-panel"><div class="panel-head"><h3>Radio del equipo</h3><div class="row" style="gap:10px;align-items:center"><label class="chk"><input type="checkbox" id="autop" ${R&&R.autoPause?'checked':''}> Pausar en momentos clave</label>${sndBtn('radio')}</div></div><ol class="log" id="log"></ol></div>
+      <div class="panel radio-panel"><div class="panel-head"><h3>Radio del equipo</h3><label class="chk"><input type="checkbox" id="autop" ${R&&R.autoPause?'checked':''}> Pausar en momentos clave</label></div><ol class="log" id="log"></ol></div>
       <div class="panel dlog-panel"><div class="panel-head"><h3>Registro de decisiones</h3><button class="btn sm" data-act="dcopy">Copiar registro</button></div>
         <p class="muted" style="font-size:12.5px;margin-bottom:10px">Cada decisión de la simulación con sus números: por qué para cada coche, qué neumático elige, undercuts y overcuts, cada intento de adelantamiento con su probabilidad y el dado, incidentes, clima y Safety Car. Se calcula cuando el líder empieza cada vuelta, así que puede ir un poco por delante de lo que ves en pista.</p>
         <div class="row" style="margin-bottom:10px" id="dfil"></div>
@@ -1722,7 +1740,7 @@ function renderCtrls(live){
 }
 function renderOverlay(){
   let ov='';
-  if(!R.started)ov=`<div class="overlay"><div class="box"><div class="lights" aria-hidden="true"><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i></div><h2>Coches en parrilla</h2><p class="muted">A velocidad 1× cada vuelta dura lo mismo que en la realidad. Usa 4×, 16× o 60× para acelerar.</p><button class="btn primary big" data-act="go">Apagar semáforos</button></div></div>`;
+  if(!R.started)ov=`<div class="overlay"><div class="box"><div class="lights" aria-hidden="true"><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i></div><h2>Coches en parrilla</h2><p class="muted">A velocidad 1× cada vuelta dura lo mismo que en la realidad. Usa 4×, 16× o 60× para acelerar.</p><button class="btn primary big" data-act="go">Salida</button></div></div>`;
   else if(R.done){const top=running().slice(0,3);ov=`<div class="overlay"><div class="box"><div class="eyebrow">Bandera a cuadros</div><div class="podium">${top.map((car,i)=>`<div style="--tc:${car.team.color}"><span class="lbl">P${i+1}</span><b>${car.d.code}</b><span class="muted" style="font-size:12px">${car.team.short}</span></div>`).join('')}</div><button class="btn primary big" data-act="results">Ver resultados</button></div></div>`;}
   $('#overlay').innerHTML=ov;
 }
@@ -1852,8 +1870,8 @@ window.addEventListener('resize',()=>{document.querySelectorAll('canvas.trk').fo
 const actions={
   intro:()=>{S={phase:'intro'};render();},
   // volver al inicio: la partida queda guardada y se puede continuar; en plena carrera pide confirmación
-  menu:el=>{
-    if(S.phase==='race'&&R&&R.started&&!R.finished&&el.dataset.armed!=='1'){el.dataset.armed='1';el.textContent='¿Salir? Se pierde la carrera';if(R&&!R.paused){R.paused=true;updateRaceUI();}return;}
+  menu:el=>{if(MENU)closeMenu();else openMenu(el);},
+  exit:()=>{closeMenu();
     if(S.teams&&S.phase!=='race')save();
     stopLoop();R=null;SHEET.open=false;renderSheet();clearToasts();S={phase:'intro'};render();window.scrollTo(0,0);
   },
@@ -1885,7 +1903,15 @@ const actions={
       if(op==='del')pl.stops.splice(i,1);}
     pl.stops.sort((a,b)=>a.lap-b.lap);save();render();},
   race:()=>{startRace();window.scrollTo(0,0);},
-  go:()=>{if(!R||R.started)return;R.started=true;R.paused=false;R.clock=0;computeLap();updateRaceUI();},
+  // salida: los cinco semáforos se apagan uno a uno y, al apagarse el último, empieza la carrera
+  go:()=>{if(!R||R.started||R.starting)return;const r=R;r.starting=true;
+    document.querySelectorAll('[data-act=go],#playbtn').forEach(b=>b.disabled=true);
+    const ls=[...document.querySelectorAll('#overlay .lights i')];let k=0;
+    const step=()=>{if(R!==r)return;
+      if(k<ls.length){const el=ls[k++];sndLight();setTimeout(()=>{if(R===r)el.classList.remove('lit');},sndLead()*1000);setTimeout(step,k<ls.length?550:350+sndLead()*1000);return;}
+      r.starting=false;r.started=true;r.paused=false;r.clock=0;computeLap();
+      document.querySelectorAll('#playbtn').forEach(b=>b.disabled=false);updateRaceUI();};
+    setTimeout(step,450);},
   pause:()=>{if(!R)return;if(!R.started){actions.go();return;}if(R.finished){processResults();return;}R.paused=!R.paused;updateRaceUI();},
   speed:el=>{R.speed=+el.dataset.v;if(R.started&&!R.done)R.paused=false;updateRaceUI();},
   mode:el=>{const car=R.pc[+el.dataset.car];car.mode=el.dataset.v;updateRaceUI();},
@@ -1895,7 +1921,6 @@ const actions={
     const fallback=()=>{ta.hidden=false;ta.value=txt;ta.focus();ta.select();el.textContent='Selecciona y copia';};
     try{navigator.clipboard.writeText(txt).then(()=>{el.textContent='Copiado';setTimeout(()=>{el.textContent='Copiar registro';},1500);},fallback);}catch(e){fallback();}},
   sheet:()=>openSheet(),
-  sound:el=>toggleSound(el.dataset.ch),
   sheettab:el=>{SHEET.tab=el.dataset.v;renderSheet();},
   sheetclose:()=>closeSheet(),
   sheetbg:(el,e)=>{if(e&&e.target===el)closeSheet();},
@@ -1917,21 +1942,34 @@ const actions={
   next:()=>afterResults(),
   newseason:()=>newSeason(),
 };
-// el aviso «¿Salir? Se pierde la carrera» solo dura hasta la siguiente acción: cualquier otro clic o tecla lo devuelve a «Menú»
-function disarmMenu(keep){document.querySelectorAll('[data-act=menu][data-armed="1"]').forEach(b=>{if(b===keep)return;delete b.dataset.armed;b.textContent='⌂ Menú';});}
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');disarmMenu(el&&el.dataset.act==='menu'?el:null);if(!el||el.disabled)return;const f=actions[el.dataset.act];if(f)f(el,e);});
-const SND_TXT={imp:'Sonido de las notificaciones importantes',track:'Sonido de los coches',radio:'Sonido de las notificaciones de radio'};
-function sndBtn(ch,cls){const on=sndOn(ch);
-  return `<button class="btn sm sndbtn${cls?' '+cls:''}" data-act="sound" data-ch="${ch}" title="${SND_TXT[ch]}: ${on?'activado':'silenciado'}" aria-label="${SND_TXT[ch]}" aria-pressed="${on}">${on?'🔊':'🔇'}</button>`;}
+/* ---------- mini menú desplegable: sonido + salir ---------- */
+let MENU=null;
+const SND_LBL=[['imp','Notificaciones importantes'],['radio','Notificaciones de radio'],['track','Sonido ambiente']];
+function menuHTML(){const lose=S.phase==='race'&&R&&R.started&&!R.finished;
+  return `<h4><span aria-hidden="true">${sndAny()?'🔊':'🔇'}</span>Sonido</h4>
+    ${SND_LBL.map(([ch,l])=>`<label class="chk"><input type="checkbox" data-snd="${ch}" ${sndOn(ch)?'checked':''}> ${l}</label>`).join('')}
+    <hr>${lose?'<button class="btn sm danger" data-act="exit">✕ Cancelar carrera</button><p class="mwarn">Se pierde la carrera.</p>':'<button class="btn sm" data-act="exit">⌂ Ir al inicio</button>'}`;}
+function openMenu(btn){closeMenu();const m=document.createElement('div');m.className='mmenu';m.setAttribute('role','dialog');m.setAttribute('aria-label','Menú');m.innerHTML=menuHTML();
+  document.body.appendChild(m);MENU={el:m,btn};btn.setAttribute('aria-expanded','true');
+  const r=btn.getBoundingClientRect(),w=m.offsetWidth;m.style.top=Math.round(r.bottom+6)+'px';m.style.left=Math.round(Math.max(12,Math.min(r.right-w,innerWidth-w-12)))+'px';
+  const f=m.querySelector('input');if(f)f.focus({preventScroll:true});}
+function closeMenu(){if(!MENU)return;MENU.el.remove();if(MENU.btn.isConnected)MENU.btn.setAttribute('aria-expanded','false');MENU=null;}
+function syncMenu(){if(MENU)MENU.el.querySelectorAll('[data-snd]').forEach(i=>i.checked=sndOn(i.dataset.snd));if(MENU)MENU.el.querySelector('h4 span').textContent=sndAny()?'🔊':'🔇';}
+document.addEventListener('change',e=>{const ch=e.target.dataset&&e.target.dataset.snd;if(ch&&e.target.checked!==sndOn(ch))toggleSound(ch);});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');
+  if(MENU&&!MENU.el.contains(e.target)&&el!==MENU.btn)closeMenu();
+  if(!el||el.disabled)return;const f=actions[el.dataset.act];if(f)f(el,e);});
+['resize','scroll'].forEach(ev=>addEventListener(ev,()=>{if(MENU&&!MENU.el.contains(document.activeElement))closeMenu();},{passive:true}));
 // con canal: cambia solo ese; sin canal (tecla M): si suena algo se silencia todo, si no se activa todo
 function toggleSound(ch){
   if(ch)PREFS[SND_KEY[ch]]=!sndOn(ch);else{const on=!sndAny();SND_CH.forEach(c=>PREFS[SND_KEY[c]]=on);}
   savePrefs();
   const pv=ch?(sndOn(ch)?ch:null):(sndAny()?'imp':null);
   if(pv){sndInit();setTimeout(()=>{if(pv==='track'){SND.lastPass=0;sndPass(false);}else sndRadio(pv==='imp');},50);}
-  document.querySelectorAll('.sndbtn').forEach(b=>{const c=[...b.classList].find(x=>x.startsWith('snd-'));b.outerHTML=sndBtn(b.dataset.ch,c);});}
+  syncMenu();}
 document.addEventListener('keydown',e=>{
-  if(!['Shift','Control','Alt','Meta','Tab'].includes(e.key))disarmMenu();
+  if(MENU&&e.key==='Escape'){e.preventDefault();const b=MENU.btn;closeMenu();if(b.isConnected)b.focus();return;}
+  if(MENU&&MENU.el.contains(e.target))return;
   const mdl=document.querySelector('.modal');
   if(mdl){
     if(e.key==='Tab'){const bs=[...mdl.querySelectorAll('button')],i=bs.indexOf(document.activeElement);e.preventDefault();bs[(i+(e.shiftKey?bs.length-1:1)+bs.length)%bs.length].focus();}

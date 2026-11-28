@@ -14,7 +14,7 @@ Esta guía cuenta lo que necesitas saber para jugar a **Muro de Boxes**. Si quie
 
 Solo hay una partida guardada. Si ya tienes una y eliges equipo para otra, aparece una ventana que no se puede cerrar sin elegir: **Empezar y borrar la anterior**, **Cancelar** o **Continuar la guardada**.
 
-En cualquier momento puedes pulsar **⌂ Menú** (arriba) para volver al inicio: la partida queda guardada. Si lo haces en plena carrera, te pide confirmar porque esa carrera se pierde (al continuar vuelves a la pantalla de estrategia).
+En cualquier momento puedes abrir **⌂ Menú ▾** (arriba): es un pequeño desplegable con las casillas de sonido y el botón **Ir al inicio**, que vuelve al inicio con la partida guardada. En plena carrera ese botón pasa a ser **Cancelar carrera**, en rojo, porque esa carrera se pierde (al continuar vuelves a la pantalla de estrategia). Se cierra con un clic fuera o con Escape.
 
 ## 2. La sede (entre carreras)
 
@@ -52,7 +52,7 @@ Elige el riesgo de la vuelta rápida de cada piloto:
 
 ## 5. Estrategia (plan de carrera)
 
-- **Carrera**: cuántas vueltas se corren y cuánto dura a velocidad 1×. Aquí también puedes elegir correr las vueltas reales.
+- **Carrera**: cuántas vueltas se corren. Aquí también puedes elegir correr las vueltas reales.
 - **Previsión**: probabilidad de lluvia y ventana probable. Si llueve en la parrilla te lo dice, con la pista prevista para volver a slicks.
 - **Estrategias propuestas**: el juego calcula las mejores de 1 y 2 paradas, con lo que pierde cada una frente a la más rápida.
 - **Plan personalizado**: elige el neumático de salida y edita las paradas (vuelta y compuesto).
@@ -63,9 +63,9 @@ Elige el riesgo de la vuelta rápida de cada piloto:
 ### Controles
 
 - **Barra de arriba (siempre visible)**: vuelta actual, estado de la pista, aviso de Safety Car, pausa / seguir y velocidad.
-- **Velocidad**: 1× es tiempo real (cada vuelta dura lo que dura de verdad); 4×, 16× y 60× para acelerar.
+- **Velocidad**: la carrera empieza a 4×. 1× es tiempo real (cada vuelta dura lo que dura de verdad); 16× y 60× para acelerar más.
 - **Teclado**: barra espaciadora = pausa / seguir; `+` / `−` = más o menos velocidad.
-- **Sonido**: suena un «fiuu» cada vez que un coche cruza la meta y un aviso con cada mensaje de radio (un chasquido de radio con un pitido para los normales y el mismo chasquido con dos pitidos para los que pausan la carrera). Hay tres botones 🔊 independientes: el de la barra de arriba silencia las notificaciones importantes, el de la esquina del circuito silencia los coches y el del panel de radio silencia las notificaciones normales de radio. La tecla `M` silencia o activa los tres a la vez.
+- **Sonido**: el semáforo de salida pita con cada luz que se apaga, suena un «fiuu» cada vez que un coche cruza la meta y un aviso con cada mensaje de radio (un chasquido de radio con un pitido para los normales y el mismo chasquido con dos pitidos para los que pausan la carrera). Se activan y desactivan por separado desde **⌂ Menú ▾**, con tres casillas: *Notificaciones importantes*, *Notificaciones de radio* y *Sonido ambiente* (los coches). La tecla `M` silencia o activa los tres a la vez.
 - **Pausar en momentos clave** (casilla de la radio): el juego se para solo al empezar a llover, al secarse la pista, con un Safety Car, un pinchazo o un abandono tuyo, cuando tus gomas están acabadas o cuando un rival te hace un undercut.
 
 ### Tabla de tiempos
