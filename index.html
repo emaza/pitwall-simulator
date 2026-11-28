@@ -429,6 +429,8 @@ function sndRadio(important){
   const t=c.currentTime+0.01,dst=sndOut(c,0);
   sndStatic(c,dst,t,0.06,0.12);sndTone(c,dst,1320,t+0.06,0.07,0.16);
   if(important)sndTone(c,dst,1760,t+0.15,0.09,0.14);}
+// retraso de la salida de audio del dispositivo (en móviles y con Bluetooth puede pasar de 0,1 s): los sonidos se adelantan esa cantidad para ir a la vez que la imagen
+function sndLead(){const c=SND.ctx;if(!c)return 0;return clamp((c.outputLatency||0)+(c.baseLatency||0),0,0.5);}
 // pitido del semáforo de salida: uno igual por cada luz que se apaga (canal «sonido ambiente»)
 function sndLight(){const c=sndReady('track');if(!c)return;sndTone(c,sndOut(c,0),880,c.currentTime+0.01,0.13,0.2,'triangle');}
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(sndAny())sndInit();},true));
@@ -1276,8 +1278,13 @@ function drawRace(){
   const {ctx,w,h}=fitCanvas(cv);const V=drawTrack(ctx,R.track,w,h,R.wet);const lw=V.lw;
   const rr=Math.max(3.2,lw*0.42);
   const xs=R.cars.map(car=>({car,st:carState(car,R.clock)}));
-  // «fiuu» al cruzar la meta, también en la salida (en la vuelta 1 el coche cruza cuando pasa de la parrilla, detrás de la línea, a la pista)
-  xs.forEach(x=>{const st=x.st;const k=st.grid||st.parked||(st.prog<1&&st.f!=null&&st.f<0)?-1:Math.floor(st.prog);const prev=x.car._lineLap;x.car._lineLap=k;if(prev!=null&&k>prev&&R.started&&!R.paused)sndPass(x.car.player);});
+  // «fiuu» al cruzar la meta, también en la salida desde la parrilla. Se sabe de antemano cuándo cruza cada coche (fin de su vuelta),
+  // así que el sonido se lanza un poco antes, lo que tarda el audio del dispositivo en salir, para que suene justo al pasar
+  if(R.started&&!R.paused){const lead=sndLead()*R.speed,now=R.clock;
+    R.cars.forEach(car=>{const n=car.cur,r=car.rec[n];if(!r||r.e==null||(car.dnf&&n>=car.dnfLap))return;car._fz=car._fz||{};
+      const hit=(key,at)=>{if(car._fz[key]||now<at-lead)return;car._fz[key]=1;if(now<=at+0.5*R.speed+lead)sndPass(car.player);};
+      if(n===1&&!r.pit&&car.gridF<0)hit('S',r.s+(r.e-r.s)*(-car.gridF)/(1-car.gridF));
+      hit('L'+n,r.e);});}
   const xy=x=>{const st=x.st;if(st.lane)return V.lane(st.g,st.stopped?lw*0.4:0);if(st.parked)return V.off(st.f,-lw*1.1);if(st.grid)return V.off(st.f,(x.car.grid%2?1:-1)*lw*0.22);return V.at(st.f);};
   const vis=xs.filter(x=>!x.st.finished);
   const act=vis.filter(x=>!x.st.parked);
@@ -1901,7 +1908,7 @@ const actions={
     document.querySelectorAll('[data-act=go],#playbtn').forEach(b=>b.disabled=true);
     const ls=[...document.querySelectorAll('#overlay .lights i')];let k=0;
     const step=()=>{if(R!==r)return;
-      if(k<ls.length){ls[k++].classList.remove('lit');sndLight();setTimeout(step,k<ls.length?550:350);return;}
+      if(k<ls.length){const el=ls[k++];sndLight();setTimeout(()=>{if(R===r)el.classList.remove('lit');},sndLead()*1000);setTimeout(step,k<ls.length?550:350+sndLead()*1000);return;}
       r.starting=false;r.started=true;r.paused=false;r.clock=0;computeLap();
       document.querySelectorAll('#playbtn').forEach(b=>b.disabled=false);updateRaceUI();};
     setTimeout(step,450);},
