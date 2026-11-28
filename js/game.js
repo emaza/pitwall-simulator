@@ -4,21 +4,21 @@ import { CIRCUITS, PREFS, setCalendar } from './calendar.js';
 import {
   PT,
   RISKS,
-  S,
+  game,
   TYRES,
   carRank,
   circuitLife,
   perf,
   rankOrder,
   save,
-  setS,
+  setGame,
   teamDrivers,
 } from './state.js';
 import { render } from './ui.js';
 /* ---------- nueva partida ---------- */
 export function newGame(ti) {
-  const cal = (S && S.pending) || { type: 'classic' };
-  setS({
+  const cal = (game && game.pending) || { type: 'classic' };
+  setGame({
     phase: 'hq',
     season: 1,
     round: 0,
@@ -51,8 +51,8 @@ export function newGame(ti) {
     seasonEnd: null,
   });
   setCalendar();
-  S.objective = genObjective();
-  if (S.mode === 'single') {
+  game.objective = genObjective();
+  if (game.mode === 'single') {
     startWeekend();
     return;
   }
@@ -62,7 +62,7 @@ export function newGame(ti) {
 }
 
 export function genObjective() {
-  const r = carRank(S.player);
+  const r = carRank(game.player);
   let opts;
   if (r <= 1)
     opts = [
@@ -90,7 +90,7 @@ export function genObjective() {
       {
         type: 'beatTeam',
         rival,
-        text: 'Ambos coches por delante de ' + S.teams[rival].name,
+        text: 'Ambos coches por delante de ' + game.teams[rival].name,
         bonus: 1.5,
       },
       { type: 'bothPos', n: 14, text: 'Ambos coches en el top 14', bonus: 1.5 },
@@ -99,11 +99,11 @@ export function genObjective() {
   return pick(opts);
 }
 export function testObjective(o, res) {
-  const mine = res.filter(r => r.ti === S.player).map(r => r.pos || 99);
+  const mine = res.filter(r => r.ti === game.player).map(r => r.pos || 99);
   if (o.type === 'bestPos') return Math.min(...mine) <= o.n;
   if (o.type === 'bothPos') return Math.max(...mine) <= o.n;
   if (o.type === 'points')
-    return res.filter(r => r.ti === S.player).reduce((s, r) => s + r.pts, 0) >= o.n;
+    return res.filter(r => r.ti === game.player).reduce((s, r) => s + r.pts, 0) >= o.n;
   if (o.type === 'beatTeam') {
     const th = res.filter(r => r.ti === o.rival).map(r => r.pos || 99);
     return Math.max(...mine) < Math.min(...th);
@@ -118,32 +118,38 @@ export function projCost(area, kind) {
   return Math.round((kind === 'evo' ? 3.4 : 8.6) * f * 10) / 10;
 }
 export function startProject(area, kind) {
-  if (S.projects.some(p => p.area === area)) return;
+  if (game.projects.some(p => p.area === area)) return;
   const cost = projCost(area, kind);
-  if (S.money < cost) return;
+  if (game.money < cost) return;
   let gain;
   if (kind === 'evo') gain = area === 'rel' ? rand(2, 5) : rand(1, 3);
   else gain = rnd() < 0.15 ? rand(0, 1) : area === 'rel' ? rand(5, 10) : rand(3, 7);
-  S.money -= cost;
-  S.projects.push({ area, kind, gain, ready: kind === 'evo' ? S.round : S.round + 2, cost });
+  game.money -= cost;
+  game.projects.push({
+    area,
+    kind,
+    gain,
+    ready: kind === 'evo' ? game.round : game.round + 2,
+    cost,
+  });
   save();
   render();
 }
 export function trainCrew() {
-  if (S.money < 1.5 || S.crewTrainedRound === S.round || PT().crew >= 97) return;
-  S.money -= 1.5;
+  if (game.money < 1.5 || game.crewTrainedRound === game.round || PT().crew >= 97) return;
+  game.money -= 1.5;
   PT().crew = Math.min(97, PT().crew + 3);
-  S.crewTrainedRound = S.round;
+  game.crewTrainedRound = game.round;
   save();
   render();
 }
 
 /* ---------- fin de semana ---------- */
 export function startWeekend() {
-  const c = CIRCUITS[S.round];
+  const circuit = CIRCUITS[game.round];
   const arrived = [];
-  S.projects = S.projects.filter(p => {
-    if (p.ready <= S.round) {
+  game.projects = game.projects.filter(p => {
+    if (p.ready <= game.round) {
       const t = PT();
       t[p.area] = Math.min(99, t[p.area] + p.gain);
       arrived.push({ area: p.area, gain: p.gain, kind: p.kind });
@@ -151,22 +157,28 @@ export function startWeekend() {
     }
     return true;
   });
-  const aiErr = S.teams.map((t, i) => (i === S.player ? 0 : randInt(0, carRank(i) < 3 ? 1 : 2)));
+  const aiErr = game.teams.map((t, i) =>
+    i === game.player ? 0 : randInt(0, carRank(i) < 3 ? 1 : 2)
+  );
   let rain = null;
-  const RW = realWxFor(c);
-  if (RW) rain = realRain(RW, c);
-  else if (rnd() < c.rain) {
+  const RW = realWxFor(circuit);
+  if (RW) rain = realRain(RW, circuit);
+  else if (rnd() < circuit.rain) {
     if (rnd() < 0.4) {
       rain = {
         start: 0,
-        dur: Math.round(randInt(4, Math.min(16, c.short - 8)) * (c.lifeMul || 1)),
+        dur: Math.round(randInt(4, Math.min(16, circuit.short - 8)) * (circuit.lifeMul || 1)),
         peak: rand(0.35, 1),
         warn: -1,
       };
       rain.wet0 = clamp(rain.peak * rand(0.85, 1.05), 0.3, 1);
     } else {
-      const start = randInt(5, Math.max(6, c.laps - 10));
-      rain = { start, dur: Math.round(randInt(5, 18) * (c.lifeMul || 1)), peak: rand(0.3, 1) };
+      const start = randInt(5, Math.max(6, circuit.laps - 10));
+      rain = {
+        start,
+        dur: Math.round(randInt(5, 18) * (circuit.lifeMul || 1)),
+        peak: rand(0.3, 1),
+      };
       rain.warn = Math.max(1, start - randInt(2, 4));
     }
   }
@@ -174,26 +186,26 @@ export function startWeekend() {
     ? rain.start === 0
       ? 100
       : randInt(50, 90)
-    : randInt(0, Math.round(c.rain * 55));
+    : randInt(0, Math.round(circuit.rain * 55));
   const fc = { pct, wetStart: !!(rain && rain.start === 0) };
   if (rain) {
     fc.from = Math.max(1, rain.start + randInt(-3, 2));
-    fc.to = Math.min(c.laps, rain.start + rain.dur + randInt(-3, 3));
+    fc.to = Math.min(circuit.laps, rain.start + rain.dur + randInt(-3, 3));
   } else if (pct > 15) {
-    fc.from = randInt(5, c.laps - 10);
+    fc.from = randInt(5, circuit.laps - 10);
     fc.to = fc.from + randInt(4, 12);
   }
   if (rain && rain.more && rain.more.length) {
     const m = rain.more[rain.more.length - 1];
-    fc.to = Math.min(c.laps, m.start + m.dur + randInt(-3, 3));
+    fc.to = Math.min(circuit.laps, m.start + m.dur + randInt(-3, 3));
   }
   if (fc.from) fc.to = Math.max(fc.from, fc.to);
-  c._stopDelta = null;
-  S.weekend = {
-    ci: S.round,
+  circuit._stopDelta = null;
+  game.weekend = {
+    ci: game.round,
     realWx: !!RW,
     trackC: RW && RW.track != null ? RW.track : null,
-    ideal: clamp(c.setup + randInt(-1, 1), 1, 10),
+    ideal: clamp(circuit.setup + randInt(-1, 1), 1, 10),
     setup: 5,
     runs: [],
     arrived,
@@ -206,14 +218,14 @@ export function startWeekend() {
     strats: null,
     choice: [0, 0],
   };
-  S.phase = 'practice';
+  game.phase = 'practice';
   save();
   render();
   window.scrollTo(0, 0);
 }
 // ---------- tiempo real de ese día ----------
 export function realWxFor(c) {
-  const on = S.realWeather || (S.cal && S.cal.type === 'single' && S.cal.year);
+  const on = game.realWeather || (game.cal && game.cal.type === 'single' && game.cal.year);
   return on && c && c.wxKey && REAL_WX[c.wxKey] ? REAL_WX[c.wxKey] : null;
 }
 // convierte los datos reales al mismo objeto «rain» que usa el tiempo al azar (vueltas = fracción × vueltas de esta carrera)
@@ -269,12 +281,12 @@ export function tempWearFactor(trackC) {
   return trackC == null ? 1 : clamp(1 + (trackC - 35) * 0.005, 0.9, 1.15);
 }
 export function lifeEst(key) {
-  const w = S.weekend,
-    c = CIRCUITS[w.ci];
-  const ds = teamDrivers(S.player).map(i => S.drivers[i]);
+  const weekend = game.weekend,
+    circuit = CIRCUITS[weekend.ci];
+  const ds = teamDrivers(game.player).map(i => game.drivers[i]);
   const skill = (ds[0].tyre + ds[1].tyre) / 2;
-  const f = [1, 0.55, 0.3, 0.12][Math.min(3, w.runs.length)];
-  return Math.max(4, circuitLife(key, c, skill) + w.noise[key] * f);
+  const f = [1, 0.55, 0.3, 0.12][Math.min(3, weekend.runs.length)];
+  return Math.max(4, circuitLife(key, circuit, skill) + weekend.noise[key] * f);
 }
 // cada piloto tiene su estilo: prefiere más (+) o menos (−) carga que el ideal del circuito
 export function drvPref(d) {
@@ -284,11 +296,13 @@ export function drvPref(d) {
 export function wkSetup(w) {
   if (!w.setupD) w.setupD = [w.setup || 5, w.setup || 5];
   if (!w.idealD)
-    w.idealD = teamDrivers(S.player).map(di => clamp(w.ideal + drvPref(S.drivers[di]), 1, 10));
+    w.idealD = teamDrivers(game.player).map(di =>
+      clamp(w.ideal + drvPref(game.drivers[di]), 1, 10)
+    );
   return w;
 }
 export function setupOff(j) {
-  const w = wkSetup(S.weekend);
+  const w = wkSetup(game.weekend);
   return Math.abs(w.setupD[j] - w.idealD[j]);
 }
 export function feedback(diff, d) {
@@ -306,37 +320,37 @@ export function feedback(diff, d) {
   return 'Llevamos un ala de paracaídas. Nos pasan en recta como si nada.';
 }
 export function practiceRun() {
-  const w = S.weekend;
-  if (w.runs.length >= 3) return;
-  const c = CIRCUITS[w.ci];
+  const weekend = game.weekend;
+  if (weekend.runs.length >= 3) return;
+  const circuit = CIRCUITS[weekend.ci];
   const t = PT();
-  wkSetup(w);
-  const ds = teamDrivers(S.player).map(di => S.drivers[di]);
+  wkSetup(weekend);
+  const ds = teamDrivers(game.player).map(di => game.drivers[di]);
   const times = ds.map(
     (d, j) =>
-      c.base +
+      circuit.base +
       0.8 +
-      (95 - perf(t, c)) * 0.065 +
+      (95 - perf(t, circuit)) * 0.065 +
       (95 - d.pace) * 0.035 +
       setupOff(j) * 0.09 +
       gauss() * 0.12
   );
-  const fb = ds.map((d, j) => feedback(w.idealD[j] - w.setupD[j], d));
-  w.runs.push({ setups: w.setupD.slice(), times, fb });
+  const fb = ds.map((d, j) => feedback(weekend.idealD[j] - weekend.setupD[j], d));
+  weekend.runs.push({ setups: weekend.setupD.slice(), times, fb });
   save();
   render();
 }
 export function qualiTime(di, ti, riskKey) {
-  const w = S.weekend,
-    c = CIRCUITS[w.ci],
-    t = S.teams[ti],
-    d = S.drivers[di];
+  const weekend = game.weekend,
+    circuit = CIRCUITS[weekend.ci],
+    t = game.teams[ti],
+    d = game.drivers[di];
   const rk = RISKS[riskKey];
-  const setupPen = ti === S.player ? setupOff(di % 2) * 0.09 : w.aiErr[ti] * 0.07;
+  const setupPen = ti === game.player ? setupOff(di % 2) * 0.09 : weekend.aiErr[ti] * 0.07;
   let q =
-    c.base -
+    circuit.base -
     1.6 +
-    (95 - perf(t, c)) * 0.065 +
+    (95 - perf(t, circuit)) * 0.065 +
     (95 - d.pace) * 0.035 -
     (d.morale - 70) * 0.004 +
     setupPen +
@@ -351,15 +365,15 @@ export function qualiTime(di, ti, riskKey) {
   return { di, ti, t: q, err };
 }
 export function runQuali() {
-  const w = S.weekend;
+  const weekend = game.weekend;
   const res = [];
-  S.drivers.forEach((d, di) => {
+  game.drivers.forEach((d, di) => {
     const ti = Math.floor(di / 2);
-    const rk = ti === S.player ? w.risk[di % 2] : 'normal';
+    const rk = ti === game.player ? weekend.risk[di % 2] : 'normal';
     res.push(qualiTime(di, ti, rk));
   });
   res.sort((a, b) => a.t - b.t);
-  w.quali = res;
+  weekend.quali = res;
   save();
   render();
 }

@@ -13,15 +13,16 @@ import './views.js';
 import './sheet.js';
 import './ui.js';
 import './menu.js';
-import { R, S } from './state.js';
+import { race, game } from './state.js';
 import { render } from './ui.js';
 /* ---------- arranque ---------- */
+// acceso a la partida y a la carrera desde la consola del navegador (y para las pruebas con Playwright)
 window.__mdb = {
-  get S() {
-    return S;
+  get game() {
+    return game;
   },
-  get R() {
-    return R;
+  get race() {
+    return race;
   },
 };
 render();

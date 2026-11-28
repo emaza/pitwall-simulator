@@ -14,7 +14,7 @@ Juego estático, sin dependencias ni compilación; solo carga fuentes de Google 
 | `js/util.js` | Utilidades: azar (`rnd`, que `setRandom` puede fijar), formato de números y tiempos, escape de HTML (`esc`). |
 | `js/calendar.js` | `makeCircuit`, `calendarFor`, `setCalendar`: construyen la lista de carreras de la partida (`CIRCUITS`); preferencias del jugador. |
 | `js/sound.js` | Sonidos con Web Audio (coches, radio, semáforo) y su compensación de retraso. |
-| `js/state.js` | Neumáticos, puntos, modos de ritmo; partida (`S`), carrera en curso (`R`) y guardado. `S` y `R` solo se cambian con `setS` / `setR`. |
+| `js/state.js` | Neumáticos, puntos, modos de ritmo; partida (`game`), carrera en curso (`race`) y guardado. `game` y `race` solo se cambian con `setGame` / `setRace`. |
 | `js/game.js` | Nueva partida, desarrollo en la sede, libres y clasificación. |
 | `js/strategy.js` | Estrategias de paradas propuestas. |
 | `js/physics.js` | Degradación, agua, desgaste, tiempo por vuelta, paradas. |
@@ -30,7 +30,7 @@ Juego estático, sin dependencias ni compilación; solo carga fuentes de Google 
 
 Cada módulo importa lo que usa de los demás y exporta lo que ofrece; nada queda en el ámbito global. Reglas:
 
-- **El estado tiene dueño.** Una variable se reasigna solo en el módulo que la declara (`S` y `R` en `state.js` con `setS` / `setR`, `CIRCUITS` y `PREFS` en `calendar.js`, el bucle de animación en `tracks.js` con `startLoop` / `stopLoop`). Los demás pueden leerla o cambiar sus propiedades, pero no reasignarla: los `import` de JavaScript son de solo lectura.
+- **El estado tiene dueño.** Una variable se reasigna solo en el módulo que la declara (`game` y `race` en `state.js` con `setGame` / `setRace`, `CIRCUITS` y `PREFS` en `calendar.js`, el bucle de animación en `tracks.js` con `startLoop` / `stopLoop`). Los demás pueden leerla o cambiar sus propiedades, pero no reasignarla: los `import` de JavaScript son de solo lectura.
 - **Nada se ejecuta al cargar que dependa de otro módulo**, salvo los datos de `data.js`. Hay dependencias circulares entre vistas, acciones y carrera, y son seguras porque solo se usan dentro de funciones.
 - **El azar del juego pasa por `rnd()`** (`util.js`). Los sonidos usan `Math.random` aparte para no alterar los resultados.
 
@@ -44,6 +44,18 @@ Sin dependencias: usan el runner integrado de Node (versión 20 o posterior). `t
 
 - `tests/logic.test.js`: datos coherentes, calendarios, física (desgaste y agua), escape de HTML y azar reproducible.
 - `tests/game.test.js`: guardado (la carrera suelta no toca la temporada; la temporada terminada se borra) y una carrera completa con azar fijado, que debe dar exactamente el orden de llegada de referencia. Si se cambia la lógica de carrera a propósito, hay que actualizar esa referencia.
+- `tests/golden.test.js`: **referencias**. Juega 6 escenarios con el azar fijado (3 carreras en Baréin, Bélgica con lluvia y Safety Car, Brasil 2024 con su tiempo real y una temporada de 3 rondas) y compara con `tests/golden/*.json`: cada decisión de la simulación con sus probabilidades y tiradas, los mensajes de radio y el resultado con tiempos. En una refactorización no deben cambiar nunca; si se cambia el comportamiento a propósito, se regeneran con `node tests/golden/update.js`.
+
+## Nombres en el código
+
+Para que se lea sin descifrar:
+
+- **Nombres completos en inglés**, como los que ya hay (`weekend`, `circuit`, `driver`, `qualiEntry`, `pitLoss`). Los comentarios, en español.
+- **Booleanos con `is` / `has`** (`isPlayer`, `hasRain`) y **unidades** en el nombre cuando no son obvias (`lapTimeSec`).
+- **La partida es `game` y la carrera en curso es `race`**; se cambian con `setGame` / `setRace`.
+- **Números con significado, en constantes con nombre** y un comentario que explique de dónde salen.
+- **Un solo nivel de `? :`**; las decisiones con varios casos van en `if` / `else` o en una función con nombre.
+- **No se renombran las propiedades que se guardan en la partida** (`game.weekend`, `game.last`, `ti` / `di` en la clasificación…): cambiarlas rompería las partidas guardadas. Se documentan en `js/types.js`.
 
 ## Formato del código
 
@@ -66,7 +78,7 @@ Una GitHub Action (`.github/workflows/test.yml`) ejecuta los tests y comprueba e
 - **Una temporada terminada no se guarda**: al llegar al final de la temporada (`season`) o al ser despedido (`fired`) se borra la partida guardada, así que el inicio ya no ofrece **Continuar**. Desde la pantalla de fin de temporada aún se puede empezar la siguiente mientras la página siga abierta.
 - **La carrera en curso no se guarda**: si se recarga o se sale al menú a mitad de carrera, se vuelve a la pantalla de estrategia de ese gran premio.
 
-## Estado de la partida (`S`)
+## Estado de la partida (`game`)
 
 | Campo | Contenido |
 |---|---|
@@ -85,7 +97,7 @@ Una GitHub Action (`.github/workflows/test.yml`) ejecuta los tests y comprueba e
 | `weekend` | Fin de semana en curso (abajo). |
 | `seasonEnd` | Resumen al cerrar la temporada. |
 
-### Fin de semana (`S.weekend`)
+### Fin de semana (`game.weekend`)
 
 | Campo | Contenido |
 |---|---|
@@ -100,7 +112,7 @@ Una GitHub Action (`.github/workflows/test.yml`) ejecuta los tests y comprueba e
 | `strats[]`, `plans[]`, `lives` | Estrategias propuestas, plan de cada piloto y vidas estimadas usadas. |
 | `arrived[]` | Mejoras que se estrenan este fin de semana. |
 
-## Carrera en curso (`R`, no se guarda)
+## Carrera en curso (`race`, no se guarda)
 
 - Reloj de carrera, vuelta, velocidad, pausa, humedad, Safety Car.
 - **Por coche**: tiempo total, neumático, desgaste, edad del juego, paradas, compuestos usados, modo de ritmo, plan de paradas, carácter de la IA (umbral, reacción, agresividad, plan de 1 o 2 paradas) y el registro de cada vuelta (inicio, fin, parada y neumático), que se usa para animar el mapa y la tabla.

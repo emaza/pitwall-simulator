@@ -5,7 +5,7 @@ import {
   AREAS,
   ENDED,
   PT,
-  S,
+  game,
   TYRES,
   areaRank,
   calLabel,
@@ -52,22 +52,22 @@ export function traits(c) {
 }
 export function topBar() {
   const t = PT();
-  const b = S.board;
+  const b = game.board;
   const bc = b >= 60 ? 'good' : b >= 30 ? 'warn' : 'bad';
   const rd =
-    S.phase === 'season' || S.phase === 'fired'
+    game.phase === 'season' || game.phase === 'fired'
       ? 'Fin'
-      : `${Math.min(S.round + 1, CIRCUITS.length)}/${CIRCUITS.length}`;
-  if (S.mode === 'single')
-    return `<header class="bar${S.phase === 'race' ? ' in-race' : ''}"><div class="bar-in gut">
+      : `${Math.min(game.round + 1, CIRCUITS.length)}/${CIRCUITS.length}`;
+  if (game.mode === 'single')
+    return `<header class="bar${game.phase === 'race' ? ' in-race' : ''}"><div class="bar-in gut">
     <div class="brand"><span class="livery"></span>${esc(t.name)}</div>
-    <div class="bstat"><span>${calLabel(S.cal)}</span><b>${esc(CIRCUITS[0].name)}</b></div>
+    <div class="bstat"><span>${calLabel(game.cal)}</span><b>${esc(CIRCUITS[0].name)}</b></div>
     <div class="grow"></div><button class="btn sm" data-act="sheet">Datos</button><button class="btn sm" data-act="menu" title="Sonido y salir" aria-haspopup="true" aria-expanded="false">⌂ Menú ▾</button></div></header>`;
-  return `<header class="bar${S.phase === 'race' ? ' in-race' : ''}"><div class="bar-in gut">
+  return `<header class="bar${game.phase === 'race' ? ' in-race' : ''}"><div class="bar-in gut">
     <div class="brand"><span class="livery"></span>${esc(t.name)}</div>
-    <div class="bstat"><span>${calLabel(S.cal, S.season)}</span><b>Ronda ${rd}</b></div>
-    <div class="bstat"><span>Presupuesto</span><b>${fmtM(S.money)}</b></div>
-    <div class="bstat"><span>Objetivo</span><b>P${S.target} constructores</b></div>
+    <div class="bstat"><span>${calLabel(game.cal, game.season)}</span><b>Ronda ${rd}</b></div>
+    <div class="bstat"><span>Presupuesto</span><b>${fmtM(game.money)}</b></div>
+    <div class="bstat"><span>Objetivo</span><b>P${game.target} constructores</b></div>
     <div class="grow"></div>
     <button class="btn sm" data-act="sheet">Campeonato</button>
     <button class="btn sm" data-act="menu" title="Sonido y salir" aria-haspopup="true" aria-expanded="false">⌂ Menú ▾</button>
@@ -144,13 +144,13 @@ export function viewMode() {
   </main>`;
 }
 export function viewSingleEnd() {
-  const L = S.last,
-    c = CIRCUITS[0];
-  const mine = L.res.filter(r => r.ti === S.player);
+  const L = game.last,
+    circuit = CIRCUITS[0];
+  const mine = L.res.filter(r => r.ti === game.player);
   return `<section class="panel stack" style="max-width:720px;margin:4vh auto 0">
-    <div class="eyebrow">${calLabel(S.cal)} · ${esc(c.place)}, ${esc(c.country)}${c.date ? ' · ' + fmtDate(c.date) : ''}</div><h2>${esc(c.name)}</h2>
-    <div class="row" style="gap:28px">${mine.map(r => `<div><div class="lbl">${S.drivers[r.di].code}</div><div class="big-n ${r.dnf ? 'bad' : ''}">${r.dnf ? 'Ab.' : 'P' + r.pos}</div><div class="muted" style="font-size:13px">Salió P${r.grid} · ${r.stops} ${r.stops === 1 ? 'parada' : 'paradas'}${r.pts ? ' · ' + r.pts + ' pts' : ''}</div></div>`).join('')}</div>
-    <p>Ganador: <b>${esc(S.drivers[L.res[0].di].name)}</b> (${esc(S.teams[L.res[0].ti].name)}).</p>
+    <div class="eyebrow">${calLabel(game.cal)} · ${esc(circuit.place)}, ${esc(circuit.country)}${circuit.date ? ' · ' + fmtDate(circuit.date) : ''}</div><h2>${esc(circuit.name)}</h2>
+    <div class="row" style="gap:28px">${mine.map(r => `<div><div class="lbl">${game.drivers[r.di].code}</div><div class="big-n ${r.dnf ? 'bad' : ''}">${r.dnf ? 'Ab.' : 'P' + r.pos}</div><div class="muted" style="font-size:13px">Salió P${r.grid} · ${r.stops} ${r.stops === 1 ? 'parada' : 'paradas'}${r.pts ? ' · ' + r.pts + ' pts' : ''}</div></div>`).join('')}</div>
+    <p>Ganador: <b>${esc(game.drivers[L.res[0].di].name)}</b> (${esc(game.teams[L.res[0].ti].name)}).</p>
     <div class="row"><button class="btn primary big" data-act="again">Repetir esta carrera</button><button class="btn" data-act="choose">Elegir otra</button><button class="btn" data-act="intro">Menú</button></div>
   </section>`;
 }
@@ -169,13 +169,13 @@ export function viewTeams() {
   ];
   const tierC = ['good', 'good', 'good', '', '', '', 'warn', 'warn', 'bad', 'bad'];
   return `<main class="wrap gut stack">
-   <div class="row" style="justify-content:space-between"><div><div class="eyebrow">Nueva partida · ${S.pending ? (S.pending.type === 'single' ? 'Carrera suelta en ' + esc(TRACKS[S.pending.track].place) + (S.pending.year ? ' · ' + esc(calendarFor(S.pending)[0].name) + ' ' + S.pending.year + ' con su tiempo real' : '') : calLabel(S.pending) + ' · ' + calendarFor(S.pending).length + ' GP') : ''}</div><h2>Elige tu escudería</h2></div><button class="btn sm" data-act="choose">Volver</button></div>
+   <div class="row" style="justify-content:space-between"><div><div class="eyebrow">Nueva partida · ${game.pending ? (game.pending.type === 'single' ? 'Carrera suelta en ' + esc(TRACKS[game.pending.track].place) + (game.pending.year ? ' · ' + esc(calendarFor(game.pending)[0].name) + ' ' + game.pending.year + ' con su tiempo real' : '') : calLabel(game.pending) + ' · ' + calendarFor(game.pending).length + ' GP') : ''}</div><h2>Elige tu escudería</h2></div><button class="btn sm" data-act="choose">Volver</button></div>
    ${
-     S.confirm != null && hasSaved()
+     game.confirm != null && hasSaved()
        ? `<div class="modal-bg"><div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mdl-t" aria-describedby="mdl-d">
      <div class="eyebrow" id="mdl-t" style="color:var(--bad)">Se borrará tu partida guardada</div>
-     <p id="mdl-d">Vas a empezar con <b>${esc(TEAM_DEFS[S.confirm].name)}</b>. La partida en curso (<b>${esc(savedLabel())}</b>) se perderá y no se puede recuperar.</p>
-     <div class="modal-acts"><button class="btn primary" data-act="pickteam" data-i="${S.confirm}" style="background:var(--bad);border-color:var(--bad);color:#fff">Empezar y borrar la anterior</button><button class="btn" data-act="cancelpick">Cancelar</button><button class="btn" data-act="continue">Continuar la guardada</button></div>
+     <p id="mdl-d">Vas a empezar con <b>${esc(TEAM_DEFS[game.confirm].name)}</b>. La partida en curso (<b>${esc(savedLabel())}</b>) se perderá y no se puede recuperar.</p>
+     <div class="modal-acts"><button class="btn primary" data-act="pickteam" data-i="${game.confirm}" style="background:var(--bad);border-color:var(--bad);color:#fff">Empezar y borrar la anterior</button><button class="btn" data-act="cancelpick">Cancelar</button><button class="btn" data-act="continue">Continuar la guardada</button></div>
    </div></div>`
        : ''
    }
@@ -196,13 +196,13 @@ export function viewTeams() {
 }
 export function viewHQ() {
   const t = PT(),
-    c = CIRCUITS[S.round];
-  const best = k => Math.max(...S.teams.map(x => x[k]));
+    circuit = CIRCUITS[game.round];
+  const best = k => Math.max(...game.teams.map(x => x[k]));
   const areas = Object.keys(AREAS)
     .map(k => {
-      const p = S.projects.find(x => x.area === k);
+      const p = game.projects.find(x => x.area === k);
       const v = t[k];
-      const rk = areaRank(k, S.player);
+      const rk = areaRank(k, game.player);
       const ce = projCost(k, 'evo'),
         cm = projCost(k, 'major');
       const pct = v2 => clamp(((v2 - 60) / 40) * 100, 0, 100);
@@ -212,17 +212,17 @@ export function viewHQ() {
       <div class="rk">${rk}.º de 10</div>
       <div class="acts">${
         p
-          ? `<span class="proj">${p.kind === 'evo' ? 'Evolución' : 'Paquete mayor'} en fábrica · ${p.ready <= S.round ? 'se monta en este GP' : 'llega en la ronda ' + (p.ready + 1)}</span>`
-          : `<button class="btn sm" data-act="proj" data-a="${k}" data-k="evo" ${S.money < ce ? 'disabled' : ''}>Evolución · ${fmtM(ce)}</button>
-         <button class="btn sm" data-act="proj" data-a="${k}" data-k="major" ${S.money < cm ? 'disabled' : ''}>Paquete mayor · ${fmtM(cm)}</button>`
+          ? `<span class="proj">${p.kind === 'evo' ? 'Evolución' : 'Paquete mayor'} en fábrica · ${p.ready <= game.round ? 'se monta en este GP' : 'llega en la ronda ' + (p.ready + 1)}</span>`
+          : `<button class="btn sm" data-act="proj" data-a="${k}" data-k="evo" ${game.money < ce ? 'disabled' : ''}>Evolución · ${fmtM(ce)}</button>
+         <button class="btn sm" data-act="proj" data-a="${k}" data-k="major" ${game.money < cm ? 'disabled' : ''}>Paquete mayor · ${fmtM(cm)}</button>`
       }</div>
     </div>`;
     })
     .join('');
-  const crewDone = S.crewTrainedRound === S.round;
-  const drivers = teamDrivers(S.player)
+  const crewDone = game.crewTrainedRound === game.round;
+  const drivers = teamDrivers(game.player)
     .map(di => {
-      const d = S.drivers[di];
+      const d = game.drivers[di];
       const pos = standingsDrivers().indexOf(di) + 1;
       const mc = d.morale >= 75 ? 'good' : d.morale >= 60 ? 'warn' : 'bad';
       return `<div class="dbox"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="code">${d.code}</div><div class="muted" style="font-size:13px">${esc(d.name)}</div></div><div style="text-align:right"><div class="mono" style="font-size:20px;font-weight:700">${d.points} pts</div><div class="muted" style="font-size:12px">${pos}.º del mundial</div></div></div>
@@ -237,35 +237,35 @@ export function viewHQ() {
   const sd = standingsDrivers();
   return `<div class="hq">
    <section class="panel next">
-     <div><div class="eyebrow">Próxima carrera · Ronda ${S.round + 1} de ${CIRCUITS.length} · ${c.place}, ${esc(c.country)}${c.date ? ' · ' + fmtDate(c.date) : ''}</div><h2>${c.name}</h2></div>
-     <canvas class="trk" data-c="${S.round}" aria-label="Trazado de ${c.place}"></canvas>
-     ${traits(c)}
-     <div class="obj"><div><div class="eyebrow">Objetivo del patrocinador</div><p>${esc(S.objective.text)}</p></div><b class="mono good">+${fmtM(S.objective.bonus)}</b></div>
-     ${S.cal && S.cal.type === 'year' ? `<label class="chk" style="color:var(--fg);font-size:14px"><input type="checkbox" id="realwx" ${S.realWeather ? 'checked' : ''}> Tiempo real de ese día <span class="muted">${c.wxKey && REAL_WX[c.wxKey] ? (REAL_WX[c.wxKey].track != null ? '(datos de la estación del circuito · pista ~' + REAL_WX[c.wxKey].track + ' °C)' : '(datos del tiempo de ese día)') : '(sin datos reales de este GP: tiempo al azar)'}</span></label>` : ''}
-     <label class="chk" style="color:var(--fg);font-size:14px"><input type="checkbox" id="reallaps" ${S.realLaps ? 'checked' : ''}> Correr el número de vueltas real: ${c.realLaps} en vez de ${c.short} <span class="muted">(≈ ${Math.round((c.realLaps * c.base * 1.04) / 60)} min a velocidad 1×; misma estrategia)</span></label>
+     <div><div class="eyebrow">Próxima carrera · Ronda ${game.round + 1} de ${CIRCUITS.length} · ${circuit.place}, ${esc(circuit.country)}${circuit.date ? ' · ' + fmtDate(circuit.date) : ''}</div><h2>${circuit.name}</h2></div>
+     <canvas class="trk" data-c="${game.round}" aria-label="Trazado de ${circuit.place}"></canvas>
+     ${traits(circuit)}
+     <div class="obj"><div><div class="eyebrow">Objetivo del patrocinador</div><p>${esc(game.objective.text)}</p></div><b class="mono good">+${fmtM(game.objective.bonus)}</b></div>
+     ${game.cal && game.cal.type === 'year' ? `<label class="chk" style="color:var(--fg);font-size:14px"><input type="checkbox" id="realwx" ${game.realWeather ? 'checked' : ''}> Tiempo real de ese día <span class="muted">${circuit.wxKey && REAL_WX[circuit.wxKey] ? (REAL_WX[circuit.wxKey].track != null ? '(datos de la estación del circuito · pista ~' + REAL_WX[circuit.wxKey].track + ' °C)' : '(datos del tiempo de ese día)') : '(sin datos reales de este GP: tiempo al azar)'}</span></label>` : ''}
+     <label class="chk" style="color:var(--fg);font-size:14px"><input type="checkbox" id="reallaps" ${game.realLaps ? 'checked' : ''}> Correr el número de vueltas real: ${circuit.realLaps} en vez de ${circuit.short} <span class="muted">(≈ ${Math.round((circuit.realLaps * circuit.base * 1.04) / 60)} min a velocidad 1×; misma estrategia)</span></label>
      <div class="row"><button class="btn primary big" data-act="weekend">Empezar el fin de semana</button><span class="muted" style="font-size:13px">Por carrera: patrocinio ${fmtM(t.sponsor)} · operaciones −2,2 M€ · 0,2 M€ por punto</span></div>
    </section>
    <section class="panel">
-     <div class="panel-head"><h3>Desarrollo del coche</h3><span class="mono" style="font-size:13px">${carRank(S.player) + 1}.º coche más rápido de media</span></div>
+     <div class="panel-head"><h3>Desarrollo del coche</h3><span class="mono" style="font-size:13px">${carRank(game.player) + 1}.º coche más rápido de media</span></div>
      ${areas}
      <p class="muted" style="font-size:12.5px;margin-top:8px">Evolución: +1 a +3 puntos, se monta en el siguiente GP. Paquete mayor: +3 a +7 tras dos carreras, con un 15 % de riesgo de que no funcione. La fiabilidad reduce las averías.</p>
-     <div class="area" style="border-top:1px solid var(--line);margin-top:8px"><div class="nm">Mecánicos</div><div class="val">${t.crew}</div><div class="cmp"><i style="width:${clamp(((t.crew - 60) / 40) * 100, 0, 100)}%"></i><u style="left:${clamp(((best('crew') - 60) / 40) * 100, 0, 100)}%"></u></div><div class="rk">${areaRank('crew', S.player)}.º de 10</div>
-       <div class="acts"><button class="btn sm" data-act="crew" ${S.money < 1.5 || crewDone || t.crew >= 97 ? 'disabled' : ''}>${crewDone ? 'Ya han entrenado esta semana' : 'Entrenar paradas · 1,5 M€'}</button><span class="muted" style="font-size:12.5px">Paradas más rápidas y menos errores.</span></div></div>
+     <div class="area" style="border-top:1px solid var(--line);margin-top:8px"><div class="nm">Mecánicos</div><div class="val">${t.crew}</div><div class="cmp"><i style="width:${clamp(((t.crew - 60) / 40) * 100, 0, 100)}%"></i><u style="left:${clamp(((best('crew') - 60) / 40) * 100, 0, 100)}%"></u></div><div class="rk">${areaRank('crew', game.player)}.º de 10</div>
+       <div class="acts"><button class="btn sm" data-act="crew" ${game.money < 1.5 || crewDone || t.crew >= 97 ? 'disabled' : ''}>${crewDone ? 'Ya han entrenado esta semana' : 'Entrenar paradas · 1,5 M€'}</button><span class="muted" style="font-size:12.5px">Paradas más rápidas y menos errores.</span></div></div>
    </section>
    <section class="panel"><div class="panel-head"><h3>Pilotos</h3></div><div class="drv">${drivers}</div></section>
    <section class="panel"><div class="split">
      <div><div class="panel-head"><h3>Constructores</h3></div><table class="tbl"><thead><tr><th></th><th></th><th>Equipo</th><th class="n">Pts</th></tr></thead><tbody>
-      ${st.map((ti, i) => `<tr class="${ti === S.player ? 'me' : ''}"><td class="n">${i + 1}</td><td class="sw" style="--tc:${S.teams[ti].color}"></td><td>${esc(S.teams[ti].name)}</td><td class="n">${S.teams[ti].points}</td></tr>`).join('')}</tbody></table></div>
+      ${st.map((ti, i) => `<tr class="${ti === game.player ? 'me' : ''}"><td class="n">${i + 1}</td><td class="sw" style="--tc:${game.teams[ti].color}"></td><td>${esc(game.teams[ti].name)}</td><td class="n">${game.teams[ti].points}</td></tr>`).join('')}</tbody></table></div>
      <div><div class="panel-head"><h3>Pilotos</h3></div><table class="tbl"><thead><tr><th></th><th></th><th>Piloto</th><th class="n">Pts</th></tr></thead><tbody>
       ${sd
         .slice(0, 10)
         .map(
           (di, i) =>
-            `<tr class="${Math.floor(di / 2) === S.player ? 'me' : ''}"><td class="n">${i + 1}</td><td class="sw" style="--tc:${S.teams[Math.floor(di / 2)].color}"></td><td>${esc(S.drivers[di].name)}</td><td class="n">${S.drivers[di].points}</td></tr>`
+            `<tr class="${Math.floor(di / 2) === game.player ? 'me' : ''}"><td class="n">${i + 1}</td><td class="sw" style="--tc:${game.teams[Math.floor(di / 2)].color}"></td><td>${esc(game.drivers[di].name)}</td><td class="n">${game.drivers[di].points}</td></tr>`
         )
         .join('')}</tbody></table></div>
    </div>
-   ${S.history.length ? `<div style="margin-top:14px"><h3 style="margin-bottom:6px">Ganadores</h3><div class="muted" style="font-size:13px">${S.history.map(h => `${CIRCUITS[h.ci].place}: <b style="color:var(--fg)">${S.drivers[h.winner].code}</b>`).join(' · ')}</div></div>` : ''}
+   ${game.history.length ? `<div style="margin-top:14px"><h3 style="margin-bottom:6px">Ganadores</h3><div class="muted" style="font-size:13px">${game.history.map(h => `${CIRCUITS[h.ci].place}: <b style="color:var(--fg)">${game.drivers[h.winner].code}</b>`).join(' · ')}</div></div>` : ''}
    <div class="row" style="margin-top:14px"><button class="btn sm" data-act="quit">Abandonar partida</button></div>
    </section>
   </div>`;
