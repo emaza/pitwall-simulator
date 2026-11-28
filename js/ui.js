@@ -320,16 +320,16 @@ export const actions = {
     updateRaceUI();
   },
   mode: el => {
-    const car = race.pc[Number(el.dataset.car)];
+    const car = race.playerCars[Number(el.dataset.car)];
     car.mode = el.dataset.v;
     updateRaceUI();
   },
   dcat: el => {
-    race.dcats[el.dataset.v] = race.dcats[el.dataset.v] ? 0 : 1;
+    race.decisionCategoryFilter[el.dataset.v] = race.decisionCategoryFilter[el.dataset.v] ? 0 : 1;
     renderDecisionLog();
   },
   dwho: el => {
-    race.dwho = el.dataset.v;
+    race.decisionDriverFilter = el.dataset.v;
     renderDecisionLog();
   },
   dcopy: el => {
@@ -367,22 +367,22 @@ export const actions = {
     if (event && event.target === el) closeSheet();
   },
   unbox: el => {
-    cancelPit(race.pc[Number(el.dataset.car)]);
+    cancelPit(race.playerCars[Number(el.dataset.car)]);
     updateRaceUI();
   },
   box: el => {
-    const car = race.pc[Number(el.dataset.car)];
+    const car = race.playerCars[Number(el.dataset.car)];
     const tyreKey = el.dataset.v;
     // pulsar otra vez el mismo compuesto cancela la parada pedida
-    if (car.req === tyreKey) {
-      car.req = null;
+    if (car.requestedTyre === tyreKey) {
+      car.requestedTyre = null;
       radio(`${car.driver.code}: cancelamos la parada.`, 'info');
     } else boxNow(car, tyreKey);
     updateRaceUI();
   },
   // editar el plan de paradas en carrera: no se puede mover una parada a una vuelta ya empezada
   plan: el => {
-    const car = race.pc[Number(el.dataset.car)];
+    const car = race.playerCars[Number(el.dataset.car)];
     const stopIndex = Number(el.dataset.i);
     const operation = el.dataset.op;
     const minLap = race.lap + 1;

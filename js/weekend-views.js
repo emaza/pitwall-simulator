@@ -208,6 +208,9 @@ export function viewQuali() {
   const weekend = game.weekend;
   const circuit = CIRCUITS[weekend.ci];
   const myDriverIndices = teamDrivers(game.player);
+  const riskSelectors = myDriverIndices
+    .map((driverIndex, slot) => riskSelector(weekend, driverIndex, slot))
+    .join('');
   const chosenSetups = myDriverIndices
     .map(
       (driverIndex, slot) =>
@@ -232,7 +235,7 @@ export function viewQuali() {
     `     <p class="muted">Reglaje elegido: ${chosenSetups}. ` +
     `Elige cuánto arriesga cada piloto en su vuelta rápida.</p>\n` +
     `     ` +
-    `${myDriverIndices.map((driverIndex, slot) => riskSelector(weekend, driverIndex, slot)).join('')}` +
+    `${riskSelectors}` +
     `\n` +
     `     <p class="muted" style="font-size:13px">Segura: +0,12 s y 2 % de error. ` +
     `Normal: 6 % de error. ` +
@@ -263,7 +266,8 @@ function weatherForecastBox(weekend, forecast) {
       `más cuanto más duro es el compuesto.</p></div></div>`
     );
   }
-  const rainWindow = forecast.from ? ` · ventana probable V${forecast.from}–V${forecast.to}` : '';
+  let rainWindow = '';
+  if (forecast.from) rainWindow = ` · ventana probable V${forecast.from}–V${forecast.to}`;
   return (
     `<div class="obj"><div>` +
     `<div class="eyebrow">Previsión meteorológica</div>` +

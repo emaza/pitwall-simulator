@@ -3,7 +3,7 @@ import { MODES, TYRES, carPerformance, race, tyreLifeAt } from './state.js';
 import { estimateRaceTime } from './strategy.js';
 import { PIT_LANE, boxPosition, cancelNextPlanned, radio } from './race.js';
 /* ---------- física ---------- */
-// Humedad de la pista (race.wet): 0 = seca, 1 = encharcada.
+// Humedad de la pista (race.wetness): 0 = seca, 1 = encharcada.
 
 // segundos perdidos en la vuelta de salida de boxes con las gomas frías
 export const OUT_LAP_WARMUP_LOSS = { S: 0.5, M: 0.8, H: 1.3, I: 0.4, W: 0.4 };
@@ -20,8 +20,8 @@ const AVERAGE_TYRE_SKILL = 84;
 // riesgo de accidente con slicks en pista mojada (1 = normal)
 export function slickCrashRisk(car) {
   const tyreInfo = TYRES[car.tyre];
-  if (tyreInfo.wet || race.wet < 0.12) return 1;
-  return 1 + (race.wet - 0.1) * 16 * SLICK_IN_WET_FACTOR[car.tyre];
+  if (tyreInfo.wet || race.wetness < 0.12) return 1;
+  return 1 + (race.wetness - 0.1) * 16 * SLICK_IN_WET_FACTOR[car.tyre];
 }
 
 // pérdida por desgaste (s/vuelta): progresiva desde la primera vuelta y con caída fuerte a partir del 90 %
@@ -51,13 +51,13 @@ export function wetnessPenalty(tyreKey, wetness) {
 export function wearRate(car) {
   const tyreInfo = TYRES[car.tyre];
   const circuit = race.circuit;
-  const circuitWear = tyreInfo.wet ? 1 : circuit.wear * (race.tempWear || 1);
+  const circuitWear = tyreInfo.wet ? 1 : circuit.wear * (race.tempWearFactor || 1);
   let rate = (1 / (tyreInfo.life * (circuit.lifeMul || 1))) * circuitWear;
   rate *= MODES[car.mode].wear; // atacar gasta más, conservar menos
   rate *= 1.15 - (car.driver.tyre / 100) * 0.3; // pilotos finos con las gomas las gastan menos
-  if (tyreInfo.wet && race.wet < 0.25) rate *= 1 + (0.25 - race.wet) * 7; // gomas de agua en seco se destruyen
-  if (!tyreInfo.wet && race.wet > 0.25) rate *= 0.6; // slicks en mojado apenas se gastan
-  if (race.sc.active) rate *= 0.3; // detrás del Safety Car casi no se gastan
+  if (tyreInfo.wet && race.wetness < 0.25) rate *= 1 + (0.25 - race.wetness) * 7; // gomas de agua en seco se destruyen
+  if (!tyreInfo.wet && race.wetness > 0.25) rate *= 0.6; // slicks en mojado apenas se gastan
+  if (race.safetyCar.active) rate *= 0.3; // detrás del Safety Car casi no se gastan
   return rate;
 }
 
@@ -68,7 +68,7 @@ export function wearRate(car) {
  */
 export function lapTime(car, lap) {
   const circuit = race.circuit;
-  if (race.sc.active) return circuit.base * 1.4 + rand(0, 0.3);
+  if (race.safetyCar.active) return circuit.base * 1.4 + rand(0, 0.3);
   const tyreInfo = TYRES[car.tyre];
   const paceMode = MODES[car.mode];
   const driver = car.driver;
@@ -76,15 +76,15 @@ export function lapTime(car, lap) {
   let time =
     circuit.base +
     (95 - carPerformance(car.team, circuit)) * 0.065 +
-    (95 - driver.pace) * 0.035 * (1 + race.wet * 0.6) -
+    (95 - driver.pace) * 0.035 * (1 + race.wetness * 0.6) -
     (driver.morale - 70) * 0.004 +
-    car.setupPen;
+    car.setupPenalty;
   if (!tyreInfo.wet) time += tyreInfo.pace;
   // desgaste, agua, combustible (más pesado al principio) y modo de ritmo
   time +=
     wearPenalty(car.wear) +
-    wetnessPenalty(car.tyre, race.wet) +
-    race.wet * 5 +
+    wetnessPenalty(car.tyre, race.wetness) +
+    race.wetness * 5 +
     (race.totalLaps - lap) * 0.03 * (race.circuit.perLap || 1) +
     paceMode.pace;
   // variación de cada vuelta: más en pilotos poco constantes
@@ -95,7 +95,7 @@ export function lapTime(car, lap) {
   if (lap === 1) {
     // salida: cuanto más atrás en la parrilla, más se pierde
     time += 2.5 + car.grid * 0.05 + gauss() * 0.5;
-  } else if (lap > 2 && car.gapAhead < 1.0 && race.wet < 0.3) {
+  } else if (lap > 2 && car.gapAhead < 1.0 && race.wetness < 0.3) {
     time -= 0.28 * circuit.drs; // DRS a menos de 1 s
   }
   if (lap > 1 && car.gapAhead < 1.6) time += 0.18; // aire sucio detrás de otro coche
@@ -109,7 +109,7 @@ export function lapTime(car, lap) {
  * @param {number} driveTime tiempo de esa vuelta sin la parada
  */
 export function pitStopTime(car, lapStart, driveTime) {
-  const laneLoss = race.circuit.pitLoss * (race.sc.active ? 0.55 : 1); // con Safety Car se pierde mucho menos
+  const laneLoss = race.circuit.pitLoss * (race.safetyCar.active ? 0.55 : 1); // con Safety Car se pierde mucho menos
   // trabajo de los mecánicos: mejor equipo, parada más rápida
   let stationary = 1.9 + (100 - car.team.crew) * 0.035 + Math.abs(gauss()) * 0.25;
   let isSlow = false;
@@ -150,15 +150,15 @@ export const tyreNameLower = tyreKey => TYRES[tyreKey].name.toLowerCase();
 export function logDecision(category, cars, text) {
   if (!race) return;
   const involved = (Array.isArray(cars) ? cars : [cars]).filter(Boolean);
-  race.dlog.push({
+  race.decisionLog.push({
     n: race.lap,
     cat: category,
     me: involved.some(car => car.player),
     who: involved.map(car => car.di),
     txt: text,
   });
-  if (race.dlog.length > 5000) race.dlog.shift();
-  race.dlogDirty = true;
+  if (race.decisionLog.length > 5000) race.decisionLog.shift();
+  race.decisionLogDirty = true;
 }
 
 // Diferencia estimada entre la mejor estrategia de 2 paradas y la mejor de 1 en este circuito
@@ -248,8 +248,12 @@ export function chooseDryTyre(car, lapsLeft) {
     chosen = lapsLeft > lifeOf('M') * 1.4 ? 'H' : 'M';
     reason = `ninguno aguanta ${lapsLeft} v., coge el más duro razonable`;
   }
-  const dryUsed = car.used.filter(tyreKey => !TYRES[tyreKey].wet);
-  if (race.maxWet < WETNESS_TWO_COMPOUND_RULE && dryUsed.length === 1 && dryUsed[0] === chosen) {
+  const dryUsed = car.usedTyres.filter(tyreKey => !TYRES[tyreKey].wet);
+  if (
+    race.maxWetness < WETNESS_TWO_COMPOUND_RULE &&
+    dryUsed.length === 1 &&
+    dryUsed[0] === chosen
+  ) {
     const original = chosen;
     chosen = otherCompoundForRule(chosen, lapsLeft, lifeOf);
     reason += `; cambia ${tyreNameLower(original)} por ${tyreNameLower(chosen)} para cumplir la regla de dos compuestos`;
@@ -260,16 +264,16 @@ export function chooseDryTyre(car, lapsLeft) {
 
 // neumático adecuado al estado de la pista
 export function tyreForConditions(car, lapsLeft) {
-  if (race.wet > WETNESS_FOR_FULL_WETS) return 'W';
-  if (race.wet > WETNESS_FOR_INTERS) return 'I';
+  if (race.wetness > WETNESS_FOR_FULL_WETS) return 'W';
+  if (race.wetness > WETNESS_FOR_INTERS) return 'I';
   return chooseDryTyre(car, lapsLeft);
 }
 
 // regla de carrera en seco: hay que usar al menos dos compuestos de seco (o haber usado de agua)
 export function usedTwoDryCompounds(car) {
-  if (race.maxWet >= WETNESS_TWO_COMPOUND_RULE) return true;
-  const dryCompounds = new Set(car.used.filter(tyreKey => !TYRES[tyreKey].wet));
-  return dryCompounds.size >= 2 || car.used.some(tyreKey => TYRES[tyreKey].wet);
+  if (race.maxWetness >= WETNESS_TWO_COMPOUND_RULE) return true;
+  const dryCompounds = new Set(car.usedTyres.filter(tyreKey => !TYRES[tyreKey].wet));
+  return dryCompounds.size >= 2 || car.usedTyres.some(tyreKey => TYRES[tyreKey].wet);
 }
 
 /**
@@ -280,11 +284,11 @@ export function usedTwoDryCompounds(car) {
  */
 export function aiPitDecision(car, lap) {
   const lapsLeft = race.totalLaps - lap;
-  const wetness = race.wet;
+  const wetness = race.wetness;
   const tyreInfo = TYRES[car.tyre];
   const code = car.driver.code;
   // 1. lluvia con slicks: para a neumáticos de agua cuando la humedad pasa su umbral de reacción
-  const wetReaction = 0.26 + car.react;
+  const wetReaction = 0.26 + car.rainReaction;
   if (!tyreInfo.wet && wetness > wetReaction && lapsLeft > 1) {
     const wetTyre = wetness > WETNESS_FOR_FULL_WETS ? 'W' : 'I';
     logDecision(
@@ -295,36 +299,36 @@ export function aiPitDecision(car, lap) {
     return wetTyre;
   }
   // 2. de intermedios a lluvia extrema si arrecia
-  if (car.tyre === 'I' && wetness > 0.78 + car.react * 0.5 && lapsLeft > 2) {
+  if (car.tyre === 'I' && wetness > 0.78 + car.rainReaction * 0.5 && lapsLeft > 2) {
     logDecision(
       'pit',
       car,
-      `${code}: lluvia intensa ${formatPercent(wetness)} > ${formatPercent(0.78 + car.react * 0.5)} → cambia intermedios por lluvia.`
+      `${code}: lluvia intensa ${formatPercent(wetness)} > ${formatPercent(0.78 + car.rainReaction * 0.5)} → cambia intermedios por lluvia.`
     );
     return 'W';
   }
   // 3. de lluvia extrema a intermedios si remite
-  if (car.tyre === 'W' && wetness < 0.55 - car.react * 0.5 && lapsLeft > 2) {
+  if (car.tyre === 'W' && wetness < 0.55 - car.rainReaction * 0.5 && lapsLeft > 2) {
     logDecision(
       'pit',
       car,
-      `${code}: la lluvia baja a ${formatPercent(wetness)} < ${formatPercent(0.55 - car.react * 0.5)} → cambia lluvia por intermedios.`
+      `${code}: la lluvia baja a ${formatPercent(wetness)} < ${formatPercent(0.55 - car.rainReaction * 0.5)} → cambia lluvia por intermedios.`
     );
     return 'I';
   }
   // 4. de agua a slicks cuando se seca
-  if (tyreInfo.wet && wetness < 0.13 - car.react * 0.4 && lapsLeft > 2) {
+  if (tyreInfo.wet && wetness < 0.13 - car.rainReaction * 0.4 && lapsLeft > 2) {
     const dryTyre = chooseDryTyre(car, lapsLeft);
     logDecision(
       'pit',
       car,
-      `${code}: pista casi seca ${formatPercent(wetness)} < ${formatPercent(0.13 - car.react * 0.4)} → vuelve a slicks: ${car._why}.`
+      `${code}: pista casi seca ${formatPercent(wetness)} < ${formatPercent(0.13 - car.rainReaction * 0.4)} → vuelve a slicks: ${car._why}.`
     );
     return dryTyre;
   }
   if (tyreInfo.wet || lapsLeft <= 1) return null;
   // 5. Safety Car: parada barata si las gomas ya están gastadas (3 de cada 4 lo aprovechan)
-  if (race.sc.active && car.wear > 0.35 && lapsLeft > 6 && car.age > 5) {
+  if (race.safetyCar.active && car.wear > 0.35 && lapsLeft > 6 && car.age > 5) {
     const roll = rnd();
     if (roll < 0.75) {
       const dryTyre = chooseDryTyre(car, lapsLeft);
@@ -345,12 +349,12 @@ export function aiPitDecision(car, lap) {
   const strategicStop = aiStrategy(car, lap, lapsLeft);
   if (strategicStop !== undefined) return strategicStop;
   // 7. desgaste por encima de su umbral
-  if (car.wear >= car.thresh && lapsLeft > 3) {
+  if (car.wear >= car.pitWearThreshold && lapsLeft > 3) {
     const dryTyre = chooseDryTyre(car, lapsLeft);
     logDecision(
       'pit',
       car,
-      `${code}: desgaste ${formatPercent(car.wear)} ≥ su umbral de parada ${formatPercent(car.thresh)} → para: ${car._why}.`
+      `${code}: desgaste ${formatPercent(car.wear)} ≥ su umbral de parada ${formatPercent(car.pitWearThreshold)} → para: ${car._why}.`
     );
     return dryTyre;
   }
@@ -379,19 +383,19 @@ export function aiPitDecision(car, lap) {
  * y undefined si no hay nada que decidir (sigue la lógica normal de desgaste).
  */
 export function aiStrategy(car, lap, lapsLeft) {
-  if (race.sc.active || race.wet > 0.15 || lapsLeft <= 3) return;
+  if (race.safetyCar.active || race.wetness > 0.15 || lapsLeft <= 3) return;
   const code = car.driver.code;
   // ya está haciendo un overcut: alarga la tanda hasta la vuelta prevista
-  if (car.ocUntil) {
-    if (lap < car.ocUntil && car.wear < 0.98) {
+  if (car.overcutUntilLap) {
+    if (lap < car.overcutUntilLap && car.wear < 0.98) {
       logDecision(
         'strat',
         car,
-        `${code}: sigue alargando la tanda (overcut hasta la V${car.ocUntil}, gomas al ${formatPercent(car.wear)}).`
+        `${code}: sigue alargando la tanda (overcut hasta la V${car.overcutUntilLap}, gomas al ${formatPercent(car.wear)}).`
       );
       return null;
     }
-    car.ocUntil = 0;
+    car.overcutUntilLap = 0;
     const dryTyre = chooseDryTyre(car, lapsLeft);
     logDecision('strat', car, `${code}: termina el overcut y para: ${car._why}.`);
     return dryTyre;
@@ -405,10 +409,10 @@ export function aiStrategy(car, lap, lapsLeft) {
     const attackerCode = undercut.att.driver.code;
     // con gomas aún buenas puede responder con un overcut
     if (lapsLeft > 6 && car.wear < 0.62) {
-      const overcutChance = 0.35 + 0.45 * car.ocAgg;
+      const overcutChance = 0.35 + 0.45 * car.overcutAggression;
       const roll = rnd();
       if (roll < overcutChance) {
-        car.ocUntil = lap + randInt(2, 4);
+        car.overcutUntilLap = lap + randInt(2, 4);
         const duel = {
           kind: 'oc',
           att: car,
@@ -423,9 +427,9 @@ export function aiStrategy(car, lap, lapsLeft) {
         logDecision(
           'strat',
           [car, undercut.att],
-          `${code}: ${attackerCode} le hizo undercut. Gomas al ${formatPercent(car.wear)} (< 62 %) → responde con overcut hasta la V${car.ocUntil} (prob. ${formatPercent(overcutChance)} por su carácter, dado ${formatPercent(roll)}).`
+          `${code}: ${attackerCode} le hizo undercut. Gomas al ${formatPercent(car.wear)} (< 62 %) → responde con overcut hasta la V${car.overcutUntilLap} (prob. ${formatPercent(overcutChance)} por su carácter, dado ${formatPercent(roll)}).`
         );
-        race.lapMsgs.push({ car, duel: duel, type: 'ocReact' });
+        race.lapMessages.push({ car, duel: duel, type: 'ocReact' });
         return null;
       }
       logDecision(
@@ -442,7 +446,7 @@ export function aiStrategy(car, lap, lapsLeft) {
         [car, undercut.att],
         `${code}: cubre el undercut de ${attackerCode} y para esta vuelta: ${car._why}.`
       );
-      race.lapMsgs.push({ car, duel: undercut, type: 'cover' });
+      race.lapMessages.push({ car, duel: undercut, type: 'cover' });
       return dryTyre;
     }
     logDecision(
@@ -456,16 +460,16 @@ export function aiStrategy(car, lap, lapsLeft) {
   const aheadCode = carAhead.driver.code;
   // overcut: el rival de delante para y yo alargo la tanda con aire limpio
   if (
-    carAhead.pitTo &&
-    !TYRES[carAhead.pitTo].wet &&
+    carAhead.pitTyre &&
+    !TYRES[carAhead.pitTyre].wet &&
     car.gapAhead < 2.5 &&
-    car.wear >= car.thresh - 0.25 &&
+    car.wear >= car.pitWearThreshold - 0.25 &&
     car.wear < 0.82
   ) {
-    const overcutChance = 0.25 + 0.45 * car.ocAgg;
+    const overcutChance = 0.25 + 0.45 * car.overcutAggression;
     const roll = rnd();
     if (roll < overcutChance) {
-      car.ocUntil = lap + randInt(2, 4);
+      car.overcutUntilLap = lap + randInt(2, 4);
       const duel = {
         kind: 'oc',
         att: car,
@@ -479,9 +483,9 @@ export function aiStrategy(car, lap, lapsLeft) {
       logDecision(
         'strat',
         [car, carAhead],
-        `${code}: ${aheadCode} (a ${formatNumber(car.gapAhead)} s delante) para; gomas al ${formatPercent(car.wear)} → overcut hasta la V${car.ocUntil} (prob. ${formatPercent(overcutChance)}, dado ${formatPercent(roll)}).`
+        `${code}: ${aheadCode} (a ${formatNumber(car.gapAhead)} s delante) para; gomas al ${formatPercent(car.wear)} → overcut hasta la V${car.overcutUntilLap} (prob. ${formatPercent(overcutChance)}, dado ${formatPercent(roll)}).`
       );
-      race.lapMsgs.push({ car, duel: duel, type: 'ocStart' });
+      race.lapMessages.push({ car, duel: duel, type: 'ocStart' });
       return null;
     }
     logDecision(
@@ -492,12 +496,12 @@ export function aiStrategy(car, lap, lapsLeft) {
   }
   // undercut: paro antes que el de delante para atacarle con gomas nuevas
   if (
-    !carAhead.pitTo &&
+    !carAhead.pitTyre &&
     car.gapAhead > 0.2 &&
     car.gapAhead < 2.2 &&
     carAhead.age >= car.age - 2 &&
     lapsLeft > 8 &&
-    car.wear >= Math.max(0.45, car.thresh - 0.3)
+    car.wear >= Math.max(0.45, car.pitWearThreshold - 0.3)
   ) {
     const newTyre = chooseDryTyre(car, lapsLeft);
     const tyreReason = car._why;
@@ -510,7 +514,7 @@ export function aiStrategy(car, lap, lapsLeft) {
     const gapToBeat = car.gapAhead + 0.15;
     const summary = `${code} evalúa undercut sobre ${aheadCode}: hueco ${formatNumber(car.gapAhead)} s; ganancia estimada ${formatNumber(gainPerLap, 2)} s/v × 1,4 = ${formatNumber(gainPerLap * 1.4, 2)} s frente a ${formatNumber(gapToBeat, 2)} s necesarios`;
     if (gainPerLap * 1.4 > gapToBeat) {
-      const undercutChance = 0.3 + 0.5 * car.ucAgg;
+      const undercutChance = 0.3 + 0.5 * car.undercutAggression;
       const roll = rnd();
       if (roll < undercutChance) {
         car.ucIntent = true;
@@ -532,13 +536,13 @@ export function aiStrategy(car, lap, lapsLeft) {
 
 // momento (reloj de carrera) en que el coche entra en el carril de boxes en esa vuelta
 export function pitEntryTime(car, lap) {
-  const lapRecord = car.rec[lap];
+  const lapRecord = car.lapRecords[lap];
   if (!lapRecord) return race.clock;
   let driveTime;
   if (lapRecord.pit) driveTime = lapRecord.pit.driveT;
-  else if (lapRecord.e != null) driveTime = lapRecord.e - lapRecord.s;
+  else if (lapRecord.end != null) driveTime = lapRecord.end - lapRecord.start;
   else driveTime = race.circuit.base;
-  return lapRecord.s + driveTime * PIT_LANE.fin;
+  return lapRecord.start + driveTime * PIT_LANE.fin;
 }
 
 // mensajes de radio sobre undercuts y overcuts de la vuelta, y resultado de los duelos terminados
@@ -566,7 +570,7 @@ export function duelMessages(lap) {
       radio(`Undercut: ${tag(attacker)} para antes para atacar a ${tag(target)}.`, 'info', { at });
   });
   // respuestas de esta vuelta: cubrir un undercut, no cubrirlo o empezar un overcut
-  race.lapMsgs.forEach(message => {
+  race.lapMessages.forEach(message => {
     const car = message.car;
     const duel = message.duel;
     const at = pitEntryTime(car, lap);
@@ -609,19 +613,19 @@ export function duelMessages(lap) {
     }
   });
   // sugerencia de overcut para tus pilotos
-  race.pc.forEach(car => {
+  race.playerCars.forEach(car => {
     const carAhead = car.aheadCar;
     if (
       car.dnf ||
-      car.pitTo ||
+      car.pitTyre ||
       !carAhead ||
-      !carAhead.pitTo ||
+      !carAhead.pitTyre ||
       carAhead.ti === car.ti ||
       car.gapAhead > 2.5 ||
       car.wear > 0.85 ||
       race.totalLaps - lap < 6 ||
-      race.wet > 0.15 ||
-      race.sc.active
+      race.wetness > 0.15 ||
+      race.safetyCar.active
     )
       return;
     radio(
@@ -643,7 +647,7 @@ export function duelMessages(lap) {
       duel.done = true;
       const worked = duel.att.total < duel.tgt.total;
       const lastToStop = duel.att.lastPit === lap ? duel.att : duel.tgt;
-      const at = lastToStop.rec[lap].e;
+      const at = lastToStop.lapRecords[lap].end;
       logDecision(
         'strat',
         [duel.att, duel.tgt],
@@ -668,14 +672,14 @@ export function duelMessages(lap) {
     }
   });
   race.newDuels = [];
-  race.lapMsgs = [];
+  race.lapMessages = [];
 }
 
 // parada de un coche del jugador: la pedida desde el muro o la siguiente de su plan
 export function playerPit(car, lap) {
-  if (car.req) {
-    const requestedTyre = car.req;
-    car.req = null;
+  if (car.requestedTyre) {
+    const requestedTyre = car.requestedTyre;
+    car.requestedTyre = null;
     car._replaced = cancelNextPlanned(car);
     logDecision(
       'pit',

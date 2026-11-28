@@ -30,7 +30,7 @@ const RIVAL_MORALE_MAX = 90;
 
 // diferencia con el ganador como se muestra en la clasificación
 function gapText(car, position, leader, averageLap) {
-  if (car.dnf) return 'Abandono · ' + car.why;
+  if (car.dnf) return 'Abandono · ' + car.retireReason;
   if (position === 0) {
     // tiempo total del ganador: 1h 32:15,123
     return formatLapTime(car.total).replace(/^(\d+):/, (match, minutes) => {
@@ -95,7 +95,7 @@ export function processResults() {
       pts: points,
       grid: car.grid + 1,
       dnf: car.dnf,
-      why: car.why,
+      why: car.retireReason,
     };
   });
 
@@ -153,13 +153,13 @@ export function processResults() {
     );
   });
 
-  const fastestLap = race.fastest.car ? { di: race.fastest.car.di, t: race.fastest.t } : null;
+  const fastestLap = race.fastest.car ? { di: race.fastest.car.di, t: race.fastest.time } : null;
   game.history.push({
     round: game.round,
     ci: weekend.ci,
     winner: results[0].di,
     pts: myPoints,
-    wet: race.maxWet >= 0.15,
+    wet: race.maxWetness >= 0.15,
     fl: fastestLap,
     res: results.map(entry => ({
       di: entry.di,

@@ -30,15 +30,15 @@ function playWeekend() {
   return {
     circuit: race.circuit.name,
     laps: race.totalLaps,
-    decisions: race.dlog.map(e => `V${e.n} [${e.cat}] ${e.txt}`),
+    decisions: race.decisionLog.map(e => `V${e.n} [${e.cat}] ${e.txt}`),
     // mensajes ya emitidos y los programados para más adelante (sin navegador el reloj no avanza)
     radio: [
       ...race.log.map(e => `V${e.lap} (${e.kind}) ${e.text}`).reverse(),
-      ...race.pend.map(e => `(${e.kind}) ${e.text}`),
+      ...race.pendingRadio.map(e => `(${e.kind}) ${e.text}`),
     ],
     result: classification().map(c => ({
       driver: c.driver.code,
-      dnf: c.dnf ? c.why : null,
+      dnf: c.dnf ? c.retireReason : null,
       total: c.dnf ? null : r3(c.total),
       stops: c.stops,
       best: isFinite(c.best) ? r3(c.best) : null,

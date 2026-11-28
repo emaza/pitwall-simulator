@@ -333,9 +333,9 @@ export function raceLoop(timestamp) {
   lastTs = timestamp;
   if (race.started && !race.paused && !race.done) advance((elapsedMs / 1000) * race.speed);
   drawRace();
-  if (timestamp - race.uiT > 250 || race.uiNow) {
-    race.uiT = timestamp;
-    race.uiNow = false;
+  if (timestamp - race.lastUiUpdate > 250 || race.forceUiUpdate) {
+    race.lastUiUpdate = timestamp;
+    race.forceUiUpdate = false;
     refreshUI();
   }
 }
@@ -352,29 +352,30 @@ export function advance(seconds) {
     let nextLapEnd = Infinity;
     if (!race.finished) {
       const running = runningCars();
-      if (running.length) nextLapEnd = Math.min(...running.map(car => car.rec[race.lap].e));
+      if (running.length)
+        nextLapEnd = Math.min(...running.map(car => car.lapRecords[race.lap].end));
     }
-    const nextMessage = race.pend.length
-      ? Math.min(...race.pend.map(message => message.at))
+    const nextMessage = race.pendingRadio.length
+      ? Math.min(...race.pendingRadio.map(message => message.at))
       : Infinity;
     race.clock = Math.max(race.clock, Math.min(target, nextLapEnd, nextMessage));
     releaseDueRadio();
     if (!race.finished && race.clock >= nextLapEnd) {
       if (race.lap < race.totalLaps) computeLap();
       else endRace();
-      race.uiNow = true;
+      race.forceUiUpdate = true;
     } else if (race.clock >= target) break;
   }
   // se da por terminada 1,5 s después de que cruce la meta el último coche
   if (race.finished && !race.done) {
     const running = runningCars();
     const lastFinish = running.length
-      ? Math.max(...running.map(car => car.rec[race.totalLaps].e))
+      ? Math.max(...running.map(car => car.lapRecords[race.totalLaps].end))
       : 0;
     if (race.clock >= lastFinish + 1.5) {
       race.done = true;
       race.paused = true;
-      race.uiNow = true;
+      race.forceUiUpdate = true;
     }
   }
 }
@@ -395,51 +396,56 @@ export function stopLoop() {
  * y según el caso grid (en parrilla), parked (abandonado), finished (ha terminado),
  * lane + g (en el carril de boxes, g de 0 = entrada a 1 = salida), stopped (parado en su box)
  * y boxDone (ya ha salido del box).
- * También avanza car.cur, la vuelta que se está dibujando.
+ * También avanza car.drawnLap, la vuelta que se está dibujando.
  */
 export function carState(car, time) {
-  const onGrid = { prog: -car.grid * 0.001, f: car.gridF, grid: true };
+  const onGrid = { prog: -car.grid * 0.001, f: car.gridOffset, grid: true };
   if (!race.started) return onGrid;
   if (car.dnf) {
     while (
-      car.cur < car.dnfLap &&
-      car.rec[car.cur] &&
-      car.rec[car.cur].e != null &&
-      time >= car.rec[car.cur].e
+      car.drawnLap < car.retiredLap &&
+      car.lapRecords[car.drawnLap] &&
+      car.lapRecords[car.drawnLap].end != null &&
+      time >= car.lapRecords[car.drawnLap].end
     )
-      car.cur++;
-    if (car.cur >= car.dnfLap) {
-      const lapRecord = car.rec[car.dnfLap];
-      const startFraction = car.dnfLap === 1 ? car.gridF : 0;
-      if (time < lapRecord.s) return onGrid;
+      car.drawnLap++;
+    if (car.drawnLap >= car.retiredLap) {
+      const lapRecord = car.lapRecords[car.retiredLap];
+      const startFraction = car.retiredLap === 1 ? car.gridOffset : 0;
+      if (time < lapRecord.start) return onGrid;
       // sigue en pista hasta el momento del abandono y después queda aparcado a un lado
       if (time < car.dnfAt) {
-        const along = (time - lapRecord.s) / car.dnfEst;
-        return { prog: car.dnfLap - 1 + along, f: startFraction + along * (1 - startFraction) };
+        const along = (time - lapRecord.start) / car.dnfEst;
+        return { prog: car.retiredLap - 1 + along, f: startFraction + along * (1 - startFraction) };
       }
       return {
-        prog: -1000 + car.dnfLap + car.dnfF,
+        prog: -1000 + car.retiredLap + car.dnfF,
         f: startFraction + car.dnfF * (1 - startFraction),
         parked: true,
       };
     }
   }
-  while (car.rec[car.cur] && car.rec[car.cur].e != null && time >= car.rec[car.cur].e) car.cur++;
-  const lapRecord = car.rec[car.cur];
-  if (!lapRecord || lapRecord.e == null) {
-    if (car.cur > race.totalLaps && car.rec[race.totalLaps])
+  while (
+    car.lapRecords[car.drawnLap] &&
+    car.lapRecords[car.drawnLap].end != null &&
+    time >= car.lapRecords[car.drawnLap].end
+  )
+    car.drawnLap++;
+  const lapRecord = car.lapRecords[car.drawnLap];
+  if (!lapRecord || lapRecord.end == null) {
+    if (car.drawnLap > race.totalLaps && car.lapRecords[race.totalLaps])
       return {
-        prog: race.totalLaps + 1 - car.rec[race.totalLaps].e * 1e-6,
+        prog: race.totalLaps + 1 - car.lapRecords[race.totalLaps].end * 1e-6,
         finished: true,
       };
-    return { prog: car.cur - 1, f: 0 };
+    return { prog: car.drawnLap - 1, f: 0 };
   }
-  if (time < lapRecord.s) return onGrid;
-  const lap = car.cur;
-  const lapDuration = lapRecord.e - lapRecord.s;
-  const elapsed = time - lapRecord.s;
+  if (time < lapRecord.start) return onGrid;
+  const lap = car.drawnLap;
+  const lapDuration = lapRecord.end - lapRecord.start;
+  const elapsed = time - lapRecord.start;
   // en la 1.ª vuelta se sale desde la parrilla, detrás de la línea
-  const startFraction = lap === 1 ? car.gridF : 0;
+  const startFraction = lap === 1 ? car.gridOffset : 0;
   if (lapRecord.pit) {
     // vuelta con parada: pista hasta la entrada a boxes, carril hasta su box, parada y carril hasta la salida
     const driveTime = lapRecord.pit.driveT;
@@ -479,7 +485,7 @@ export function carState(car, time) {
   const along = elapsed / lapDuration;
   const fraction = startFraction + along * (1 - startFraction);
   // al empezar la vuelta tras una parada, aún recorre el final del carril de boxes
-  const previousRecord = car.rec[lap - 1];
+  const previousRecord = car.lapRecords[lap - 1];
   if (previousRecord && previousRecord.pit && fraction >= 0 && fraction < PIT_LANE.fout)
     return {
       prog: lap - 1 + along,
@@ -497,9 +503,9 @@ function playFinishLineSounds() {
   const soundLead = soundLatency() * race.speed;
   const now = race.clock;
   race.cars.forEach(car => {
-    const lap = car.cur;
-    const lapRecord = car.rec[lap];
-    if (!lapRecord || lapRecord.e == null || (car.dnf && lap >= car.dnfLap)) return;
+    const lap = car.drawnLap;
+    const lapRecord = car.lapRecords[lap];
+    if (!lapRecord || lapRecord.end == null || (car.dnf && lap >= car.retiredLap)) return;
     car._fz = car._fz || {}; // cruces que ya han sonado
     const crossAt = (key, at) => {
       if (car._fz[key] || now < at - soundLead) return;
@@ -507,9 +513,13 @@ function playFinishLineSounds() {
       if (now <= at + 0.5 * race.speed + soundLead) sndPass(car.player);
     };
     // salida: momento en que cruza la línea desde su puesto de parrilla
-    if (lap === 1 && !lapRecord.pit && car.gridF < 0)
-      crossAt('S', lapRecord.s + ((lapRecord.e - lapRecord.s) * -car.gridF) / (1 - car.gridF));
-    crossAt('L' + lap, lapRecord.e);
+    if (lap === 1 && !lapRecord.pit && car.gridOffset < 0)
+      crossAt(
+        'S',
+        lapRecord.start +
+          ((lapRecord.end - lapRecord.start) * -car.gridOffset) / (1 - car.gridOffset)
+      );
+    crossAt('L' + lap, lapRecord.end);
   });
 }
 
@@ -518,7 +528,7 @@ export function drawRace() {
   const canvas = document.getElementById('rc');
   if (!canvas || !race) return;
   const { ctx, w, h } = fitCanvas(canvas);
-  const view = drawTrack(ctx, race.track, w, h, race.wet);
+  const view = drawTrack(ctx, race.track, w, h, race.wetness);
   const lineWidth = view.lw;
   const carRadius = Math.max(3.2, lineWidth * 0.42);
   const cars = race.cars.map(car => ({ car, st: carState(car, race.clock) }));

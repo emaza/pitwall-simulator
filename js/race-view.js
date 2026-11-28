@@ -129,13 +129,13 @@ export function liveOrder() {
 }
 
 export function lastCompletedLap(car) {
-  return Math.min(car.cur - 1, race.totalLaps);
+  return Math.min(car.drawnLap - 1, race.totalLaps);
 }
 
 // duración de la 1.ª vuelta del coche, o la vuelta base del circuito si aún no la ha terminado
 function firstLapDuration(car) {
-  const firstLap = car.rec[1];
-  if (firstLap && firstLap.e != null) return firstLap.e - firstLap.s;
+  const firstLap = car.lapRecords[1];
+  if (firstLap && firstLap.end != null) return firstLap.end - firstLap.start;
   return race.circuit.base;
 }
 
@@ -159,14 +159,14 @@ export function formatGap(entry, leader, ahead) {
     return (
       '+' + formatNumber(Math.max(0.1, (ahead.prog - entry.prog) * firstLapDuration(entry.car)), 1)
     );
-  const aheadLap = ahead.car.rec[lap];
-  const ownLap = entry.car.rec[lap];
+  const aheadLap = ahead.car.lapRecords[lap];
+  const ownLap = entry.car.lapRecords[lap];
   const estimate = Math.max(0.1, (ahead.prog - entry.prog) * race.circuit.base);
-  const hasBothTimes = aheadLap && aheadLap.e != null && ownLap && ownLap.e != null;
+  const hasBothTimes = aheadLap && aheadLap.end != null && ownLap && ownLap.end != null;
   // si los tiempos no sirven (falta alguno, casi iguales o alguien está en boxes), se estima por posición
-  if (!hasBothTimes || ownLap.e - aheadLap.e <= 0.05 || ahead.st.lane || entry.st.lane)
+  if (!hasBothTimes || ownLap.end - aheadLap.end <= 0.05 || ahead.st.lane || entry.st.lane)
     return '+' + formatNumber(estimate, 1);
-  return '+' + formatNumber(ownLap.e - aheadLap.e, 1);
+  return '+' + formatNumber(ownLap.end - aheadLap.end, 1);
 }
 
 /**
@@ -174,17 +174,21 @@ export function formatGap(entry, leader, ahead) {
  * Cambia en cuanto el coche sale de su box y el desgaste avanza a lo largo de la vuelta.
  */
 export function visibleTyre(car, st) {
-  const lapRecord = car.rec[car.cur];
+  const lapRecord = car.lapRecords[car.drawnLap];
   const isStopped = st && (st.parked || st.finished);
-  if (!race.started || !lapRecord || car.cur > race.totalLaps || isStopped)
+  if (!race.started || !lapRecord || car.drawnLap > race.totalLaps || isStopped)
     return { k: car.tyre, age: car.age, wear: car.wear };
   if (lapRecord.pit && st && st.lane && st.boxDone)
     return { k: lapRecord.pit.newTyre, age: 0, wear: 0 };
   // desgaste en directo: se interpola entre el inicio y el final de la vuelta en curso
   let wear = lapRecord.wear;
-  if (!lapRecord.pit && lapRecord.e != null && lapRecord.e > lapRecord.s) {
+  if (!lapRecord.pit && lapRecord.end != null && lapRecord.end > lapRecord.start) {
     const wearAtLapEnd = lapEndWear(car, lapRecord);
-    const lapFraction = clamp((race.clock - lapRecord.s) / (lapRecord.e - lapRecord.s), 0, 1);
+    const lapFraction = clamp(
+      (race.clock - lapRecord.start) / (lapRecord.end - lapRecord.start),
+      0,
+      1
+    );
     wear = lapRecord.wear + (wearAtLapEnd - lapRecord.wear) * lapFraction;
   }
   return { k: lapRecord.tyre, age: lapRecord.age, wear };
@@ -192,9 +196,9 @@ export function visibleTyre(car, st) {
 
 // desgaste al acabar la vuelta en curso: el del inicio de la siguiente o, si aún no existe, el actual del coche
 function lapEndWear(car, lapRecord) {
-  const nextLap = car.rec[car.cur + 1];
+  const nextLap = car.lapRecords[car.drawnLap + 1];
   if (nextLap && nextLap.wear != null) return nextLap.wear;
-  if (car.cur === race.lap) return car.wear;
+  if (car.drawnLap === race.lap) return car.wear;
   return lapRecord.wear;
 }
 
@@ -211,13 +215,13 @@ export function updateRaceHeader() {
   if (!lapCounter) return;
   lapCounter.textContent = `${displayedLap()}/${race.totalLaps}`;
   const weatherChip = $('#wx');
-  const isWet = race.wet >= DAMP_TRACK;
+  const isWet = race.wetness >= DAMP_TRACK;
   weatherChip.textContent =
-    wetLabel(race.wet) + (isWet ? ' · ' + Math.round(race.wet * 100) + ' %' : '');
+    wetLabel(race.wetness) + (isWet ? ' · ' + Math.round(race.wetness * 100) + ' %' : '');
   weatherChip.classList.toggle('wet', isWet);
   const safetyCarChip = $('#scchip');
   safetyCarChip.hidden = !isSafetyCarVisible() || race.finished;
-  const isSafetyCarEnding = race.clock >= race.scWin.inLap;
+  const isSafetyCarEnding = race.clock >= race.safetyCarWindow.inLap;
   safetyCarChip.classList.toggle('ending', isSafetyCarEnding);
   safetyCarChip.textContent = isSafetyCarEnding ? 'SC in this lap' : 'Safety Car';
   $('#flag').hidden = !race.finished;
@@ -238,11 +242,16 @@ export function lapBests() {
       let best = Infinity;
       const lastLap = lastCompletedLap(car);
       for (let lap = 2; lap <= lastLap; lap++) {
-        const lapRecord = car.rec[lap];
-        const previousLap = car.rec[lap - 1];
-        if (!lapRecord || lapRecord.e == null || lapRecord.pit || (previousLap && previousLap.pit))
+        const lapRecord = car.lapRecords[lap];
+        const previousLap = car.lapRecords[lap - 1];
+        if (
+          !lapRecord ||
+          lapRecord.end == null ||
+          lapRecord.pit ||
+          (previousLap && previousLap.pit)
+        )
           continue;
-        best = Math.min(best, lapRecord.e - lapRecord.s);
+        best = Math.min(best, lapRecord.end - lapRecord.start);
       }
       if (best < Infinity) {
         bests.set(car, best);
@@ -255,8 +264,8 @@ export function lapBests() {
 // última vuelta completada y su color: 'fl' morado (la más rápida), 'pb' verde (mejor personal), '' gris
 export function lastLapInfo(car, lapBestTimes) {
   const lap = race.started ? lastCompletedLap(car) : 0;
-  const lapRecord = lap >= 1 ? car.rec[lap] : null;
-  const lt = lapRecord && lapRecord.e != null ? lapRecord.e - lapRecord.s : null;
+  const lapRecord = lap >= 1 ? car.lapRecords[lap] : null;
+  const lt = lapRecord && lapRecord.end != null ? lapRecord.end - lapRecord.start : null;
   let cls = '';
   if (lt != null && !lapRecord.pit) {
     if (Math.abs(lt - lapBestTimes.bestAll) < SAME_LAP_TIME) cls = 'fl';
@@ -317,15 +326,15 @@ export function renderTower(live) {
  * Las tarjetas solo se vuelven a pintar cuando cambia, para no perder el foco de los botones en cada fotograma.
  */
 export function controlsKey(live) {
-  const carKeys = race.pc.map(car => {
+  const carKeys = race.playerCars.map(car => {
     const position = live.findIndex(entry => entry.car === car);
     const st = (live[position] && live[position].st) || {};
-    const lapRecord = car.rec[car.cur];
+    const lapRecord = car.lapRecords[car.drawnLap];
     return [
       position,
-      car.cur,
+      car.drawnLap,
       car.dnf && (st.parked || race.done),
-      car.req,
+      car.requestedTyre,
       car.mode,
       JSON.stringify(car.plan),
       st.lane ? 1 : 0,
@@ -336,7 +345,7 @@ export function controlsKey(live) {
     ].join(',');
   });
   const lapBestTimes = lapBests();
-  const lapColors = race.pc.map(car => lastLapInfo(car, lapBestTimes).cls).join(',');
+  const lapColors = race.playerCars.map(car => lastLapInfo(car, lapBestTimes).cls).join(',');
   return (
     carKeys.join('|') + '|' + race.finished + '|' + race.started + '|' + race.done + '|' + lapColors
   );
@@ -344,8 +353,8 @@ export function controlsKey(live) {
 
 // tarjetas de tus dos pilotos y, si van juntos, la orden de equipo
 export function renderCtrls(live) {
-  let html = race.pc.map((car, slot) => driverCard(car, slot, live)).join('');
-  const [firstCar, secondCar] = race.pc;
+  let html = race.playerCars.map((car, slot) => driverCard(car, slot, live)).join('');
+  const [firstCar, secondCar] = race.playerCars;
   const firstPosition = live.findIndex(entry => entry.car === firstCar);
   const secondPosition = live.findIndex(entry => entry.car === secondCar);
   const areTogether = Math.abs(firstPosition - secondPosition) === 1;
@@ -402,12 +411,12 @@ export function refreshUI() {
   updateRaceHeader();
   renderTower(live);
   const key = controlsKey(live);
-  if (key !== race.ctrlKey) {
-    race.ctrlKey = key;
+  if (key !== race.controlsRenderKey) {
+    race.controlsRenderKey = key;
     renderCtrls(live);
   }
-  if (race.dlogDirty) {
-    race.dlogDirty = false;
+  if (race.decisionLogDirty) {
+    race.decisionLogDirty = false;
     renderDecisionLog();
   }
   if (race.logDirty) {
@@ -422,8 +431,8 @@ export function refreshUI() {
       .join('');
   }
   const overlayKey = (race.started ? 1 : 0) + '|' + (race.done ? 1 : 0);
-  if (overlayKey !== race.ovKey) {
-    race.ovKey = overlayKey;
+  if (overlayKey !== race.overlayRenderKey) {
+    race.overlayRenderKey = overlayKey;
     renderOverlay();
   }
 }
@@ -445,13 +454,17 @@ function matchesDriverFilter(entry, filter) {
 
 // decisiones que pasan los filtros de categoría y de piloto
 export function decisionLogRows() {
-  return race.dlog.filter(entry => race.dcats[entry.cat] && matchesDriverFilter(entry, race.dwho));
+  return race.decisionLog.filter(
+    entry =>
+      race.decisionCategoryFilter[entry.cat] &&
+      matchesDriverFilter(entry, race.decisionDriverFilter)
+  );
 }
 
 function categoryButton(category) {
-  const count = race.dlog.filter(entry => entry.cat === category).length;
+  const count = race.decisionLog.filter(entry => entry.cat === category).length;
   return (
-    `<button class="btn sm ${race.dcats[category] ? 'on' : ''}" ` +
+    `<button class="btn sm ${race.decisionCategoryFilter[category] ? 'on' : ''}" ` +
     `data-act="dcat" data-v="${category}">${DECISION_CATEGORIES[category]}` +
     ` <span class="mono">${count}</span></button>`
   );
@@ -461,13 +474,13 @@ function driverFilterButtons() {
   const options = [
     ['all', 'Todos'],
     ['mine', 'Mis pilotos'],
-    ...race.pc.map(car => [String(car.di), car.driver.code]),
+    ...race.playerCars.map(car => [String(car.di), car.driver.code]),
   ];
   const buttons = options
     .map(
       ([value, label]) =>
         `<button class="btn ` +
-        `sm ${String(race.dwho) === value ? 'on' : ''}" data-act="dwho" ` +
+        `sm ${String(race.decisionDriverFilter) === value ? 'on' : ''}" data-act="dwho" ` +
         `data-v="${value}">${label}</button>`
     )
     .join('');
@@ -513,8 +526,8 @@ export function renderDecisionLog() {
 // fuerza a repintar toda la interfaz de carrera
 export function updateRaceUI() {
   if (!race) return;
-  race.ctrlKey = '';
-  race.ovKey = '';
+  race.controlsRenderKey = '';
+  race.overlayRenderKey = '';
   race.logDirty = true;
   refreshUI();
 }
@@ -529,10 +542,10 @@ function wearClass(wearPercent) {
 
 // hasta qué vuelta aguantan las gomas al ritmo elegido (sin contar el Safety Car)
 function tyreLifeText(car, tyre) {
-  const safetyCarCorrection = race.sc.active ? SAFETY_CAR_WEAR_FACTOR : 1;
+  const safetyCarCorrection = race.safetyCar.active ? SAFETY_CAR_WEAR_FACTOR : 1;
   const rate = wearRate({ tyre: tyre.k, mode: car.mode, driver: car.driver }) / safetyCarCorrection;
   const lapsLeft = Math.max(0, (1 - tyre.wear) / rate);
-  const currentLap = Math.min(car.cur, race.totalLaps);
+  const currentLap = Math.min(car.drawnLap, race.totalLaps);
   const untilLap = Math.floor(currentLap - 1 + lapsLeft);
   if (untilLap >= race.totalLaps) return 'llega a meta';
   if (untilLap < currentLap) return 'al límite';
@@ -560,8 +573,8 @@ function plannedStopRow(stop, stopIndex, slot, isLocked) {
 // dónde está la parada pendiente: en el box, en el carril, esta vuelta o la próxima
 function pendingPitText(pending, car, st) {
   if (st.stopped) return 'Parado en el box';
-  if (st.lane && pending.lap === car.cur) return 'En el carril de boxes';
-  if (pending.lap === car.cur) return 'Entra en boxes esta vuelta';
+  if (st.lane && pending.lap === car.drawnLap) return 'En el carril de boxes';
+  if (pending.lap === car.drawnLap) return 'Entra en boxes esta vuelta';
   return 'Entra en boxes la próxima vuelta';
 }
 
@@ -569,22 +582,22 @@ function pendingPitText(pending, car, st) {
 function boxControls(car, slot, st) {
   if (race.finished) return '';
   const pending = race.started && !car.dnf ? pendingPit(car, st) : null;
-  if (pending && car.cur <= race.totalLaps && !(st.lane && st.boxDone)) {
+  if (pending && car.drawnLap <= race.totalLaps && !(st.lane && st.boxDone)) {
     const cancel = pending.locked
       ? ''
       : `<button class="btn sm" data-act="unbox" data-car="${slot}">Cancelar</button>`;
     return (
       `<div class="boxed">` +
       `<span>${pendingPitText(pending, car, st)}` +
-      ` · ${TYRES[car.rec[pending.lap].pit.newTyre].name}</span>${cancel}</div>`
+      ` · ${TYRES[car.lapRecords[pending.lap].pit.newTyre].name}</span>${cancel}</div>`
     );
   }
-  if (car.req)
+  if (car.requestedTyre)
     return (
       `<div class="boxed">` +
-      `<span>Box en la próxima vuelta · ${TYRES[car.req].name}</span>` +
+      `<span>Box en la próxima vuelta · ${TYRES[car.requestedTyre].name}</span>` +
       `<button class="btn sm" data-act="box" data-car="${slot}" data-v="` +
-      `${car.req}">Cancelar</button></div>`
+      `${car.requestedTyre}">Cancelar</button></div>`
     );
   const tyreButtons = TYRE_KEYS.map(
     tyreKey =>
@@ -633,8 +646,8 @@ export function driverCard(car, slot, live) {
       `<div class="dc-top"><span class="pos">—</span>` +
       `<span class="code">${driver.code}</span>` +
       `<span class="muted">${escapeHtml(driver.name)}</span></div>` +
-      `<p class="bad">Retirado en la vuelta ${car.dnfLap}` +
-      `: ${escapeHtml(car.why.toLowerCase())}.</p></div>`
+      `<p class="bad">Retirado en la vuelta ${car.retiredLap}` +
+      `: ${escapeHtml(car.retireReason.toLowerCase())}.</p></div>`
     );
   const ahead = live[index - 1];
   const behind = live[index + 1];
