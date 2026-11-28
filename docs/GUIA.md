@@ -4,7 +4,7 @@ Esta guía cuenta lo que necesitas saber para jugar a **Muro de Boxes**. Si quie
 
 ## 1. Empezar una partida
 
-1. En el inicio pulsa **Nueva partida** (o **Continuar** si tienes una guardada).
+1. En el inicio pulsa **Nueva partida** (o **Continuar** si tienes una guardada). Al terminar una temporada o una carrera suelta, la partida deja de estar guardada.
 2. Elige qué correr:
    - **Temporada completa**: el calendario real de un año entre 2020 y 2026, con sus fechas (de 17 a 24 grandes premios), o la **Clásica** de 10 carreras. Al terminar puedes seguir con el año siguiente.
    - **Carrera suelta**: un solo fin de semana en cualquiera de los 32 circuitos. No hay directiva ni presupuesto que gestionar.

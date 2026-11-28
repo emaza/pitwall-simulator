@@ -458,9 +458,11 @@ const RISKS={safe:{label:'Segura',mean:0.12,err:0.02},normal:{label:'Normal',mea
 /* ---------- estado ---------- */
 let S={phase:'intro'};
 let R=null; // carrera en curso (no se guarda)
-let saved=load();
+// una partida terminada (fin de temporada, fin de carrera suelta o despedido) no se guarda: se borra la guardada
+const ENDED=['season','singleEnd','fired'];
+let saved=load();if(saved&&ENDED.includes(saved.phase))clearSave();
 
-function save(){saved=S;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function save(){if(ENDED.includes(S.phase)){clearSave();return;}saved=S;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null;}catch(e){return null;}}
 function clearSave(){try{localStorage.removeItem(KEY);}catch(e){} saved=null;}
 
@@ -1354,7 +1356,7 @@ function viewIntro(){
     <div><b>Carrera</b><p>Safety Car, lluvia, averías y desgaste. Cambia el plan de paradas en directo, ajusta el ritmo y da órdenes de equipo.</p></div>
   </div></main>`;
 }
-function hasSaved(){return !!(saved&&saved.teams&&saved.phase!=='fired');}
+function hasSaved(){return !!(saved&&saved.teams&&!ENDED.includes(saved.phase));}
 function savedLabel(){if(!hasSaved())return '';const t=saved.teams[saved.player];return `${t.name} · ${calLabel(saved.cal,saved.season)}${saved.mode==='single'?'':' · ronda '+Math.min(saved.round+1,calendarFor(saved.cal).length)}`;}
 function viewMode(){
   const yc=`<button class="mcard" data-act="pickmode" data-kind="classic"><span class="mbig">Clásica</span><span>10 grandes premios</span><span class="muted">La temporada corta original del juego</span><span class="mcodes">${CLASSIC.map(r=>GPS[r[0]].code).join(' ')}</span></button>`

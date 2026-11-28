@@ -20,6 +20,7 @@ Todo el juego está en `index.html`: estilos, datos y lógica en JavaScript sin 
 
 - **Partida**: `localStorage`, clave `muro-de-boxes-v1`, cada vez que cambia algo fuera de la carrera. También se conserva en memoria mientras la página está abierta, por si el navegador no deja guardar.
 - **Preferencias**: clave `muro-de-boxes-prefs`: si se corren las vueltas reales y si se usa el tiempo real de ese día.
+- **Una partida terminada no se guarda**: al llegar al final de la temporada (`season`), al final de una carrera suelta (`singleEnd`) o al ser despedido (`fired`) se borra la partida guardada, así que el inicio ya no ofrece **Continuar**. Desde la pantalla de fin de temporada aún se puede empezar la siguiente mientras la página siga abierta.
 - **La carrera en curso no se guarda**: si se recarga o se sale al menú a mitad de carrera, se vuelve a la pantalla de estrategia de ese gran premio.
 
 ## Estado de la partida (`S`)
