@@ -234,8 +234,8 @@ document.addEventListener('keyup', event => {
 document.addEventListener('input', event => {
   const setupMatch = /^setup([01])$/.exec(event.target.id || '');
   if (setupMatch && game.weekend) {
-    const slot = +setupMatch[1];
-    ensureWeekendSetup(game.weekend).setupD[slot] = +event.target.value;
+    const slot = Number(setupMatch[1]);
+    ensureWeekendSetup(game.weekend).setupD[slot] = Number(event.target.value);
     const valueLabel = $('#setv' + slot);
     if (valueLabel) valueLabel.textContent = event.target.value;
   }

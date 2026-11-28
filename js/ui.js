@@ -93,12 +93,15 @@ window.addEventListener('resize', () => {
 // partida que se va a crear según el botón pulsado en «Nueva partida»
 function pendingGameFor(button) {
   const kind = button.dataset.kind;
-  if (kind === 'year') return { type: 'year', year: +button.dataset.v };
+  if (kind === 'year') return { type: 'year', year: Number(button.dataset.v) };
   if (kind === 'single') {
     const pending = { type: 'single', track: button.dataset.v };
     // carrera suelta de un gran premio real: se guarda de qué temporada y ronda es
     if (button.dataset.year)
-      Object.assign(pending, { year: +button.dataset.year, round: +button.dataset.round });
+      Object.assign(pending, {
+        year: Number(button.dataset.year),
+        round: Number(button.dataset.round),
+      });
     return pending;
   }
   return { type: 'classic' };
@@ -163,7 +166,7 @@ export const actions = {
   },
   // si hay una partida guardada, pedir confirmación antes de sustituirla
   pickteam: el => {
-    const teamIndex = +el.dataset.i;
+    const teamIndex = Number(el.dataset.i);
     const isSingleRace = game.pending && game.pending.type === 'single';
     if (hasSaved() && !isSingleRace && game.confirm !== teamIndex) {
       game.confirm = teamIndex;
@@ -203,7 +206,7 @@ export const actions = {
     window.scrollTo(0, 0);
   },
   risk: el => {
-    game.weekend.risk[+el.dataset.j] = el.dataset.v;
+    game.weekend.risk[Number(el.dataset.j)] = el.dataset.v;
     save();
     render();
   },
@@ -218,9 +221,9 @@ export const actions = {
   // elegir una de las estrategias propuestas para uno de tus pilotos (j = 0 o 1)
   strat: el => {
     const weekend = game.weekend;
-    const strategy = weekend.strats[+el.dataset.i];
-    weekend.choice[+el.dataset.j] = +el.dataset.i;
-    weekend.plans[+el.dataset.j] = {
+    const strategy = weekend.strats[Number(el.dataset.i)];
+    weekend.choice[Number(el.dataset.j)] = Number(el.dataset.i);
+    weekend.plans[Number(el.dataset.j)] = {
       start: strategy.start,
       stops: strategy.stops.map(stop => ({ ...stop })),
     };
@@ -228,7 +231,7 @@ export const actions = {
     render();
   },
   sstart: el => {
-    game.weekend.plans[+el.dataset.j].start = el.dataset.v;
+    game.weekend.plans[Number(el.dataset.j)].start = el.dataset.v;
     save();
     render();
   },
@@ -236,8 +239,8 @@ export const actions = {
   splan: el => {
     const weekend = game.weekend;
     const totalLaps = CIRCUITS[weekend.ci].laps;
-    const plan = weekend.plans[+el.dataset.j];
-    const stopIndex = +el.dataset.i;
+    const plan = weekend.plans[Number(el.dataset.j)];
+    const stopIndex = Number(el.dataset.i);
     const operation = el.dataset.op;
     if (operation === 'add') {
       // la nueva parada va tras la última, repartiendo las vueltas que quedan (al menos 6)
@@ -312,12 +315,12 @@ export const actions = {
     updateRaceUI();
   },
   speed: el => {
-    race.speed = +el.dataset.v;
+    race.speed = Number(el.dataset.v);
     if (race.started && !race.done) race.paused = false;
     updateRaceUI();
   },
   mode: el => {
-    const car = race.pc[+el.dataset.car];
+    const car = race.pc[Number(el.dataset.car)];
     car.mode = el.dataset.v;
     updateRaceUI();
   },
@@ -364,11 +367,11 @@ export const actions = {
     if (event && event.target === el) closeSheet();
   },
   unbox: el => {
-    cancelPit(race.pc[+el.dataset.car]);
+    cancelPit(race.pc[Number(el.dataset.car)]);
     updateRaceUI();
   },
   box: el => {
-    const car = race.pc[+el.dataset.car];
+    const car = race.pc[Number(el.dataset.car)];
     const tyreKey = el.dataset.v;
     // pulsar otra vez el mismo compuesto cancela la parada pedida
     if (car.req === tyreKey) {
@@ -379,8 +382,8 @@ export const actions = {
   },
   // editar el plan de paradas en carrera: no se puede mover una parada a una vuelta ya empezada
   plan: el => {
-    const car = race.pc[+el.dataset.car];
-    const stopIndex = +el.dataset.i;
+    const car = race.pc[Number(el.dataset.car)];
+    const stopIndex = Number(el.dataset.i);
     const operation = el.dataset.op;
     const minLap = race.lap + 1;
     if (operation === 'add') {
