@@ -45,41 +45,43 @@ import {
 } from './race-view.js';
 import { viewFired, viewResults, viewSeason } from './results-views.js';
 import { MENU, closeMenu, openMenu } from './menu.js';
-/* ---------- render ---------- */
+/* ---------- pintar la pantalla de la fase actual ---------- */
+
+// pantallas de inicio: sin barra superior
+const START_SCREENS = { intro: viewIntro, teams: viewTeams, mode: viewMode };
+// pantallas de la partida: con la barra superior encima
+const GAME_SCREENS = {
+  hq: viewHQ,
+  practice: viewPractice,
+  quali: viewQuali,
+  strategy: viewStrategy,
+  race: viewRace,
+  results: viewResults,
+  season: viewSeason,
+  fired: viewFired,
+  singleEnd: viewSingleEnd,
+};
+
 export function render() {
+  // una partida guardada en plena carrera vuelve a la estrategia (la carrera no se guarda)
   if (game.phase === 'race' && !race) {
     game.phase = 'strategy';
   }
   setTeamColor();
-  const p = game.phase;
-  if (p !== 'race') {
+  const phase = game.phase;
+  if (phase !== 'race') {
     stopLoop();
     clearToasts();
   }
-  let html;
-  if (p === 'intro') html = viewIntro();
-  else if (p === 'teams') html = viewTeams();
-  else if (p === 'mode') html = viewMode();
-  else {
-    const v = {
-      hq: viewHQ,
-      practice: viewPractice,
-      quali: viewQuali,
-      strategy: viewStrategy,
-      race: viewRace,
-      results: viewResults,
-      season: viewSeason,
-      fired: viewFired,
-      singleEnd: viewSingleEnd,
-    }[p];
-    html = topBar() + `<main class="wrap gut">${v()}</main>`;
-  }
-  app.innerHTML = html;
-  const mdl = document.querySelector('.modal');
-  document.documentElement.style.overflow = mdl ? 'hidden' : '';
-  if (mdl) (mdl.querySelector('[data-act=cancelpick]') || mdl.querySelector('button')).focus(); // foco en la opción segura
+  if (START_SCREENS[phase]) app.innerHTML = START_SCREENS[phase]();
+  else app.innerHTML = topBar() + `<main class="wrap gut">${GAME_SCREENS[phase]()}</main>`;
+  const modal = document.querySelector('.modal');
+  document.documentElement.style.overflow = modal ? 'hidden' : '';
+  // foco en la opción segura
+  if (modal)
+    (modal.querySelector('[data-act=cancelpick]') || modal.querySelector('button')).focus();
   document.querySelectorAll('canvas.trk').forEach(drawStatic);
-  if (p === 'race') {
+  if (phase === 'race') {
     updateRaceUI();
     startLoop();
   }
@@ -88,6 +90,32 @@ window.addEventListener('resize', () => {
   document.querySelectorAll('canvas.trk').forEach(drawStatic);
 });
 
+// partida que se va a crear según el botón pulsado en «Nueva partida»
+function pendingGameFor(button) {
+  const kind = button.dataset.kind;
+  if (kind === 'year') return { type: 'year', year: +button.dataset.v };
+  if (kind === 'single') {
+    const pending = { type: 'single', track: button.dataset.v };
+    // carrera suelta de un gran premio real: se guarda de qué temporada y ronda es
+    if (button.dataset.year)
+      Object.assign(pending, { year: +button.dataset.year, round: +button.dataset.round });
+    return pending;
+  }
+  return { type: 'classic' };
+}
+
+// siguiente compuesto de la lista (blando → medio → duro → intermedio → lluvia → blando)
+const nextTyre = tyreKey => TYRE_KEYS[(TYRE_KEYS.indexOf(tyreKey) + 1) % TYRE_KEYS.length];
+
+// semáforo de salida (en milisegundos)
+const LIGHTS_FIRST_DELAY = 450; // desde que se pulsa «Salida» hasta la primera luz
+const LIGHTS_INTERVAL = 550; // entre una luz y la siguiente
+const LIGHTS_OUT_DELAY = 350; // desde la última luz hasta que se apagan todas
+
+/**
+ * Lo que hace cada botón de la interfaz, por su data-act.
+ * Cada acción recibe el elemento pulsado (y el evento, si lo necesita).
+ */
 export const actions = {
   intro: () => {
     setGame({ phase: 'intro' });
@@ -118,27 +146,15 @@ export const actions = {
     window.scrollTo(0, 0);
   },
   pickmode: el => {
-    const k = el.dataset.kind;
-    setGame({
-      phase: 'teams',
-      pending:
-        k === 'year'
-          ? { type: 'year', year: +el.dataset.v }
-          : k === 'single'
-            ? Object.assign(
-                { type: 'single', track: el.dataset.v },
-                el.dataset.year ? { year: +el.dataset.year, round: +el.dataset.round } : {}
-              )
-            : { type: 'classic' },
-    });
+    setGame({ phase: 'teams', pending: pendingGameFor(el) });
     render();
     window.scrollTo(0, 0);
   },
   again: () => {
-    const cal = game.cal,
-      ti = game.player;
-    setGame({ phase: 'teams', pending: cal });
-    newGame(ti);
+    const calendar = game.cal;
+    const teamIndex = game.player;
+    setGame({ phase: 'teams', pending: calendar });
+    newGame(teamIndex);
   },
   continue: () => {
     setGame(JSON.parse(JSON.stringify(saved)));
@@ -147,25 +163,24 @@ export const actions = {
   },
   // si hay una partida guardada, pedir confirmación antes de sustituirla
   pickteam: el => {
-    const i = +el.dataset.i;
-    if (hasSaved() && !(game.pending && game.pending.type === 'single') && game.confirm !== i) {
-      game.confirm = i;
+    const teamIndex = +el.dataset.i;
+    const isSingleRace = game.pending && game.pending.type === 'single';
+    if (hasSaved() && !isSingleRace && game.confirm !== teamIndex) {
+      game.confirm = teamIndex;
       render();
       window.scrollTo(0, 0);
       return;
     }
-    newGame(i);
+    newGame(teamIndex);
   },
   cancelpick: () => {
     game.confirm = null;
     render();
   },
+  // borrar la partida: en mitad de la temporada hay que pulsar dos veces
   quit: el => {
-    if (
-      game.teams &&
-      !['fired', 'season', 'singleEnd'].includes(game.phase) &&
-      el.dataset.armed !== '1'
-    ) {
+    const isGameInProgress = game.teams && !['fired', 'season', 'singleEnd'].includes(game.phase);
+    if (isGameInProgress && el.dataset.armed !== '1') {
       el.dataset.armed = '1';
       el.textContent = 'Pulsa otra vez para borrar la partida';
       return;
@@ -200,11 +215,15 @@ export const actions = {
     render();
     window.scrollTo(0, 0);
   },
+  // elegir una de las estrategias propuestas para uno de tus pilotos (j = 0 o 1)
   strat: el => {
-    const weekend = game.weekend,
-      s = weekend.strats[+el.dataset.i];
+    const weekend = game.weekend;
+    const strategy = weekend.strats[+el.dataset.i];
     weekend.choice[+el.dataset.j] = +el.dataset.i;
-    weekend.plans[+el.dataset.j] = { start: s.start, stops: s.stops.map(x => ({ ...x })) };
+    weekend.plans[+el.dataset.j] = {
+      start: strategy.start,
+      stops: strategy.stops.map(stop => ({ ...stop })),
+    };
     save();
     render();
   },
@@ -213,27 +232,30 @@ export const actions = {
     save();
     render();
   },
+  // editar el plan de paradas antes de la carrera: añadir, mover una vuelta, cambiar compuesto o quitar
   splan: el => {
-    const weekend = game.weekend,
-      L = CIRCUITS[weekend.ci].laps,
-      pl = weekend.plans[+el.dataset.j],
-      i = +el.dataset.i,
-      op = el.dataset.op;
-    if (op === 'add') {
-      const last = pl.stops.length ? pl.stops[pl.stops.length - 1].lap : 0;
-      pl.stops.push({
-        lap: clamp(last + Math.max(6, Math.round(L / (pl.stops.length + 2))), 2, L - 1),
-        tyre: pl.start === 'H' ? 'M' : 'H',
+    const weekend = game.weekend;
+    const totalLaps = CIRCUITS[weekend.ci].laps;
+    const plan = weekend.plans[+el.dataset.j];
+    const stopIndex = +el.dataset.i;
+    const operation = el.dataset.op;
+    if (operation === 'add') {
+      // la nueva parada va tras la última, repartiendo las vueltas que quedan (al menos 6)
+      const lastStopLap = plan.stops.length ? plan.stops[plan.stops.length - 1].lap : 0;
+      const stintLength = Math.max(6, Math.round(totalLaps / (plan.stops.length + 2)));
+      plan.stops.push({
+        lap: clamp(lastStopLap + stintLength, 2, totalLaps - 1),
+        tyre: plan.start === 'H' ? 'M' : 'H',
       });
     } else {
-      const p = pl.stops[i];
-      if (!p) return;
-      if (op === 'minus') p.lap = Math.max(2, p.lap - 1);
-      if (op === 'plus') p.lap = Math.min(L - 1, p.lap + 1);
-      if (op === 'cycle') p.tyre = TYRE_KEYS[(TYRE_KEYS.indexOf(p.tyre) + 1) % TYRE_KEYS.length];
-      if (op === 'del') pl.stops.splice(i, 1);
+      const stop = plan.stops[stopIndex];
+      if (!stop) return;
+      if (operation === 'minus') stop.lap = Math.max(2, stop.lap - 1);
+      if (operation === 'plus') stop.lap = Math.min(totalLaps - 1, stop.lap + 1);
+      if (operation === 'cycle') stop.tyre = nextTyre(stop.tyre);
+      if (operation === 'del') plan.stops.splice(stopIndex, 1);
     }
-    pl.stops.sort((a, b) => a.lap - b.lap);
+    plan.stops.sort((a, b) => a.lap - b.lap);
     save();
     render();
   },
@@ -244,31 +266,37 @@ export const actions = {
   // salida: los cinco semáforos se apagan uno a uno y, al apagarse el último, empieza la carrera
   go: () => {
     if (!race || race.started || race.starting) return;
-    const r = race;
-    r.starting = true;
-    document.querySelectorAll('[data-act=go],#playbtn').forEach(b => (b.disabled = true));
-    const ls = [...document.querySelectorAll('#overlay .lights i')];
-    let k = 0;
+    // si se sale de la carrera a mitad del semáforo, los pasos pendientes no hacen nada
+    const startingRace = race;
+    startingRace.starting = true;
+    document.querySelectorAll('[data-act=go],#playbtn').forEach(button => (button.disabled = true));
+    const lights = [...document.querySelectorAll('#overlay .lights i')];
+    let lightIndex = 0;
     const step = () => {
-      if (race !== r) return;
-      if (k < ls.length) {
-        const el = ls[k++];
+      if (race !== startingRace) return;
+      if (lightIndex < lights.length) {
+        const light = lights[lightIndex++];
         sndLight();
+        // la luz se apaga cuando el sonido de verdad empieza a oírse
+        const latencyMs = soundLatency() * 1000;
         setTimeout(() => {
-          if (race === r) el.classList.remove('lit');
-        }, soundLatency() * 1000);
-        setTimeout(step, k < ls.length ? 550 : 350 + soundLatency() * 1000);
+          if (race === startingRace) light.classList.remove('lit');
+        }, latencyMs);
+        setTimeout(
+          step,
+          lightIndex < lights.length ? LIGHTS_INTERVAL : LIGHTS_OUT_DELAY + latencyMs
+        );
         return;
       }
-      r.starting = false;
-      r.started = true;
-      r.paused = false;
-      r.clock = 0;
+      startingRace.starting = false;
+      startingRace.started = true;
+      startingRace.paused = false;
+      startingRace.clock = 0;
       computeLap();
-      document.querySelectorAll('#playbtn').forEach(b => (b.disabled = false));
+      document.querySelectorAll('#playbtn').forEach(button => (button.disabled = false));
       updateRaceUI();
     };
-    setTimeout(step, 450);
+    setTimeout(step, LIGHTS_FIRST_DELAY);
   },
   pause: () => {
     if (!race) return;
@@ -302,25 +330,26 @@ export const actions = {
     renderDecisionLog();
   },
   dcopy: el => {
-    const txt = decisionLogRows()
-      .map(e => `V${e.n}\t${DECISION_CATEGORIES[e.cat]}\t${e.txt}`)
+    const text = decisionLogRows()
+      .map(entry => `V${entry.n}\t${DECISION_CATEGORIES[entry.cat]}\t${entry.txt}`)
       .join('\n');
-    const ta = $('#dcopybox');
+    const textArea = $('#dcopybox');
+    // sin acceso al portapapeles: se muestra el texto seleccionado para copiarlo a mano
     const fallback = () => {
-      ta.hidden = false;
-      ta.value = txt;
-      ta.focus();
-      ta.select();
+      textArea.hidden = false;
+      textArea.value = text;
+      textArea.focus();
+      textArea.select();
       el.textContent = 'Selecciona y copia';
     };
     try {
-      navigator.clipboard.writeText(txt).then(() => {
+      navigator.clipboard.writeText(text).then(() => {
         el.textContent = 'Copiado';
         setTimeout(() => {
           el.textContent = 'Copiar registro';
         }, 1500);
       }, fallback);
-    } catch (e) {
+    } catch (error) {
       fallback();
     }
   },
@@ -330,8 +359,9 @@ export const actions = {
     renderSheet();
   },
   sheetclose: () => closeSheet(),
-  sheetbg: (el, e) => {
-    if (e && e.target === el) closeSheet();
+  // clic en el fondo oscuro (no dentro de la hoja)
+  sheetbg: (el, event) => {
+    if (event && event.target === el) closeSheet();
   },
   unbox: el => {
     cancelPit(race.pc[+el.dataset.car]);
@@ -339,31 +369,34 @@ export const actions = {
   },
   box: el => {
     const car = race.pc[+el.dataset.car];
-    const v = el.dataset.v;
-    if (car.req === v) {
+    const tyreKey = el.dataset.v;
+    // pulsar otra vez el mismo compuesto cancela la parada pedida
+    if (car.req === tyreKey) {
       car.req = null;
       radio(`${car.driver.code}: cancelamos la parada.`, 'info');
-    } else boxNow(car, v);
+    } else boxNow(car, tyreKey);
     updateRaceUI();
   },
+  // editar el plan de paradas en carrera: no se puede mover una parada a una vuelta ya empezada
   plan: el => {
     const car = race.pc[+el.dataset.car];
-    const i = +el.dataset.i;
-    const op = el.dataset.op;
+    const stopIndex = +el.dataset.i;
+    const operation = el.dataset.op;
     const minLap = race.lap + 1;
-    if (op === 'add') {
-      const last = car.plan.length ? car.plan[car.plan.length - 1].lap : race.lap;
+    if (operation === 'add') {
+      // la nueva parada va 8 vueltas después de la última (o de la vuelta actual)
+      const lastStopLap = car.plan.length ? car.plan[car.plan.length - 1].lap : race.lap;
       car.plan.push({
-        lap: clamp(Math.max(last, race.lap) + 8, minLap, race.totalLaps - 1),
+        lap: clamp(Math.max(lastStopLap, race.lap) + 8, minLap, race.totalLaps - 1),
         tyre: 'M',
       });
     } else {
-      const p = car.plan[i];
-      if (!p) return;
-      if (op === 'minus') p.lap = Math.max(minLap, p.lap - 1);
-      if (op === 'plus') p.lap = Math.min(race.totalLaps - 1, p.lap + 1);
-      if (op === 'cycle') p.tyre = TYRE_KEYS[(TYRE_KEYS.indexOf(p.tyre) + 1) % TYRE_KEYS.length];
-      if (op === 'del') car.plan.splice(i, 1);
+      const stop = car.plan[stopIndex];
+      if (!stop) return;
+      if (operation === 'minus') stop.lap = Math.max(minLap, stop.lap - 1);
+      if (operation === 'plus') stop.lap = Math.min(race.totalLaps - 1, stop.lap + 1);
+      if (operation === 'cycle') stop.tyre = nextTyre(stop.tyre);
+      if (operation === 'del') car.plan.splice(stopIndex, 1);
     }
     car.plan.sort((a, b) => a.lap - b.lap);
     updateRaceUI();
