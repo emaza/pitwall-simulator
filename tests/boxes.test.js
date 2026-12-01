@@ -10,6 +10,7 @@ import { newGame, startWeekend, runQuali } from '../js/game.js';
 import { buildStrategies } from '../js/strategy.js';
 import { startRace, computeLap, boxNow, cancelPit } from '../js/race.js';
 import { OUT_LAP_WARMUP_LOSS, boxRelease } from '../js/physics.js';
+import { PIT_LANE } from '../js/race.js';
 import { carState } from '../js/tracks.js';
 import { seeded } from './helpers/seed.js';
 
@@ -87,4 +88,31 @@ test('boxes: anular la parada del de delante quita la espera al de detrás', () 
   assert.equal(pitOf(front), undefined);
   assert.equal(pitOf(back).wait, 0);
   assert.ok(Math.abs(totalBefore - back.total - waited) < 1e-9);
+});
+
+// adelanta el reloj hasta que el coche está en la fracción «f» de su vuelta con parada
+function clockAtFraction(car, f) {
+  const record = car.lapRecords[LAP];
+  return record.start + record.pit.driveT * f;
+}
+
+test('boxes: se puede cancelar hasta llegar a la entrada de boxes', () => {
+  const { front } = setup();
+  const totalBefore = front.total;
+  const tyreBefore = front.tyre;
+  boxNow(front, 'H');
+  race.clock = clockAtFraction(front, PIT_LANE.fin - 0.005); // antes el margen de −0,01 ya lo bloqueaba
+  cancelPit(front);
+  assert.equal(pitOf(front), undefined, 'la parada queda anulada');
+  assert.equal(front.tyre, tyreBefore);
+  assert.ok(Math.abs(front.total - totalBefore) < 1e-9);
+});
+
+test('boxes: ya en el carril no se cancela y se avisa', () => {
+  const { front } = setup();
+  boxNow(front, 'H');
+  race.clock = clockAtFraction(front, PIT_LANE.fin + 0.01);
+  cancelPit(front);
+  assert.ok(pitOf(front), 'sigue parando');
+  assert.ok(race.log.some(message => /demasiado tarde/.test(message.text)));
 });
