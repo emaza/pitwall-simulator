@@ -34,6 +34,7 @@ import {
   viewSingleEnd,
   viewTeams,
 } from './views.js';
+import { logDecision } from './physics.js';
 import { SHEET, closeSheet, openSheet, renderSheet } from './sheet.js';
 import { viewPractice, viewQuali, viewStrategy } from './weekend-views.js';
 import {
@@ -376,6 +377,7 @@ export const actions = {
     // pulsar otra vez el mismo compuesto cancela la parada pedida
     if (car.requestedTyre === tyreKey) {
       car.requestedTyre = null;
+      logDecision('pit', car, `${car.driver.code} (tú): cancela la parada pedida.`);
       radio(`${car.driver.code}: cancelamos la parada.`, 'info');
     } else boxNow(car, tyreKey);
     updateRaceUI();

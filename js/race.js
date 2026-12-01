@@ -1060,9 +1060,8 @@ export function pendingPit(car, drawState) {
   for (const candidateLap of [drawnLap, drawnLap + 1]) {
     const lapRecord = car.lapRecords[candidateLap];
     if (candidateLap > lap || !lapRecord || !lapRecord.pit) continue;
-    // ya en el carril o pasada la entrada: no se puede anular
-    const pastPitEntry =
-      drawState.lane || drawState.f == null || drawState.f >= PIT_LANE.fin - 0.01;
+    // ya en el carril o en la entrada: no se puede anular (hasta ese momento, sí)
+    const pastPitEntry = drawState.lane || drawState.f == null || drawState.f >= PIT_LANE.fin;
     if (candidateLap === drawnLap && pastPitEntry) return { lap: candidateLap, locked: true };
     return { lap: candidateLap, locked: false };
   }
@@ -1074,7 +1073,18 @@ export function cancelPit(car) {
   if (car.dnf || race.finished || !race.started) return;
   const drawState = carState(car, race.clock);
   const pending = pendingPit(car, drawState);
-  if (!pending || pending.locked) return;
+  if (!pending) return;
+  if (pending.locked) {
+    // demasiado tarde: se avisa en vez de no hacer nada
+    logDecision(
+      'pit',
+      car,
+      `${car.driver.code} (tú): intenta cancelar la parada de la V${pending.lap}, pero ya está en el carril de boxes.`
+    );
+    radio(`${car.driver.code}: demasiado tarde, ya está en el carril de boxes.`, 'warn');
+    race.forceUiUpdate = true;
+    return;
+  }
   const pitLap = pending.lap;
   const lap = race.lap;
   const lapRecord = car.lapRecords[pitLap];
@@ -1087,7 +1097,15 @@ export function cancelPit(car) {
   delete lapRecord.pit;
   car.tyre = oldTyre;
   const wearPerLap = wearRate(car);
-  if (pitLap < lap) {
+  if (pitLap < lap && pit.nextBefore) {
+    // parada inmediata pedida con la vuelta siguiente ya calculada con las gomas viejas: se deja como era
+    const nextRecord = car.lapRecords[lap];
+    nextRecord.start = lapRecord.end;
+    nextRecord.end = nextRecord.start + pit.nextBefore.length;
+    nextRecord.tyre = pit.nextBefore.tyre;
+    nextRecord.age = pit.nextBefore.age;
+    nextRecord.wear = pit.nextBefore.wear;
+  } else if (pitLap < lap) {
     // la vuelta siguiente ya estaba calculada con gomas nuevas: se recalcula con las viejas
     const nextRecord = car.lapRecords[lap];
     const nextLength = nextRecord.end - nextRecord.start;
@@ -1192,6 +1210,17 @@ export function boxNow(car, tyreKey) {
     ) {
       const driveTime = lapRecord.end - lapRecord.start;
       const stop = pitStopTime(car, lapRecord.start, driveTime);
+      // la vuelta siguiente, si ya estaba calculada, tal como era: para poder deshacerlo al cancelar
+      const nextRecord = car.lapRecords[drawnLap + 1];
+      const nextBefore =
+        drawnLap + 1 <= lap && nextRecord && nextRecord.end != null
+          ? {
+              tyre: nextRecord.tyre,
+              age: nextRecord.age,
+              wear: nextRecord.wear,
+              length: nextRecord.end - nextRecord.start,
+            }
+          : null;
       lapRecord.end += stop.total;
       lapRecord.pit = {
         newTyre: tyreKey,
@@ -1201,6 +1230,7 @@ export function boxNow(car, tyreKey) {
         total: stop.total,
         slot: stop.slot,
         prevLastPit: car.lastPit,
+        nextBefore,
       };
       stop.slot.lap = drawnLap;
       // las vueltas ya calculadas después de esta se retrasan; la siguiente, además, con gomas frías
