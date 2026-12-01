@@ -17,7 +17,7 @@ import { seeded } from './helpers/seed.js';
 const LAP = 5;
 
 // carrera en la V5 con los dos coches del jugador a 0,5 s el uno del otro, antes de la entrada a boxes
-function setup() {
+function setup(lapsAhead = 1) {
   store.clear();
   setRandom(seeded(4242));
   setGame({ phase: 'teams', pending: { type: 'classic' } });
@@ -30,7 +30,7 @@ function setup() {
   race.paused = false;
   race.clock = 0;
   race.playerCars.forEach(car => (car.plan = []));
-  while (race.lap < LAP + 1) computeLap();
+  while (race.lap < LAP + lapsAhead) computeLap();
   const [front, back] = [...race.playerCars].sort(
     (a, b) => a.lapRecords[LAP].start - b.lapRecords[LAP].start
   );
@@ -115,4 +115,49 @@ test('boxes: ya en el carril no se cancela y se avisa', () => {
   cancelPit(front);
   assert.ok(pitOf(front), 'sigue parando');
   assert.ok(race.log.some(message => /demasiado tarde/.test(message.text)));
+});
+
+// pone el reloj con el coche en la fracción «f» de la V5 (sin parada en esa vuelta)
+function placeAt(car, f) {
+  const record = car.lapRecords[LAP];
+  race.clock = record.start + (record.end - record.start) * f;
+  carState(car, race.clock);
+}
+const pitLaps = car =>
+  Object.keys(car.lapRecords)
+    .filter(lap => car.lapRecords[lap].pit)
+    .map(Number);
+
+test('boxes: pasada la entrada y con la vuelta siguiente ya calculada, para en la siguiente (no en la otra)', () => {
+  const { front } = setup();
+  assert.equal(race.lap, LAP + 1, 'la V6 ya está calculada');
+  placeAt(front, 0.95);
+  boxNow(front, 'H');
+  assert.equal(front.requestedTyre, null);
+  assert.ok(front.lapRecords[LAP + 1].pit, 'la parada va en la V6');
+  while (race.lap < LAP + 4) computeLap();
+  assert.deepEqual(pitLaps(front), [LAP + 1]);
+  assert.equal(front.tyre, 'H');
+});
+
+test('boxes: pasada la entrada y sin la vuelta siguiente calculada, se pide y para en la siguiente', () => {
+  const { front } = setup(0);
+  assert.equal(race.lap, LAP);
+  placeAt(front, 0.95);
+  boxNow(front, 'H');
+  assert.equal(front.requestedTyre, 'H');
+  while (race.lap < LAP + 4) computeLap();
+  assert.deepEqual(pitLaps(front), [LAP + 1]);
+});
+
+test('boxes: cancelar la parada puesta en la vuelta siguiente deja el tiempo como estaba', () => {
+  const { front } = setup();
+  const totalBefore = front.total;
+  const tyreBefore = front.tyre;
+  placeAt(front, 0.95);
+  boxNow(front, 'H');
+  cancelPit(front);
+  assert.deepEqual(pitLaps(front), []);
+  assert.equal(front.tyre, tyreBefore);
+  assert.ok(Math.abs(front.total - totalBefore) < 1e-9);
 });
