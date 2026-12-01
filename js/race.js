@@ -1159,11 +1159,103 @@ export function cancelPit(car) {
   );
 }
 
+// se puede meter una parada en esta vuelta: ya calculada, sin parada y no es la última
+function canInsertPit(car, pitLap) {
+  const lapRecord = car.lapRecords[pitLap];
+  return (
+    !!lapRecord &&
+    lapRecord.end != null &&
+    !lapRecord.pit &&
+    pitLap <= race.lap &&
+    pitLap < race.totalLaps
+  );
+}
+
+/**
+ * Mete una parada pedida desde el muro en una vuelta ya calculada (pitLap): alarga esa vuelta, retrasa las
+ * siguientes ya calculadas y deja el coche con las gomas nuevas. thisLap = la vuelta que va recorriendo
+ * (si no, es la siguiente).
+ */
+function insertPit(car, pitLap, tyreKey, thisLap) {
+  const lap = race.lap;
+  const lapRecord = car.lapRecords[pitLap];
+  const driveTime = lapRecord.end - lapRecord.start;
+  const stop = pitStopTime(car, lapRecord.start, driveTime);
+  // la vuelta siguiente, si ya estaba calculada, tal como era: para poder deshacerlo al cancelar
+  const nextRecord = car.lapRecords[pitLap + 1];
+  const nextBefore =
+    pitLap + 1 <= lap && nextRecord && nextRecord.end != null
+      ? {
+          tyre: nextRecord.tyre,
+          age: nextRecord.age,
+          wear: nextRecord.wear,
+          length: nextRecord.end - nextRecord.start,
+        }
+      : null;
+  lapRecord.end += stop.total;
+  lapRecord.pit = {
+    newTyre: tyreKey,
+    stopDur: stop.stop + stop.wait,
+    wait: stop.wait,
+    driveT: driveTime,
+    total: stop.total,
+    slot: stop.slot,
+    prevLastPit: car.lastPit,
+    nextBefore,
+  };
+  stop.slot.lap = pitLap;
+  // las vueltas ya calculadas después de esta se retrasan; la siguiente, además, con gomas frías
+  let delay = stop.total;
+  for (let laterLap = pitLap + 1; laterLap <= lap; laterLap++) {
+    const laterRecord = car.lapRecords[laterLap];
+    if (!laterRecord) continue;
+    laterRecord.start += delay;
+    if (laterLap === pitLap + 1) {
+      laterRecord.tyre = tyreKey;
+      laterRecord.age = 0;
+      laterRecord.wear = 0;
+      laterRecord.end += delay + OUT_LAP_WARMUP_LOSS[tyreKey];
+      delay += OUT_LAP_WARMUP_LOSS[tyreKey];
+    } else laterRecord.end += delay;
+  }
+  car.total += delay;
+  car.tyre = tyreKey;
+  car.age = lap - pitLap;
+  car.wear = 0;
+  if (lap > pitLap) car.wear = wearRate(car) * (lap - pitLap);
+  car.stops++;
+  car.radioWarnings = {};
+  car.lastPit = pitLap;
+  car.requestedTyre = null;
+  if (!car.usedTyres.includes(tyreKey)) car.usedTyres.push(tyreKey);
+  lapRecord.pit.replaced = cancelNextPlanned(car);
+  // si llega al box antes que un compañero que ya tenía la parada pedida, para primero
+  // y es el compañero quien espera (solo lo que de verdad se solapan)
+  resolveBoxQueue(car.ti);
+  const ownWait = lapRecord.pit.wait;
+  logDecision(
+    'pit',
+    car,
+    `${car.driver.code} (tú): ${thisLap ? 'parada inmediata pedida antes de la entrada a boxes' : 'parada pedida ya pasada la entrada a boxes, para en la próxima vuelta (V' + pitLap + ')'} → ${tyreNameLower(tyreKey)}; ${formatNumber(stop.stop)} s de parada${ownWait ? ' + ' + formatNumber(ownWait) + ' s de espera' : ''}, pierde ${formatNumber(lapRecord.pit.total)} s.`
+  );
+  radio(
+    thisLap
+      ? `Box, box, ${car.driver.code}: entra en boxes en esta vuelta a por ${TYRES[tyreKey].name.toLowerCase()}.`
+      : `${car.driver.code} ya ha pasado la entrada de boxes: entra en la próxima vuelta a por ${TYRES[tyreKey].name.toLowerCase()}.`,
+    'info'
+  );
+  radio(
+    `${car.driver.code} para: ${formatNumber(stop.stop)} s${pitWaitText(ownWait)}${stop.slow ? ' — parada lenta' : ''}. Vuelve a pista con ${TYRES[tyreKey].name.toLowerCase()}.`,
+    stop.slow ? 'bad' : 'info',
+    { at: lapRecord.end, key: 'pit' + car.di + '_' + pitLap }
+  );
+}
+
 /**
  * «Box, box»: el jugador pide parar a un compuesto.
  * - Si ya hay una parada calculada, solo cambia el compuesto.
  * - Si el coche aún no ha pasado la entrada a boxes, para en esta misma vuelta.
- * - Si no, parará en la próxima vuelta.
+ * - Si no, parará en la próxima vuelta: directamente si ya está calculada; si no, al calcularla.
  */
 export function boxNow(car, tyreKey) {
   if (car.dnf || race.finished) return;
@@ -1197,84 +1289,19 @@ export function boxNow(car, tyreKey) {
       );
       return;
     }
-    // parada inmediata si aún no ha pasado la entrada de boxes (vaya en la vuelta del líder o una por detrás)
+    // parada en esta misma vuelta si aún no ha llegado a la entrada de boxes (vaya en la vuelta del líder
+    // o una por detrás); también si aún va por la salida del carril tras su parada anterior
     const beforePitEntry =
-      !drawState.lane && drawState.f != null && drawState.f < PIT_LANE.fin - 0.02;
-    if (
-      lapRecord &&
-      lapRecord.end != null &&
-      !lapRecord.pit &&
-      drawnLap <= lap &&
-      drawnLap < race.totalLaps &&
-      beforePitEntry
-    ) {
-      const driveTime = lapRecord.end - lapRecord.start;
-      const stop = pitStopTime(car, lapRecord.start, driveTime);
-      // la vuelta siguiente, si ya estaba calculada, tal como era: para poder deshacerlo al cancelar
-      const nextRecord = car.lapRecords[drawnLap + 1];
-      const nextBefore =
-        drawnLap + 1 <= lap && nextRecord && nextRecord.end != null
-          ? {
-              tyre: nextRecord.tyre,
-              age: nextRecord.age,
-              wear: nextRecord.wear,
-              length: nextRecord.end - nextRecord.start,
-            }
-          : null;
-      lapRecord.end += stop.total;
-      lapRecord.pit = {
-        newTyre: tyreKey,
-        stopDur: stop.stop + stop.wait,
-        wait: stop.wait,
-        driveT: driveTime,
-        total: stop.total,
-        slot: stop.slot,
-        prevLastPit: car.lastPit,
-        nextBefore,
-      };
-      stop.slot.lap = drawnLap;
-      // las vueltas ya calculadas después de esta se retrasan; la siguiente, además, con gomas frías
-      let delay = stop.total;
-      for (let laterLap = drawnLap + 1; laterLap <= lap; laterLap++) {
-        const laterRecord = car.lapRecords[laterLap];
-        if (!laterRecord) continue;
-        laterRecord.start += delay;
-        if (laterLap === drawnLap + 1) {
-          laterRecord.tyre = tyreKey;
-          laterRecord.age = 0;
-          laterRecord.wear = 0;
-          laterRecord.end += delay + OUT_LAP_WARMUP_LOSS[tyreKey];
-          delay += OUT_LAP_WARMUP_LOSS[tyreKey];
-        } else laterRecord.end += delay;
-      }
-      car.total += delay;
-      car.tyre = tyreKey;
-      car.age = lap - drawnLap;
-      car.wear = 0;
-      if (lap > drawnLap) car.wear = wearRate(car) * (lap - drawnLap);
-      car.stops++;
-      car.radioWarnings = {};
-      car.lastPit = drawnLap;
-      if (!car.usedTyres.includes(tyreKey)) car.usedTyres.push(tyreKey);
-      lapRecord.pit.replaced = cancelNextPlanned(car);
-      // si llega al box antes que un compañero que ya tenía la parada pedida, para primero
-      // y es el compañero quien espera (solo lo que de verdad se solapan)
-      resolveBoxQueue(car.ti);
-      const ownWait = lapRecord.pit.wait;
-      logDecision(
-        'pit',
-        car,
-        `${car.driver.code} (tú): parada inmediata pedida antes de la entrada a boxes → ${tyreNameLower(tyreKey)}; ${formatNumber(stop.stop)} s de parada${ownWait ? ' + ' + formatNumber(ownWait) + ' s de espera' : ''}, pierde ${formatNumber(lapRecord.pit.total)} s.`
-      );
-      radio(
-        `Box, box, ${car.driver.code}: entra en boxes en esta vuelta a por ${TYRES[tyreKey].name.toLowerCase()}.`,
-        'info'
-      );
-      radio(
-        `${car.driver.code} para: ${formatNumber(stop.stop)} s${pitWaitText(ownWait)}${stop.slow ? ' — parada lenta' : ''}. Vuelve a pista con ${TYRES[tyreKey].name.toLowerCase()}.`,
-        stop.slow ? 'bad' : 'info',
-        { at: lapRecord.end, key: 'pit' + car.di + '_' + drawnLap }
-      );
+      (!drawState.lane && drawState.f != null && drawState.f < PIT_LANE.fin - 0.02) ||
+      (drawState.lane && drawState.boxDone && lapRecord && !lapRecord.pit);
+    if (beforePitEntry && canInsertPit(car, drawnLap)) {
+      insertPit(car, drawnLap, tyreKey, true);
+      return;
+    }
+    // ya no llega a la entrada de esta vuelta: si la siguiente ya está calculada (el líder ya ha cruzado
+    // la meta), la parada se mete en ella; si no, se pide y computeLap la aplica al calcularla
+    if (!beforePitEntry && canInsertPit(car, drawnLap + 1)) {
+      insertPit(car, drawnLap + 1, tyreKey, false);
       return;
     }
   }
