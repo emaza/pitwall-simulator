@@ -122,17 +122,31 @@ export function pitStopTime(car, lapStart, driveTime) {
   const laneTravel = laneLoss + driveTime * (1 - PIT_LANE.fin);
   const arrival =
     lapStart + driveTime * PIT_LANE.fin + (laneTravel * boxPosition(car.ti)) / PIT_LANE.gLine;
-  race.boxBusy = race.boxBusy || {};
-  const boxBusyUntil = race.boxBusy[car.ti] || -Infinity;
-  if (boxBusyUntil > arrival) wait = boxBusyUntil - arrival + 0.4; // el compañero sigue en el box: hay que esperar
-  race.boxBusy[car.ti] = arrival + wait + stationary;
+  // paradas del equipo: solo hay que esperar a las que llegan al box antes que esta
+  race.boxQueue = race.boxQueue || {};
+  const queue = (race.boxQueue[car.ti] = race.boxQueue[car.ti] || []);
+  wait = boxWait(queue, arrival);
+  const slot = { car, lap: null, arrival, stationary, wait };
+  queue.push(slot);
   return {
     total: laneLoss + stationary + wait,
     stop: stationary,
     slow: isSlow,
     wait,
-    prevBusy: boxBusyUntil,
+    slot,
   };
+}
+
+// momento en que el box queda libre tras una parada
+export const boxRelease = slot => slot.arrival + slot.wait + slot.stationary;
+
+// espera en el box de un coche que llega en «arrival»: hasta que salga el compañero que llegó antes
+export function boxWait(queue, arrival, except) {
+  let busyUntil = -Infinity;
+  for (const other of queue)
+    if (other !== except && other.arrival < arrival)
+      busyUntil = Math.max(busyUntil, boxRelease(other));
+  return busyUntil > arrival ? busyUntil - arrival + 0.4 : 0; // el compañero sigue en el box: hay que esperar
 }
 
 export const formatPercent = x => Math.round(x * 100) + ' %';

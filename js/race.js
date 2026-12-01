@@ -16,6 +16,7 @@ import { ensureWeekendSetup, realWeatherText, setupDistance, trackTempWearFactor
 import {
   OUT_LAP_WARMUP_LOSS,
   aiPitDecision,
+  boxWait,
   duelMessages,
   formatPercent,
   formatProbability,
@@ -688,12 +689,13 @@ function commitLap(liveCars, lap, isSafetyCar) {
     car.last = car.lapT;
     lapRecord.end = car.total;
     if (car.pitTyre) {
+      car.pitInfo.slot.lap = lap;
       lapRecord.pit = {
         newTyre: car.pitTyre,
         stopDur: car.pitInfo.stop + car.pitInfo.wait,
         wait: car.pitInfo.wait,
         total: car.pitInfo.total,
-        prevBusy: car.pitInfo.prevBusy,
+        slot: car.pitInfo.slot,
         prevLastPit: car.lastPit,
         replaced: car._replaced || null,
         driveT: Math.min(car.driveT, car.newT - lapRecord.start - car.pitInfo.total * 0.5),
@@ -782,7 +784,7 @@ function playerCarsRadio(newOrder, startPositions, lap) {
     if (car.pitInfo) {
       const pitInfo = car.pitInfo;
       radio(
-        `${car.driver.code} para: ${formatNumber(pitInfo.stop)} s${pitInfo.wait ? ` (+${formatNumber(pitInfo.wait)} s esperando al compañero)` : ''}${pitInfo.slow ? ' — parada lenta' : ''}. Sale P${position} con ${TYRES[car.tyre].name.toLowerCase()}.`,
+        `${car.driver.code} para: ${formatNumber(pitInfo.stop)} s${pitWaitText(pitInfo.wait)}${pitInfo.slow ? ' — parada lenta' : ''}. Sale P${position} con ${TYRES[car.tyre].name.toLowerCase()}.`,
         pitInfo.slow ? 'bad' : 'info',
         { at, key: 'pit' + car.di + '_' + lap }
       );
@@ -985,6 +987,72 @@ export function cancelNextPlanned(car) {
   return planned;
 }
 
+// texto de la radio con la espera en el box
+const pitWaitText = wait => (wait ? ` (+${formatNumber(wait)} s esperando al compañero)` : '');
+
+/**
+ * Vuelve a repartir el box de un equipo por orden de llegada: para primero quien llega antes y el
+ * siguiente solo espera lo que se solapan. Hace falta cuando se pide una parada inmediata de un coche
+ * que llega antes que un compañero cuya parada ya estaba calculada, o cuando se anula una parada.
+ */
+export function resolveBoxQueue(teamIndex) {
+  const queue = race.boxQueue && race.boxQueue[teamIndex];
+  if (!queue) return;
+  queue.sort((a, b) => a.arrival - b.arrival);
+  for (const slot of queue) {
+    const wait = boxWait(queue, slot.arrival, slot);
+    const delta = wait - slot.wait;
+    if (Math.abs(delta) < 1e-9) continue;
+    slot.wait = wait;
+    if (slot.lap != null) shiftPitWait(slot, delta);
+  }
+}
+
+// aplica a una parada ya calculada un cambio en la espera del box: retrasa (o adelanta) esa vuelta y las siguientes
+function shiftPitWait(slot, delta) {
+  const car = slot.car;
+  const pitLap = slot.lap;
+  const lapRecord = car.lapRecords[pitLap];
+  if (!lapRecord || !lapRecord.pit || lapRecord.pit.slot !== slot) return;
+  const pit = lapRecord.pit;
+  pit.wait = slot.wait;
+  pit.stopDur += delta;
+  pit.total += delta;
+  lapRecord.end += delta;
+  for (let laterLap = pitLap + 1; laterLap <= race.lap; laterLap++) {
+    const laterRecord = car.lapRecords[laterLap];
+    if (!laterRecord) continue;
+    laterRecord.start += delta;
+    if (laterRecord.end != null) laterRecord.end += delta;
+  }
+  car.total += delta;
+  // otras paradas del mismo coche más adelante también llegan antes o después al box
+  for (const other of race.boxQueue[car.ti])
+    if (other.car === car && other.lap != null && other.lap > pitLap) other.arrival += delta;
+  if (car.pitInfo && car.pitInfo.slot === slot) {
+    car.pitInfo.wait = slot.wait;
+    car.pitInfo.total += delta;
+  }
+  // el aviso de radio de esa parada, con la espera nueva
+  const key = 'pit' + car.di + '_' + pitLap;
+  race.pendingRadio.forEach(message => {
+    if (message.key !== key) return;
+    message.at += delta;
+    message.text = message.text.replace(
+      /^(.*? para: \S+ s)(?: \(\+\S+ s esperando al compañero\))?/,
+      (_, head) => head + pitWaitText(slot.wait)
+    );
+  });
+  const teammate = race.boxQueue[car.ti].find(other => other.car !== car && other.lap === pitLap);
+  logDecision(
+    'pit',
+    car,
+    slot.wait
+      ? `${car.driver.code}: ${teammate ? teammate.car.driver.code + ' llega antes al box y para primero; ' : ''}${car.driver.code} espera ${formatNumber(slot.wait)} s (pierde ${formatNumber(pit.total)} s en total).`
+      : `${car.driver.code}: ya no tiene que esperar en el box (pierde ${formatNumber(pit.total)} s en total).`
+  );
+}
+
 // parada ya calculada (esta vuelta o la siguiente) y si todavía se puede anular
 export function pendingPit(car, drawState) {
   const drawnLap = car.drawnLap;
@@ -1042,7 +1110,11 @@ export function cancelPit(car) {
   car.stops--;
   car.lastPit = pit.prevLastPit != null ? pit.prevLastPit : null;
   car.radioWarnings = {};
-  if (pit.prevBusy != null && race.boxBusy) race.boxBusy[car.ti] = pit.prevBusy;
+  // el box queda libre: el compañero que esperaba a esta parada espera menos (o nada)
+  if (pit.slot && race.boxQueue && race.boxQueue[car.ti]) {
+    race.boxQueue[car.ti] = race.boxQueue[car.ti].filter(slot => slot !== pit.slot);
+    resolveBoxQueue(car.ti);
+  }
   // compuestos usados, de nuevo desde el registro
   car.usedTyres = [car.lapRecords[1].tyre];
   for (let pastLap = 1; pastLap <= lap; pastLap++) {
@@ -1127,9 +1199,10 @@ export function boxNow(car, tyreKey) {
         wait: stop.wait,
         driveT: driveTime,
         total: stop.total,
-        prevBusy: stop.prevBusy,
+        slot: stop.slot,
         prevLastPit: car.lastPit,
       };
+      stop.slot.lap = drawnLap;
       // las vueltas ya calculadas después de esta se retrasan; la siguiente, además, con gomas frías
       let delay = stop.total;
       for (let laterLap = drawnLap + 1; laterLap <= lap; laterLap++) {
@@ -1154,17 +1227,21 @@ export function boxNow(car, tyreKey) {
       car.lastPit = drawnLap;
       if (!car.usedTyres.includes(tyreKey)) car.usedTyres.push(tyreKey);
       lapRecord.pit.replaced = cancelNextPlanned(car);
+      // si llega al box antes que un compañero que ya tenía la parada pedida, para primero
+      // y es el compañero quien espera (solo lo que de verdad se solapan)
+      resolveBoxQueue(car.ti);
+      const ownWait = lapRecord.pit.wait;
       logDecision(
         'pit',
         car,
-        `${car.driver.code} (tú): parada inmediata pedida antes de la entrada a boxes → ${tyreNameLower(tyreKey)}; ${formatNumber(stop.stop)} s de parada${stop.wait ? ' + ' + formatNumber(stop.wait) + ' s de espera' : ''}, pierde ${formatNumber(stop.total)} s.`
+        `${car.driver.code} (tú): parada inmediata pedida antes de la entrada a boxes → ${tyreNameLower(tyreKey)}; ${formatNumber(stop.stop)} s de parada${ownWait ? ' + ' + formatNumber(ownWait) + ' s de espera' : ''}, pierde ${formatNumber(lapRecord.pit.total)} s.`
       );
       radio(
         `Box, box, ${car.driver.code}: entra en boxes en esta vuelta a por ${TYRES[tyreKey].name.toLowerCase()}.`,
         'info'
       );
       radio(
-        `${car.driver.code} para: ${formatNumber(stop.stop)} s${stop.wait ? ` (+${formatNumber(stop.wait)} s esperando al compañero)` : ''}${stop.slow ? ' — parada lenta' : ''}. Vuelve a pista con ${TYRES[tyreKey].name.toLowerCase()}.`,
+        `${car.driver.code} para: ${formatNumber(stop.stop)} s${pitWaitText(ownWait)}${stop.slow ? ' — parada lenta' : ''}. Vuelve a pista con ${TYRES[tyreKey].name.toLowerCase()}.`,
         stop.slow ? 'bad' : 'info',
         { at: lapRecord.end, key: 'pit' + car.di + '_' + drawnLap }
       );
