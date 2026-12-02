@@ -3,6 +3,7 @@ import { escapeHtml, formatLapTime, formatMoney } from './util.js';
 import { CIRCUITS } from './calendar.js';
 import {
   AREAS,
+  TYRES,
   calendarLabel,
   game,
   playerTeam,
@@ -14,18 +15,47 @@ import { canMotivate, isMotivated } from './results.js';
 import { saveReplayButtonHtml, viewReplayButtonHtml } from './replay.js';
 /* ---------- resultados, fin de temporada y despido ---------- */
 
+// neumáticos de la carrera: el de salida con su letra y, en cada parada, el nuevo con la vuelta dentro
+function tyreStintsHtml(stints) {
+  if (!stints || !stints.length) return '';
+  const badges = stints
+    .map((stint, index) => {
+      const tyreInfo = TYRES[stint.tyre];
+      const text = index === 0 ? tyreInfo.s : stint.lap;
+      const title =
+        index === 0
+          ? `Sale con ${tyreInfo.name.toLowerCase()}`
+          : `Parada en la V${stint.lap}: ${tyreInfo.name.toLowerCase()}`;
+      return (
+        `<span class="ty${index ? ' lap' : ''}" style="--tc:${tyreInfo.color}" ` +
+        `title="${title}"><b>${text}</b></span>`
+      );
+    })
+    .join('');
+  return `<span class="tyseq stints">${badges}</span>`;
+}
+
+// vuelta rápida de la carrera, junto al nombre de quien la hizo
+function fastestLapTag(entry, fastestLap) {
+  if (!fastestLap || fastestLap.di !== entry.di) return '';
+  return (
+    ` <span class="fl-tag" title="Vuelta rápida de la carrera">` +
+    `⏱ ${formatLapTime(fastestLap.t)}</span>`
+  );
+}
+
 // fila de la clasificación final de la carrera
-function resultRow(entry) {
+function resultRow(entry, fastestLap) {
   const team = game.teams[entry.ti];
   const grid = `${entry.grid}${entry.pos ? ' ' + positionChangeHtml(entry.grid, entry.pos) : ''}`;
   return (
     `<tr class="${entry.ti === game.player ? 'me' : ''}">` +
     `<td class="n">${entry.pos || '—'}</td>` +
     `<td class="sw" style="--tc:${team.color}"></td>` +
-    `<td>${escapeHtml(game.drivers[entry.di].name)}</td>` +
+    `<td>${escapeHtml(game.drivers[entry.di].name)}${fastestLapTag(entry, fastestLap)}</td>` +
     `<td class="muted">${team.short}</td>` +
     `<td class="n">${grid}</td>` +
-    `<td class="n">${entry.stops}</td>` +
+    `<td class="n"><span class="stops-cell">${entry.stops}${tyreStintsHtml(entry.tyres)}</span></td>` +
     `<td class="n ${entry.dnf ? 'bad' : ''}">${escapeHtml(entry.gap)}</td>` +
     `<td class="n">${entry.pts || ''}</td></tr>`
   );
@@ -91,11 +121,6 @@ export function viewResults() {
   const last = game.last;
   const circuit = CIRCUITS[last.ci];
   const finance = last.fin;
-  const fastestLap = last.fl
-    ? `<span class="muted" style="font-size:13px">Vuelta rápida: ` +
-      `<b style="color:var(--fg)">${game.drivers[last.fl.di].code}` +
-      `</b> ${formatLapTime(last.fl.t)}</span>`
-    : '';
   const objectiveMet = last.ok
     ? '<b class="good">✔ cumplido</b>'
     : '<b class="bad">✘ no cumplido</b>';
@@ -106,14 +131,15 @@ export function viewResults() {
     `<div class="eyebrow">${circuit.place} · Resultado final</div>` +
     `<h2>${circuit.name}</h2></div>` +
     `<div class="row" style="gap:12px;align-items:center;margin-left:auto">` +
-    `${fastestLap}${viewReplayButtonHtml()}${saveReplayButtonHtml()}</div></div>` +
+    `${viewReplayButtonHtml()}${saveReplayButtonHtml()}</div></div>` +
     `<div class="scroll"><table class="tbl"><thead><tr>` +
     `<th class="n">Pos</th><th></th><th>Piloto</th>` +
     `<th>Equipo</th><th class="n">Salida</th>` +
     `<th class="n">Paradas</th>` +
     `<th class="n">Tiempo</th>` +
     `<th class="n">Pts</th></tr></thead>` +
-    `<tbody>${last.res.map(resultRow).join('')}</tbody></table></div></section>` +
+    `<tbody>${last.res.map(entry => resultRow(entry, last.fl)).join('')}</tbody>` +
+    `</table></div></section>` +
     `<section class="panel stack">` +
     `<h3>Balance económico</h3><div class="fin">` +
     `<span>Patrocinio</span>` +
