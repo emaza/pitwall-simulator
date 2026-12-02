@@ -15,21 +15,14 @@ import {
 } from './state.js';
 import { newGame, practiceRun, runQuali, startProject, startWeekend, trainCrew } from './game.js';
 import { buildStrategies } from './strategy.js';
-import {
-  beginRace,
-  classification,
-  clearToasts,
-  nextTyre,
-  persistRace,
-  raceCommand,
-  startRace,
-} from './race.js';
+import { beginRace, clearToasts, nextTyre, persistRace, raceCommand, startRace } from './race.js';
 import {
   deleteReplay,
-  downloadRaceJson,
+  downloadReplayJson,
   exitReplay,
   findReplay,
   lastRaceRecord,
+  restartReplay,
   resumeRace,
   saveReplay,
   startReplay,
@@ -451,14 +444,15 @@ export const actions = {
     if (entry) startReplay(entry.record);
   },
   endreplay: () => exitReplay(),
+  restartreplay: () => {
+    clearToasts();
+    restartReplay();
+  },
+  // guardar la repetición de la carrera recién terminada (desde los resultados)
   savereplay: el => {
-    const isReplay = race && race.replay;
-    const record = isReplay ? race.record : lastRaceRecord();
-    const winner = isReplay
-      ? race.finished && classification()[0].driver.code
-      : game.last && game.drivers[game.last.res[0].di].code;
-    const ok = saveReplay(record, winner || null);
-    el.textContent = ok ? 'Repetición guardada' : 'No cabe: borra alguna repetición guardada';
+    const winner = game.last && game.drivers[game.last.res[0].di].code;
+    const ok = saveReplay(lastRaceRecord(), winner || null);
+    el.textContent = ok ? 'Guardada' : 'No cabe: borra alguna en «Mis carreras»';
     el.disabled = ok;
   },
   // borrar una repetición guardada: hay que pulsar dos veces
@@ -471,7 +465,7 @@ export const actions = {
     deleteReplay(el.dataset.id);
     render();
   },
-  rjson: () => downloadRaceJson(),
+  replayjson: el => downloadReplayJson(el.dataset.id),
   next: () => afterResults(),
   // tras la carrera, el jefe de equipo motiva a un piloto con 1 punto de moral de su compañero
   motivate: el => motivateDriver(Number(el.dataset.j)),

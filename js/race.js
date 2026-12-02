@@ -164,8 +164,9 @@ function createCar(qualiEntry, gridPosition, weekend, circuit) {
  * - record: registro de una carrera ya jugada (semilla, partida al empezar y órdenes) para volver
  *   a simularla igual; sus órdenes se aplican solas en su momento.
  * - replay: es una repetición (no se guarda nada ni se aceptan órdenes).
+ * - headless: se simula sin pantalla ni avisos (para sacar los datos de una repetición guardada).
  */
-export function startRace({ seed = null, record = null, replay = false } = {}) {
+export function startRace({ seed = null, record = null, replay = false, headless = false } = {}) {
   if (record) seed = record.seed;
   const start = record ? record.start : seed != null ? JSON.parse(JSON.stringify(game)) : null;
   if (seed != null) setRandom(seededRandom(seed));
@@ -217,6 +218,7 @@ export function startRace({ seed = null, record = null, replay = false } = {}) {
           : { v: 1, seed, start, inputs: record ? record.inputs.map(input => ({ ...input })) : [] },
     scheduled: record ? record.inputs.map(input => ({ ...input })) : [], // órdenes por aplicar
     settled: false, // puntos ya sumados a la partida
+    silent: headless, // sin avisos en pantalla ni sonidos
   });
   weekend.quali.forEach((qualiEntry, gridPosition) =>
     race.cars.push(createCar(qualiEntry, gridPosition, weekend, circuit))
@@ -238,7 +240,7 @@ export function startRace({ seed = null, record = null, replay = false } = {}) {
   game.phase = 'race';
   save();
   persistRace();
-  render();
+  if (!headless) render();
 }
 
 // guarda el registro de la carrera en curso (para retomarla si se cierra la web)
