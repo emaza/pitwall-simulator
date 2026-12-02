@@ -86,8 +86,9 @@ test('carrera completa con azar fijado: resultado de referencia', () => {
   ]);
 });
 
-test('moral: tras la carrera se pueden pasar al compañero puntos ganados, no perdidos', async () => {
-  const { canGiveMorale, giveMorale, processResults } = await import('../js/results.js');
+// juega una carrera de campeonato y fija la moral de tus dos pilotos: ganancias [a, b] partiendo de 70
+async function moraleAfterRace(gains, base = [70, 70]) {
+  const { processResults } = await import('../js/results.js');
   store.clear();
   setRandom(seeded(777));
   setGame({ phase: 'teams', pending: { type: 'classic' } });
@@ -95,49 +96,64 @@ test('moral: tras la carrera se pueden pasar al compañero puntos ganados, no pe
   playRace();
   processResults();
   setRandom();
-  assert.equal(game.phase, 'results');
   const changes = game.last.morale;
-  assert.equal(changes.length, 2);
-  for (const change of changes) assert.equal(change.base, change.after);
-  // se fija un reparto conocido: uno gana 4 y el otro pierde 2
-  const [a, b] = changes.map(change => change.di);
-  Object.assign(changes[0], { before: 70, base: 74, after: 74 });
-  Object.assign(changes[1], { before: 70, base: 68, after: 68 });
-  game.drivers[a].morale = 74;
-  game.drivers[b].morale = 68;
-  assert.equal(canGiveMorale(changes, 1), false, 'quien ha perdido moral no puede dar');
-  giveMorale(1);
-  assert.equal(changes[1].after, 68);
+  changes.forEach((change, i) => {
+    const after = base[i] + gains[i];
+    Object.assign(change, { before: base[i], base: after, after });
+    game.drivers[change.di].morale = after;
+  });
+  return changes;
+}
+const afters = changes => changes.map(change => change.after - change.before);
 
-  giveMorale(0);
-  giveMorale(0);
-  assert.deepEqual(
-    [changes[0].after, changes[1].after, game.drivers[a].morale, game.drivers[b].morale],
-    [72, 70, 72, 70]
-  );
-  assert.equal(changes[0].after + changes[1].after, 74 + 68, 'el total no cambia');
-  // devolver lo recibido sí se puede
-  assert.equal(canGiveMorale(changes, 1), true);
-  giveMorale(1);
-  assert.equal(changes[0].after, 73);
-  // como mucho lo ganado (4)
-  for (let i = 0; i < 10; i++) giveMorale(0);
-  assert.deepEqual([changes[0].after, changes[1].after], [70, 72]);
-  assert.equal(canGiveMorale(changes, 0), false);
+test('motivar: el jefe da 1 punto de lo que ha ganado el compañero', async () => {
+  const { canMotivate, motivateDriver } = await import('../js/results.js');
+  // +1 / 0: el punto puede ir al otro, pero no al revés
+  let changes = await moraleAfterRace([1, 0]);
+  assert.equal(game.phase, 'results');
+  assert.equal(canMotivate(changes, 0), false, 'el compañero no ha ganado moral');
+  motivateDriver(0);
+  assert.deepEqual(afters(changes), [1, 0]);
+  motivateDriver(1);
+  assert.deepEqual(afters(changes), [0, 1]);
+  assert.equal(game.drivers[changes[1].di].morale, 71);
 
-  // fuera de la pantalla de resultados no se reparte nada
+  // +5 / +3: se puede en los dos sentidos, pero solo 1 punto
+  changes = await moraleAfterRace([5, 3]);
+  motivateDriver(1);
+  assert.deepEqual(afters(changes), [4, 4]);
+  motivateDriver(0); // cambia de idea: ahora al otro
+  assert.deepEqual(afters(changes), [6, 2]);
+  motivateDriver(0); // pulsar otra vez deshace
+  assert.deepEqual(afters(changes), [5, 3]);
+  motivateDriver(1);
+  motivateDriver(1);
+  motivateDriver(1);
+  assert.deepEqual(afters(changes), [4, 4], 'nunca más de 1 punto');
+  assert.equal(saved().last.morale[1].after, 74, 'se guarda');
+
+  // +3 / −2: solo hacia el que ha perdido
+  changes = await moraleAfterRace([3, -2]);
+  assert.equal(canMotivate(changes, 0), false);
+  motivateDriver(1);
+  assert.deepEqual(afters(changes), [2, -1]);
+
+  // los dos pierden: nada que repartir
+  changes = await moraleAfterRace([-1, -3]);
+  assert.equal(canMotivate(changes, 0) || canMotivate(changes, 1), false);
+
+  // fuera de la pantalla de resultados no se toca
+  changes = await moraleAfterRace([2, 0]);
   game.phase = 'hq';
-  giveMorale(1);
-  assert.equal(changes[1].after, 72);
-  assert.equal(saved().last.morale[1].after, 72, 'el reparto se guarda');
+  motivateDriver(1);
+  assert.deepEqual(afters(changes), [2, 0]);
 });
 
-test('moral: el compañero no puede pasar del máximo', async () => {
-  const { canGiveMorale } = await import('../js/results.js');
-  const changes = [
-    { di: 0, before: 90, base: 95, after: 95 },
-    { di: 1, before: 100, base: 100, after: 100 },
-  ];
-  assert.equal(canGiveMorale(changes, 0), false);
-  assert.equal(canGiveMorale([changes[0]], 0), false, 'hace falta un compañero');
+test('motivar: tope de 100 y nada en carrera suelta', async () => {
+  const { canMotivate } = await import('../js/results.js');
+  const changes = await moraleAfterRace([5, 2], [90, 98]);
+  assert.equal(canMotivate(changes, 1), false, 'el motivado no pasa de 100');
+  assert.equal(canMotivate(changes, 0), true);
+  game.mode = 'single';
+  assert.equal(canMotivate(changes, 0), false);
 });

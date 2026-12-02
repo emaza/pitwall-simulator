@@ -196,33 +196,42 @@ export function processResults() {
   window.scrollTo(0, 0);
 }
 
-/**
- * ¿Puede el piloto `from` (0 o 1 en game.last.morale) pasarle un punto de moral a su compañero?
- * Solo se reparten puntos ganados en la carrera: lo que cede un piloto no puede superar lo que ganó
- * (devolver lo recibido siempre se puede) y el compañero no puede pasar del máximo.
- */
-export function canGiveMorale(changes, from) {
-  if (!changes || changes.length !== 2) return false;
-  const giver = changes[from];
-  const receiver = changes[1 - from];
-  if (!giver || !receiver) return false;
-  const giverBase = giver.base ?? giver.after;
-  const alreadyGiven = giverBase - giver.after;
-  const gained = Math.max(0, giverBase - giver.before);
-  return alreadyGiven + 1 <= gained && receiver.after < MORALE_MAX;
+const baseMorale = change => change.base ?? change.after;
+
+/** ¿Está motivado por el jefe de equipo el piloto `index` (0 o 1 en game.last.morale)? */
+export function isMotivated(changes, index) {
+  const change = changes && changes[index];
+  return !!change && change.after > baseMorale(change);
 }
 
-// pasa un punto de moral del piloto `from` (0 o 1) a su compañero tras la carrera
-export function giveMorale(from) {
+/**
+ * ¿Puede el jefe de equipo motivar al piloto `target` (0 o 1 en game.last.morale)?
+ * Le da 1 punto de moral que se le quita a su compañero, y solo si el compañero ha ganado
+ * moral en la carrera. No hay motivación en carrera suelta ni por encima del máximo.
+ */
+export function canMotivate(changes, target) {
+  if (game.mode === 'single' || !changes || changes.length !== 2) return false;
+  const receiver = changes[target];
+  const giver = changes[1 - target];
+  if (!receiver || !giver) return false;
+  return baseMorale(giver) - giver.before >= 1 && baseMorale(receiver) < MORALE_MAX;
+}
+
+// el jefe de equipo motiva al piloto `target` con 1 punto del compañero; si ya lo estaba, se deshace
+export function motivateDriver(target) {
   const changes = game.last && game.last.morale;
-  if (game.phase !== 'results' || !canGiveMorale(changes, from)) return;
-  changes.forEach(change => (change.base ??= change.after));
-  const giver = changes[from];
-  const receiver = changes[1 - from];
-  giver.after--;
-  receiver.after++;
-  game.drivers[giver.di].morale = giver.after;
-  game.drivers[receiver.di].morale = receiver.after;
+  if (game.phase !== 'results' || !changes || changes.length !== 2) return;
+  const undo = isMotivated(changes, target);
+  if (!undo && !canMotivate(changes, target)) return;
+  changes.forEach(change => {
+    change.base ??= change.after;
+    change.after = change.base;
+  });
+  if (!undo) {
+    changes[target].after++;
+    changes[1 - target].after--;
+  }
+  changes.forEach(change => (game.drivers[change.di].morale = change.after));
   save();
   render();
 }

@@ -10,7 +10,7 @@ import {
   standingsTeams,
 } from './state.js';
 import { positionChangeHtml } from './sheet.js';
-import { canGiveMorale } from './results.js';
+import { canMotivate, isMotivated } from './results.js';
 /* ---------- resultados, fin de temporada y despido ---------- */
 
 // fila de la clasificación final de la carrera
@@ -30,22 +30,25 @@ function resultRow(entry) {
   );
 }
 
-// hay reparto posible si son dos pilotos y alguno ha ganado moral en la carrera
-const canShareMorale = changes =>
-  changes.length === 2 && changes.some(change => (change.base ?? change.after) > change.before);
+// el jefe de equipo puede motivar a alguno de los dos (o ya ha motivado a uno)
+const canShowMotivation = changes =>
+  [0, 1].some(index => canMotivate(changes, index) || isMotivated(changes, index));
 
-// cambio de moral de uno de tus pilotos, con el botón para pasar un punto a su compañero
+// cambio de moral de uno de tus pilotos, con el botón para motivarlo
 function moraleRow(change, index, changes) {
-  const teammate = changes[1 - index];
-  const moved = change.after - (change.base ?? change.after);
-  const movedNote = moved
-    ? ` <span class="muted">(${moved > 0 ? 'recibe' : 'cede'} ${Math.abs(moved)})</span>`
-    : '';
-  const giveButton = canShareMorale(changes)
-    ? `<button class="btn sm" data-act="givemorale" data-j="${index}"` +
-      `${canGiveMorale(changes, index) ? '' : ' disabled'}` +
-      ` title="Pasar 1 punto de moral a ${teammate ? game.drivers[teammate.di].code : ''}">` +
-      `1 → ${teammate ? game.drivers[teammate.di].code : ''}</button>`
+  const motivated = isMotivated(changes, index);
+  const gaveOne = isMotivated(changes, 1 - index);
+  const note = motivated
+    ? ` <span class="muted">(+1 del jefe)</span>`
+    : gaveOne
+      ? ` <span class="muted">(cede 1)</span>`
+      : '';
+  const enabled = motivated || canMotivate(changes, index);
+  const button = canShowMotivation(changes)
+    ? `<button class="btn sm${motivated ? ' on' : ''}" data-act="motivate" data-j="${index}"` +
+      `${enabled ? '' : ' disabled'}` +
+      ` title="${motivated ? 'Quitar la motivación' : 'Darle 1 punto de moral de su compañero'}">` +
+      `Motivar</button>`
     : '';
   return (
     `<div class="row" style="justify-content:space-between;gap:8px">` +
@@ -54,15 +57,16 @@ function moraleRow(change, index, changes) {
     `<span class="row" style="gap:10px">` +
     `<span class="mono">${change.before} → ` +
     `<b class="${change.after >= change.before ? 'good' : 'bad'}">` +
-    `${change.after}</b>${movedNote}</span>${giveButton}</span></div>`
+    `${change.after}</b>${note}</span>${button}</span></div>`
   );
 }
 
-// se pueden repartir puntos si alguno de los dos ha ganado moral en la carrera
+// ayuda de la motivación, solo si se puede usar
 function moraleHint(changes) {
-  return canShareMorale(changes)
+  return canShowMotivation(changes)
     ? `<p class="muted" style="font-size:13px;margin:0">` +
-        `Puedes pasar al compañero puntos de moral de los que ha ganado un piloto.</p>`
+        `Como jefe de equipo puedes motivar a un piloto con 1 punto de moral ` +
+        `de los que ha ganado su compañero.</p>`
     : '';
 }
 
