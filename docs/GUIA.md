@@ -126,7 +126,7 @@ Si tus dos coches van uno detrás del otro aparece el botón para que el de dela
 
 - **Resultados**: clasificación con salida, puestos ganados, paradas y puntos (25-18-15-12-10-8-6-4-2-1).
 - **Dinero**: patrocinio, premios por puntos (0,2 M€ por punto) y bonus del objetivo, menos 2,2 M€ de operaciones y las reparaciones (1,5 M€ por accidente, 0,6 M€ por avería).
-- **Directiva y moral** de tus pilotos.
+- **Directiva y moral** de tus pilotos. Si uno de tus pilotos ha ganado moral, puedes pasarle a su compañero parte de esos puntos, de uno en uno (botón «1 → CÓDIGO»): el total no cambia, solo a quién quieres motivar. Lo que ha perdido un piloto no se puede repartir.
 - Al final de la temporada: veredicto de la directiva, premio según tu posición y paso a la siguiente temporada (los coches se acercan entre sí por cambio de normativa, lo que tengas en fábrica llega igualmente).
 
 ## 9. Consejos

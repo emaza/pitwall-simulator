@@ -10,6 +10,7 @@ import {
   standingsTeams,
 } from './state.js';
 import { positionChangeHtml } from './sheet.js';
+import { canGiveMorale } from './results.js';
 /* ---------- resultados, fin de temporada y despido ---------- */
 
 // fila de la clasificación final de la carrera
@@ -29,16 +30,40 @@ function resultRow(entry) {
   );
 }
 
-// cambio de moral de uno de tus pilotos
-function moraleRow(change) {
+// hay reparto posible si son dos pilotos y alguno ha ganado moral en la carrera
+const canShareMorale = changes =>
+  changes.length === 2 && changes.some(change => (change.base ?? change.after) > change.before);
+
+// cambio de moral de uno de tus pilotos, con el botón para pasar un punto a su compañero
+function moraleRow(change, index, changes) {
+  const teammate = changes[1 - index];
+  const moved = change.after - (change.base ?? change.after);
+  const movedNote = moved
+    ? ` <span class="muted">(${moved > 0 ? 'recibe' : 'cede'} ${Math.abs(moved)})</span>`
+    : '';
+  const giveButton = canShareMorale(changes)
+    ? `<button class="btn sm" data-act="givemorale" data-j="${index}"` +
+      `${canGiveMorale(changes, index) ? '' : ' disabled'}` +
+      ` title="Pasar 1 punto de moral a ${teammate ? game.drivers[teammate.di].code : ''}">` +
+      `1 → ${teammate ? game.drivers[teammate.di].code : ''}</button>`
+    : '';
   return (
-    `<div class="row" style="justify-content:space-between">` +
+    `<div class="row" style="justify-content:space-between;gap:8px">` +
     `<span>` +
     `<b>${game.drivers[change.di].code}</b> <span class="muted">moral</span></span>` +
+    `<span class="row" style="gap:10px">` +
     `<span class="mono">${change.before} → ` +
     `<b class="${change.after >= change.before ? 'good' : 'bad'}">` +
-    `${change.after}</b></span></div>`
+    `${change.after}</b>${movedNote}</span>${giveButton}</span></div>`
   );
+}
+
+// se pueden repartir puntos si alguno de los dos ha ganado moral en la carrera
+function moraleHint(changes) {
+  return canShareMorale(changes)
+    ? `<p class="muted" style="font-size:13px;margin:0">` +
+        `Puedes pasar al compañero puntos de moral de los que ha ganado un piloto.</p>`
+    : '';
 }
 
 // texto del botón para seguir tras los resultados
@@ -100,7 +125,7 @@ export function viewResults() {
     `<div class="row" style="align-items:baseline;gap:12px">` +
     `<span class="big-n ${last.bd >= 0 ? 'good' : 'bad'}">${signed(last.bd)}${last.bd}</span>` +
     `<span class="muted">de confianza · ahora ${Math.round(game.board)}` +
-    ` / 100</span></div>${last.morale.map(moraleRow).join('')}` +
+    ` / 100</span></div>${last.morale.map(moraleRow).join('')}${moraleHint(last.morale)}` +
     `<button class="btn primary big" data-act="next">` +
     `${nextStepLabel()}</button></section></div>`
   );

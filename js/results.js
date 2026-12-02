@@ -135,7 +135,8 @@ export function processResults() {
     driver.morale = Math.round(
       clamp(driver.morale + moraleChange(entry, teammate), MORALE_MIN, MORALE_MAX)
     );
-    return { di: entry.di, before, after: driver.morale };
+    // base: la moral que le ha dado la carrera, antes de pasar puntos al compañero
+    return { di: entry.di, before, base: driver.morale, after: driver.morale };
   });
   // la moral de los pilotos rivales varía un poco al azar
   game.drivers.forEach((driver, driverIndex) => {
@@ -193,6 +194,37 @@ export function processResults() {
   save();
   render();
   window.scrollTo(0, 0);
+}
+
+/**
+ * ¿Puede el piloto `from` (0 o 1 en game.last.morale) pasarle un punto de moral a su compañero?
+ * Solo se reparten puntos ganados en la carrera: lo que cede un piloto no puede superar lo que ganó
+ * (devolver lo recibido siempre se puede) y el compañero no puede pasar del máximo.
+ */
+export function canGiveMorale(changes, from) {
+  if (!changes || changes.length !== 2) return false;
+  const giver = changes[from];
+  const receiver = changes[1 - from];
+  if (!giver || !receiver) return false;
+  const giverBase = giver.base ?? giver.after;
+  const alreadyGiven = giverBase - giver.after;
+  const gained = Math.max(0, giverBase - giver.before);
+  return alreadyGiven + 1 <= gained && receiver.after < MORALE_MAX;
+}
+
+// pasa un punto de moral del piloto `from` (0 o 1) a su compañero tras la carrera
+export function giveMorale(from) {
+  const changes = game.last && game.last.morale;
+  if (game.phase !== 'results' || !canGiveMorale(changes, from)) return;
+  changes.forEach(change => (change.base ??= change.after));
+  const giver = changes[from];
+  const receiver = changes[1 - from];
+  giver.after--;
+  receiver.after++;
+  game.drivers[giver.di].morale = giver.after;
+  game.drivers[receiver.di].morale = receiver.after;
+  save();
+  render();
 }
 
 // después de los resultados: siguiente carrera, fin de temporada o despido

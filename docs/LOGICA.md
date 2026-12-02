@@ -214,7 +214,8 @@ Limitada entre 3 % y 92 %. `ventaja` es cuánto antes habría acabado la vuelta.
   - abandono: −4 (accidente) o −3;
   - si acaba: `clamp((posición_esperada − posición) × 0,8, −5, 6)`, con posición esperada = puesto del coche × 2 + 3;
   - ±2 por ganar o perder contra el compañero;
-  - límites 40–100. Ceder posición por orden de equipo: −5.
+  - límites 40–100. Ceder posición por orden de equipo: −5;
+  - reparto en la pantalla de resultados: un piloto puede pasar a su compañero, de uno en uno, hasta los puntos que ha ganado en esa carrera (si ha perdido, nada); el compañero no pasa de 100 y lo recibido siempre se puede devolver. La suma de los dos no cambia (`last.morale[].base` guarda la moral antes del reparto).
 - **Desarrollo**:
   - Evolución: `3,4 × f` M€, +1–3 (fiabilidad +2–5), se monta en este GP.
   - Paquete mayor: `8,6 × f` M€, +3–7 (fiabilidad +5–10), llega 2 carreras después; 15 % de fallo (+0–1).
