@@ -380,13 +380,13 @@ export function renderCtrls(live) {
 }
 
 // en la tarjeta del coche de delante, si su compañero va justo detrás: dejarle pasar
-function teamOrderControls(car, teamOrder) {
+// (a la derecha de «+ Añadir parada»)
+function teamOrderButton(car, teamOrder) {
   if (!teamOrder || teamOrder.ahead !== car) return '';
   const behind = teamOrder.behind.driver.code;
   return (
-    `<div class="team-order">` +
-    `<div class="lbl" style="margin-bottom:5px">Orden de equipo · ${behind} va justo detrás</div>` +
-    `<button class="btn" data-act="swap">Dejar pasar a ${behind}</button></div>`
+    `<button class="btn sm team-order" data-act="swap" ` +
+    `title="Orden de equipo: ${behind} va justo detrás">Dejar pasar a ${behind}</button>`
   );
 }
 
@@ -692,11 +692,16 @@ export function driverCard(car, slot, live, teamOrder = null) {
   const wearMeter =
     `<div class="meter ${wearClass(wearPercent)}">` +
     `<i style="width:${clamp(wearPercent, 0, 100)}%"></i></div>`;
-  const addStop =
+  const addStopButton =
     car.plan.length < 3 && !isLocked
-      ? `<div>` +
-        `<button class="btn sm" data-act="plan" data-op="add" ` +
-        `data-car="${slot}">+ Añadir parada</button></div>`
+      ? `<button class="btn sm" data-act="plan" data-op="add" ` +
+        `data-car="${slot}">+ Añadir parada</button>`
+      : '';
+  const swapButton = teamOrderButton(car, teamOrder);
+  // «+ Añadir parada» a la izquierda y, si toca, «Dejar pasar a…» a la derecha
+  const addStop =
+    addStopButton || swapButton
+      ? `<div class="row plan-actions">${addStopButton || '<span></span>'}${swapButton}</div>`
       : '';
   return (
     `<div class="panel dcard" style="--tc:${car.team.color}">` +
@@ -709,7 +714,6 @@ export function driverCard(car, slot, live, teamOrder = null) {
     `<div>` +
     `<div class="lbl" style="margin-bottom:5px">Ritmo</div>` +
     `<div class="seg">${modeButtons(car, slot, isLocked)}</div></div>` +
-    `${teamOrderControls(car, teamOrder)}` +
     `<div>` +
     `<div class="lbl" style="margin-bottom:5px">Paradas planificadas</div>` +
     `<div class="stack" style="gap:6px">` +

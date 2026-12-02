@@ -348,6 +348,9 @@ test('orden de equipo: el botón va en la tarjeta del piloto de delante', () => 
   const behindCard = driverCard(second, 1, live, order);
   assert.ok(aheadCard.includes('data-act="swap"'));
   assert.ok(aheadCard.includes(`Dejar pasar a ${second.driver.code}`));
+  // en la misma fila que «+ Añadir parada», a su derecha
+  const actionsRow = aheadCard.slice(aheadCard.indexOf('plan-actions'));
+  assert.ok(actionsRow.indexOf('data-op="add"') < actionsRow.indexOf('data-act="swap"'));
   assert.equal(behindCard.includes('data-act="swap"'), false);
   // separados: no hay orden de equipo
   const apart = [firstEntry, ...others.slice(0, 2), secondEntry, ...others.slice(2)];
