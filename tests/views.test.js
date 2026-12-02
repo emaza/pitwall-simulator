@@ -21,6 +21,23 @@ import { seeded } from './helpers/seed.js';
 
 const positions = (html, labels) => labels.map(label => html.indexOf(label));
 
+test('nueva partida: tres tarjetas con imagen y, hasta elegir una, sin contenido', () => {
+  store.clear();
+  setGame({ phase: 'mode' });
+  setModeTab(null);
+  const html = viewMode();
+  ['temporadas', 'sueltas', 'mis-carreras'].forEach(image =>
+    assert.ok(html.includes(`img/nueva-partida/${image}.webp`))
+  );
+  assert.equal((html.match(/data-act="modetab"/g) || []).length, 3);
+  assert.equal(html.includes('data-kind="classic"'), false);
+  assert.equal(html.includes('id="trackq"'), false);
+  setModeTab('single');
+  const chosen = viewMode();
+  assert.ok(chosen.includes('id="trackq"'));
+  assert.ok(chosen.includes('class="mpick on" data-act="modetab" data-v="single"'));
+});
+
 test('temporadas: la clásica primero y después los años del más antiguo al más reciente', () => {
   store.clear();
   setGame({ phase: 'mode' });
@@ -75,7 +92,7 @@ test('mis carreras: de la más reciente a la más antigua y estado vacío', () =
     'Gran Premio Antiguo',
   ]);
   assert.ok(recent > 0 && recent < middle && middle < old);
-  assert.ok(html.includes('Mis carreras (3)'));
+  assert.ok(html.includes('<span class="mpick-count">3</span>'));
   // cambiar de pestaña con su botón
   actions.modetab({ dataset: { v: 'seasons' } });
   assert.ok(viewMode().includes('data-kind="classic"'));

@@ -1605,9 +1605,58 @@ details.spoil summary {
   color: var(--amber);
 }
 /* «Nueva partida»: pestañas y buscador de carreras sueltas */
-.mtabs .btn {
-  flex: 1 1 0;
-  min-width: max-content;
+/* tres tarjetas con imagen (temporadas, carreras sueltas, mis carreras) */
+.mpicks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 660px;
+}
+.mpick {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 4% / 2.5%;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    box-shadow 0.15s;
+}
+.mpick img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+}
+.mpick:hover {
+  transform: translateY(-3px);
+}
+.mpick:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+.mpicks.has-on .mpick:not(.on) {
+  opacity: 0.5;
+}
+.mpicks.has-on .mpick:not(.on):hover {
+  opacity: 0.8;
+}
+.mpick.on {
+  box-shadow:
+    0 0 0 2px var(--fg),
+    0 0 22px rgba(255, 255, 255, 0.18);
+}
+.mpick-count {
+  position: absolute;
+  top: 6%;
+  right: 8%;
+  font: 700 12px/1 var(--mono);
+  color: var(--bg);
+  background: var(--fg);
+  border-radius: 999px;
+  padding: 4px 8px;
 }
 .search {
   width: 100%;
@@ -1626,8 +1675,8 @@ details.spoil summary {
   color: var(--dim);
 }
 @media (max-width: 560px) {
-  .mtabs .btn {
-    flex-basis: 100%;
+  .mpicks {
+    gap: 8px;
   }
 }
 .mgrid {
