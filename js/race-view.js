@@ -74,7 +74,7 @@ export function viewRace() {
   return (
     `<section class="race">${title}<div class="rhead" id="rhead">` +
     `<div class="lapc"><span>Vuelta</span>` +
-    `<b id="lapn">0/${race.totalLaps}</b></div>${chips}${controls}${speeds}</div>` +
+    `<b id="lapn">0${lapTotal()}</b></div>${chips}${controls}${speeds}</div>` +
     `<div class="race-grid">${tower}<div class="race-main" style="min-width:0">` +
     `<div class="panel track-panel">` +
     `<canvas id="rc"></canvas>` +
@@ -211,11 +211,14 @@ function playButtonLabel() {
   return '❚❚ Pausa';
 }
 
+// «/35» del contador de vueltas: solo la vuelta actual va en negrita
+const lapTotal = () => `<span class="lap-total">/${race.totalLaps}</span>`;
+
 // cabecera: vuelta, clima, Safety Car, bandera, botón de pausa y velocidad
 export function updateRaceHeader() {
   const lapCounter = $('#lapn');
   if (!lapCounter) return;
-  lapCounter.textContent = `${displayedLap()}/${race.totalLaps}`;
+  lapCounter.innerHTML = `${displayedLap()}${lapTotal()}`;
   const weatherChip = $('#wx');
   const isWet = race.wetness >= DAMP_TRACK;
   weatherChip.textContent =
