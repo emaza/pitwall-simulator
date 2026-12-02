@@ -55,7 +55,8 @@ function resultRow(entry, fastestLap) {
     `<td>${escapeHtml(game.drivers[entry.di].name)}${fastestLapTag(entry, fastestLap)}</td>` +
     `<td class="muted">${team.short}</td>` +
     `<td class="n">${grid}</td>` +
-    `<td class="n"><span class="stops-cell">${entry.stops}${tyreStintsHtml(entry.tyres)}</span></td>` +
+    // las ruedas ya dicen cuántas paradas hubo; sin ellas (partidas antiguas), el número
+    `<td class="n">${entry.tyres ? tyreStintsHtml(entry.tyres) : entry.stops}</td>` +
     `<td class="n ${entry.dnf ? 'bad' : ''}">${escapeHtml(entry.gap)}</td>` +
     `<td class="n">${entry.pts || ''}</td></tr>`
   );
