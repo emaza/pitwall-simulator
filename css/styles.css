@@ -329,6 +329,13 @@ input:focus-visible {
 .ty.dead {
   box-shadow: 0 0 0 1.5px var(--bad);
 }
+/* vuelta rápida junto al nombre en los resultados (morado, como en la carrera) */
+.fl-tag {
+  margin-left: 6px;
+  font: 700 12px/1 var(--mono);
+  color: #c084ff;
+  white-space: nowrap;
+}
 /* columna «Paradas» de los resultados: número y neumáticos, con la vuelta de cada parada dentro */
 .stops-cell {
   display: inline-flex;

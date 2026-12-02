@@ -351,4 +351,8 @@ test('resultados: neumáticos de cada piloto con la vuelta de cada parada', () =
   const html = viewResults();
   assert.ok(html.includes(`title="Parada en la V${withStop.tyres[1].lap}`));
   assert.ok(html.includes('class="ty lap"'));
+  // vuelta rápida junto al nombre de quien la hizo, en su fila
+  const row = html.split('<tr').find(tr => tr.includes('fl-tag'));
+  assert.ok(row && row.includes(game.drivers[game.last.fl.di].name));
+  assert.equal(html.split('fl-tag').length, 2, 'solo en una fila');
 });
