@@ -253,13 +253,17 @@ export function replayButtonsHtml() {
   );
 }
 
-// en «Nueva partida»: las repeticiones guardadas
+// repeticiones guardadas, de la más reciente a la más antigua
+export const savedReplaysByDate = () =>
+  savedReplays()
+    .slice()
+    .sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+
+// en «Nueva partida», pestaña «Mis carreras»: las repeticiones guardadas
 export function savedReplaysHtml() {
-  const list = savedReplays();
+  const list = savedReplaysByDate();
   if (!list.length) return '';
   const rows = list
-    .slice()
-    .reverse()
     .map(
       entry =>
         `<div class="panel row" style="justify-content:space-between;gap:10px;flex-wrap:wrap">` +
@@ -273,5 +277,5 @@ export function savedReplaysHtml() {
         `Borrar</button></span></div>`
     )
     .join('');
-  return `<h3>Repeticiones guardadas</h3>` + `<div class="stack" style="gap:8px">${rows}</div>`;
+  return `<div class="stack" style="gap:8px">${rows}</div>`;
 }

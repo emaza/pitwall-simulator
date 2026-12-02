@@ -686,6 +686,25 @@ table {
 .steps span.done {
   color: var(--muted);
 }
+/* pasos ya hechos (o el actual, para volver) que se pueden pulsar para consultarlos */
+.steps button {
+  font: 700 12px/1 var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 8px 12px;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--muted);
+  cursor: pointer;
+}
+.steps button:hover {
+  border-color: var(--fg);
+  background: var(--panel-2);
+}
+.steps button:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
 .wk {
   display: grid;
   gap: 16px;
@@ -1534,6 +1553,32 @@ details.spoil summary {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--amber);
+}
+/* «Nueva partida»: pestañas y buscador de carreras sueltas */
+.mtabs .btn {
+  flex: 1 1 0;
+  min-width: max-content;
+}
+.search {
+  width: 100%;
+  max-width: 460px;
+  font: 500 15px/1.2 var(--body);
+  color: var(--fg);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 11px 12px;
+}
+.ccard[hidden] {
+  display: none;
+}
+.search::placeholder {
+  color: var(--dim);
+}
+@media (max-width: 560px) {
+  .mtabs .btn {
+    flex-basis: 100%;
+  }
 }
 .mgrid {
   display: grid;

@@ -38,6 +38,7 @@ import { afterResults, motivateDriver, newSeason, processResults } from './resul
 import { drawStatic, startLoop, stopLoop } from './tracks.js';
 import {
   hasSaved,
+  setModeTab,
   topBar,
   viewHQ,
   viewIntro,
@@ -46,7 +47,13 @@ import {
   viewTeams,
 } from './views.js';
 import { SHEET, closeSheet, openSheet, renderSheet } from './sheet.js';
-import { viewPractice, viewQuali, viewStrategy } from './weekend-views.js';
+import {
+  setWeekendPeek,
+  viewPractice,
+  viewQuali,
+  viewStrategy,
+  weekendPeekView,
+} from './weekend-views.js';
 import {
   DECISION_CATEGORIES,
   decisionLogRows,
@@ -85,7 +92,11 @@ export function render() {
     clearToasts();
   }
   if (START_SCREENS[phase]) app.innerHTML = START_SCREENS[phase]();
-  else app.innerHTML = topBar() + `<main class="wrap gut">${GAME_SCREENS[phase]()}</main>`;
+  else {
+    // consultando un paso ya hecho del fin de semana (libres o clasificación)
+    const screen = weekendPeekView() || GAME_SCREENS[phase]();
+    app.innerHTML = topBar() + `<main class="wrap gut">${screen}</main>`;
+  }
   const modal = document.querySelector('.modal');
   document.documentElement.style.overflow = modal ? 'hidden' : '';
   // foco en la opción segura
@@ -184,6 +195,16 @@ export const actions = {
     setGame({ phase: 'mode' });
     render();
     window.scrollTo(0, 0);
+  },
+  // ver un paso ya hecho del fin de semana; sin paso, volver al actual
+  peek: el => {
+    setWeekendPeek(el.dataset.v);
+    render();
+    window.scrollTo(0, 0);
+  },
+  modetab: el => {
+    setModeTab(el.dataset.v);
+    render();
   },
   pickmode: el => {
     setGame({ phase: 'teams', pending: pendingGameFor(el) });
