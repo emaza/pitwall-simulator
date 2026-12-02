@@ -42,16 +42,15 @@ export function viewRace() {
     `<span class="chip" id="wx">Seco</span>` +
     `<span class="chip sc" id="scchip" hidden>Safety Car</span>` +
     `<span class="chip flag" id="flag" hidden>Bandera a cuadros</span></div>`;
-  // en la repetición: volver a empezarla o terminarla (el campeonato ya está en la barra de arriba)
-  const replayControls =
-    `<span class="lbl replay-lbl">Repetición</span>` +
-    `<button class="btn sm" data-act="restartreplay">↺ Reiniciar</button>` +
-    `<button class="btn sm exit-replay" data-act="endreplay">Finalizar</button>`;
+  // en la repetición: volver a empezarla o terminarla
+  // (el campeonato no va aquí: ya está en la barra de arriba)
+  const replayControls = race.replay
+    ? `<span class="lbl replay-lbl">Repetición</span>` +
+      `<button class="btn sm" data-act="restartreplay">↺ Reiniciar</button>` +
+      `<button class="btn sm exit-replay" data-act="endreplay">Finalizar</button>`
+    : '';
   const controls =
-    `<div class="ctl">` +
-    (race.replay
-      ? replayControls
-      : `<button class="btn sm" data-act="sheet" title="Campeonato y datos">Campeonato</button>`) +
+    `<div class="ctl">${replayControls}` +
     `<button class="btn playbtn primary" id="playbtn" data-act="pause" ` +
     `title="Barra espaciadora" aria-keyshortcuts="Space">▶ Salida</button>`;
   const speeds =
@@ -75,7 +74,7 @@ export function viewRace() {
   return (
     `<section class="race">${title}<div class="rhead" id="rhead">` +
     `<div class="lapc"><span>Vuelta</span>` +
-    `<b id="lapn">0/${race.totalLaps}</b></div>${chips}${controls}${speeds}</div>` +
+    `<b id="lapn">0${lapTotal()}</b></div>${chips}${controls}${speeds}</div>` +
     `<div class="race-grid">${tower}<div class="race-main" style="min-width:0">` +
     `<div class="panel track-panel">` +
     `<canvas id="rc"></canvas>` +
@@ -212,11 +211,14 @@ function playButtonLabel() {
   return '❚❚ Pausa';
 }
 
+// «/35» del contador de vueltas: solo la vuelta actual va en negrita
+const lapTotal = () => `<span class="lap-total">/${race.totalLaps}</span>`;
+
 // cabecera: vuelta, clima, Safety Car, bandera, botón de pausa y velocidad
 export function updateRaceHeader() {
   const lapCounter = $('#lapn');
   if (!lapCounter) return;
-  lapCounter.textContent = `${displayedLap()}/${race.totalLaps}`;
+  lapCounter.innerHTML = `${displayedLap()}${lapTotal()}`;
   const weatherChip = $('#wx');
   const isWet = race.wetness >= DAMP_TRACK;
   weatherChip.textContent =
