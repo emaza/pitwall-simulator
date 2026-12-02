@@ -1679,12 +1679,27 @@ details.spoil summary {
   color: var(--dim);
 }
 @media (max-width: 560px) {
+  /* en el móvil, una debajo de otra y más grandes: logotipo a la izquierda y nombre a la derecha */
   .mpicks {
-    gap: 8px;
+    grid-template-columns: 1fr;
+    gap: 12px;
   }
   .mpick {
-    padding: 18px 6px 16px;
-    gap: 10px;
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 20px;
+  }
+  .mpick img {
+    width: clamp(84px, 30vw, 120px);
+  }
+  .mpick-title {
+    font-size: clamp(24px, 8.5vw, 32px);
+    text-align: left;
+  }
+  .mpick-title span {
+    -webkit-text-stroke-width: 1.2px;
   }
 }
 .mgrid {
