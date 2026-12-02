@@ -1235,6 +1235,10 @@ table {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* orden de equipo en la tarjeta del piloto que va delante */
+.team-order .btn {
+  width: 100%;
+}
 .dcard {
   display: grid;
   gap: 10px;
