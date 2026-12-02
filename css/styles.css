@@ -329,6 +329,26 @@ input:focus-visible {
 .ty.dead {
   box-shadow: 0 0 0 1.5px var(--bad);
 }
+/* vuelta rápida junto al nombre en los resultados (morado, como en la carrera) */
+.fl-tag {
+  margin-left: 6px;
+  font: 700 12px/1 var(--mono);
+  color: #c084ff;
+  white-space: nowrap;
+}
+/* columna «Paradas» de los resultados: número y neumáticos, con la vuelta de cada parada dentro */
+.stops-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.tyseq.stints {
+  gap: 3px;
+}
+.ty.lap b {
+  font: 700 10px/1 var(--mono);
+  letter-spacing: -0.02em;
+}
 .tyseq {
   display: inline-flex;
   align-items: center;
@@ -953,7 +973,8 @@ table {
   flex-direction: column;
   line-height: 1;
 }
-.lapc span {
+/* la etiqueta «Vuelta» (no el «/35» del contador, que va dentro del número) */
+.lapc > span {
   font: 600 11px/1 var(--display);
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -962,7 +983,9 @@ table {
 .lapc b {
   font: 700 30px/1.05 var(--mono);
 }
+/* «/35»: algo más pequeño que la vuelta actual y sin negrita */
 .lapc .lap-total {
+  font-size: 0.7em;
   font-weight: 400;
 }
 .chip {

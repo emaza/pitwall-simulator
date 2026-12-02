@@ -352,4 +352,29 @@ test('orden de equipo: el botón va en la tarjeta del piloto de delante', () => 
   // separados: no hay orden de equipo
   const apart = [firstEntry, ...others.slice(0, 2), secondEntry, ...others.slice(2)];
   assert.equal(teamOrderCars(apart), null);
+
+test('resultados: neumáticos de cada piloto con la vuelta de cada parada', () => {
+  weekendReady();
+  playLive();
+  processResults();
+  const res = game.last.res;
+  res.forEach(entry => {
+    assert.equal(entry.tyres.length, entry.stops + 1, 'uno de salida y uno por parada');
+    assert.equal(entry.tyres[0].lap, undefined);
+    const laps = entry.tyres.slice(1).map(stint => stint.lap);
+    assert.deepEqual(
+      laps,
+      laps.slice().sort((a, b) => a - b)
+    );
+    laps.forEach(lap => assert.ok(lap >= 1 && lap < 80));
+  });
+  assert.deepEqual(game.history[0].res[0].tyres, res[0].tyres, 'también en el historial');
+  const withStop = res.find(entry => entry.stops > 0);
+  const html = viewResults();
+  assert.ok(html.includes(`title="Parada en la V${withStop.tyres[1].lap}`));
+  assert.ok(html.includes('class="ty lap"'));
+  // vuelta rápida junto al nombre de quien la hizo, en su fila
+  const row = html.split('<tr').find(tr => tr.includes('fl-tag'));
+  assert.ok(row && row.includes(game.drivers[game.last.fl.di].name));
+  assert.equal(html.split('fl-tag').length, 2, 'solo en una fila');
 });
