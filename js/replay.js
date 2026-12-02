@@ -1,4 +1,4 @@
-import { SAVE_KEY, escapeHtml } from './util.js';
+import { SAVE_KEY, escapeHtml, setRandom } from './util.js';
 import { calendarFor, setCalendar } from './calendar.js';
 import {
   calendarLabel,
@@ -72,6 +72,17 @@ export function startReplay(record) {
   setCalendar();
   startRace({ record, replay: true });
   window.scrollTo(0, 0);
+}
+
+/** Volver a empezar la repetición que se está viendo, desde la parrilla. */
+export function restartReplay() {
+  if (!replayReturn || !race || !race.replay) return;
+  const record = race.record;
+  stopLoop();
+  setRace(null);
+  setGame(clone(record.start));
+  setCalendar();
+  startRace({ record, replay: true });
 }
 
 /** Salir de la repetición: vuelve la partida de verdad, en la pantalla en que estaba. */
@@ -222,34 +233,78 @@ const slug = text =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-// descarga raceExport() como carrera-<circuito>-<fecha>.json
-export function downloadRaceJson() {
-  if (!race) return;
-  const data = raceExport();
-  const date = race.circuit.date || new Date().toISOString().slice(0, 10);
+/**
+ * Datos de una repetición guardada: se simula entera sin pantalla, con una copia de la partida de
+ * entonces, y después se deja todo como estaba.
+ */
+export function replayExport(record) {
+  const realGame = game;
+  const realRace = race;
+  setGame(clone(record.start));
+  setCalendar();
+  try {
+    startRace({ record, replay: true, headless: true });
+    race.autoPause = false;
+    beginRace();
+    while (!race.finished) {
+      race.paused = false;
+      advanceTo(race.clock + 600, Infinity);
+    }
+    return raceExport();
+  } finally {
+    setRace(realRace);
+    setGame(realGame);
+    setCalendar();
+    setRandom();
+  }
+}
+
+// descarga unos datos como archivo JSON
+function downloadJson(data, fileName) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `carrera-${slug(race.circuit.name)}-${date}.json`;
+  link.download = fileName;
   document.body.appendChild(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** «Descargar datos (JSON)» en «Mis carreras»: carrera-<circuito>-<fecha>.json */
+export function downloadReplayJson(id) {
+  const entry = findReplay(id);
+  if (!entry) return;
+  const data = replayExport(entry.record);
+  const date = data.circuit.date || entry.at.slice(0, 10);
+  downloadJson(data, `carrera-${slug(data.circuit.name)}-${date}.json`);
+}
+
 /* ---------- botones ---------- */
 
-// en resultados y en el fin de la carrera suelta: ver y guardar la repetición de la carrera
-export function replayButtonsHtml() {
+// botón para ver la repetición de la última carrera (si la hay)
+export function viewReplayButtonHtml() {
+  return lastRaceRecord()
+    ? `<button class="btn sm" data-act="replay">▶ Ver repetición</button>`
+    : '';
+}
+
+// botón para guardar la repetición de la última carrera (o aviso de que ya está guardada)
+export function saveReplayButtonHtml() {
   const record = lastRaceRecord();
   if (!record) return '';
-  const saveButton = isReplaySaved(record)
+  return isReplaySaved(record)
     ? `<button class="btn" disabled>Repetición guardada</button>`
     : `<button class="btn" data-act="savereplay">Guardar repetición</button>`;
+}
+
+// en el fin de la carrera suelta: ver y guardar la repetición de la carrera
+export function replayButtonsHtml() {
+  if (!lastRaceRecord()) return '';
   return (
     `<div class="row" style="gap:8px;flex-wrap:wrap">` +
-    `<button class="btn" data-act="replay">▶ Ver repetición</button>${saveButton}</div>`
+    `${viewReplayButtonHtml()}${saveReplayButtonHtml()}</div>`
   );
 }
 
@@ -271,8 +326,10 @@ export function savedReplaysHtml() {
         `<br><span class="muted" style="font-size:13px">${escapeHtml(entry.sub)}` +
         `${entry.winner ? ' · gana ' + escapeHtml(entry.winner) : ''}` +
         ` · guardada el ${formatDate(entry.at.slice(0, 10))}</span></span>` +
-        `<span class="row" style="gap:8px">` +
+        `<span class="row" style="gap:8px;flex-wrap:wrap">` +
         `<button class="btn sm" data-act="viewreplay" data-id="${escapeHtml(entry.id)}">▶ Ver</button>` +
+        `<button class="btn sm" data-act="replayjson" data-id="${escapeHtml(entry.id)}">` +
+        `Descargar datos (JSON)</button>` +
         `<button class="btn sm danger" data-act="delreplay" data-id="${escapeHtml(entry.id)}">` +
         `Borrar</button></span></div>`
     )
