@@ -39,9 +39,9 @@ function moraleRow(change, index, changes) {
   const motivated = isMotivated(changes, index);
   const gaveOne = isMotivated(changes, 1 - index);
   const note = motivated
-    ? ` <span class="muted">(+1 del jefe)</span>`
+    ? ` <span class="muted">(+1)</span>`
     : gaveOne
-      ? ` <span class="muted">(cede 1)</span>`
+      ? ` <span class="muted">(−1)</span>`
       : '';
   const enabled = motivated || canMotivate(changes, index);
   const button = canShowMotivation(changes)
