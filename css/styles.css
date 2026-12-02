@@ -336,12 +336,7 @@ input:focus-visible {
   color: #c084ff;
   white-space: nowrap;
 }
-/* columna «Paradas» de los resultados: número y neumáticos, con la vuelta de cada parada dentro */
-.stops-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
+/* columna «Paradas» de los resultados: neumáticos, con la vuelta de cada parada dentro */
 .tyseq.stints {
   gap: 3px;
 }
@@ -862,20 +857,24 @@ table {
   }
 }
 @media (max-width: 560px) {
-  /* en el móvil todo en una fila: vuelta, clima, Play y velocidades
-     (si sale el Safety Car o la bandera, los avisos se apilan en su hueco) */
+  /* en el móvil, en una fila: vuelta, clima, Play y velocidades
+     (si sale el Safety Car o la bandera, los avisos se apilan en su hueco).
+     Si los botones no caben (en la repetición hay más), pasan a otra fila
+     dentro de la cabecera, alineados a la derecha, sin salirse de la caja */
   .rhead {
     padding: 7px 10px;
     gap: 8px;
     flex-wrap: nowrap;
   }
   .rhead .chips {
-    min-width: 0;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
+    min-width: min-content;
   }
   .rhead .ctl {
-    flex-wrap: nowrap;
-    flex: 0 0 auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
   .rhead .lapc b {
     font-size: 20px;
