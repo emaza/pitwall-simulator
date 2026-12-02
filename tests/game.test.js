@@ -122,14 +122,15 @@ test('motivar: el jefe da 1 punto de lo que ha ganado el compañero', async () =
   changes = await moraleAfterRace([5, 3]);
   motivateDriver(1);
   assert.deepEqual(afters(changes), [4, 4]);
-  motivateDriver(0); // cambia de idea: ahora al otro
-  assert.deepEqual(afters(changes), [6, 2]);
-  motivateDriver(0); // pulsar otra vez deshace
-  assert.deepEqual(afters(changes), [5, 3]);
-  motivateDriver(1);
-  motivateDriver(1);
+  motivateDriver(1); // pulsar otra vez el mismo no hace nada
   motivateDriver(1);
   assert.deepEqual(afters(changes), [4, 4], 'nunca más de 1 punto');
+  motivateDriver(0); // pulsar el otro quita la motivación
+  assert.deepEqual(afters(changes), [5, 3]);
+  motivateDriver(0); // y pulsarlo de nuevo lo motiva a él
+  assert.deepEqual(afters(changes), [6, 2]);
+  motivateDriver(1); // vuelta al reparto de la carrera
+  motivateDriver(1);
   assert.equal(saved().last.morale[1].after, 74, 'se guarda');
 
   // +3 / −2: solo hacia el que ha perdido

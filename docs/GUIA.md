@@ -126,7 +126,7 @@ Si tus dos coches van uno detrás del otro aparece el botón para que el de dela
 
 - **Resultados**: clasificación con salida, puestos ganados, paradas y puntos (25-18-15-12-10-8-6-4-2-1).
 - **Dinero**: patrocinio, premios por puntos (0,2 M€ por punto) y bonus del objetivo, menos 2,2 M€ de operaciones y las reparaciones (1,5 M€ por accidente, 0,6 M€ por avería).
-- **Directiva y moral** de tus pilotos. En campeonato, como jefe de equipo puedes **motivar** a uno de los dos (botón «Motivar»): le das 1 punto de moral que se le quita a su compañero. Solo se puede quitar a un piloto que haya ganado moral en esa carrera, solo se mueve 1 punto y la suma de los dos no cambia. El motivado no pasa de 100, y mientras estés en los resultados puedes quitar la motivación o dársela al otro. Ejemplos:
+- **Directiva y moral** de tus pilotos. En campeonato, como jefe de equipo puedes **motivar** a uno de los dos (botón «Motivar»): le das 1 punto de moral que se le quita a su compañero. Solo se puede quitar a un piloto que haya ganado moral en esa carrera, solo se mueve 1 punto y la suma de los dos no cambia. El motivado no pasa de 100, y mientras estés en los resultados puedes cambiar de idea: pulsar «Motivar» en el otro piloto quita la motivación (vuelve al reparto de la carrera) y pulsarlo de nuevo lo motiva a él; pulsar otra vez en el ya motivado no hace nada. Ejemplos:
 
   | Carrera        | Sin tocar | Motivar a BRE | Motivar a VER |
   | -------------- | --------- | ------------- | ------------- |

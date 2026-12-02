@@ -217,11 +217,16 @@ export function canMotivate(changes, target) {
   return baseMorale(giver) - giver.before >= 1 && baseMorale(receiver) < MORALE_MAX;
 }
 
-// el jefe de equipo motiva al piloto `target` con 1 punto del compañero; si ya lo estaba, se deshace
+/**
+ * Botón «Motivar» del piloto `target`: si no hay nadie motivado, lo motiva con 1 punto del compañero;
+ * si el motivado es el compañero, quita esa motivación (vuelve al reparto de la carrera);
+ * si ya está motivado, no hace nada.
+ */
 export function motivateDriver(target) {
   const changes = game.last && game.last.morale;
   if (game.phase !== 'results' || !changes || changes.length !== 2) return;
-  const undo = isMotivated(changes, target);
+  if (isMotivated(changes, target)) return;
+  const undo = isMotivated(changes, 1 - target);
   if (!undo && !canMotivate(changes, target)) return;
   changes.forEach(change => {
     change.base ??= change.after;

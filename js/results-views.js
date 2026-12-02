@@ -43,11 +43,17 @@ function moraleRow(change, index, changes) {
     : gaveOne
       ? ` <span class="muted">(−1)</span>`
       : '';
-  const enabled = motivated || canMotivate(changes, index);
+  // si el motivado es el compañero, este botón quita su motivación; pulsar el propio no hace nada
+  const enabled = gaveOne || canMotivate(changes, index);
+  const title = motivated
+    ? 'Motivado'
+    : gaveOne
+      ? 'Quitar la motivación del compañero'
+      : 'Darle 1 punto de moral de su compañero';
   const button = canShowMotivation(changes)
     ? `<button class="btn sm${motivated ? ' on' : ''}" data-act="motivate" data-j="${index}"` +
       `${enabled ? '' : ' disabled'}` +
-      ` title="${motivated ? 'Quitar la motivación' : 'Darle 1 punto de moral de su compañero'}">` +
+      ` title="${title}">` +
       `Motivar</button>`
     : '';
   return (

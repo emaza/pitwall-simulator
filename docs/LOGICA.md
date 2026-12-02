@@ -215,7 +215,7 @@ Limitada entre 3 % y 92 %. `ventaja` es cuánto antes habría acabado la vuelta.
   - si acaba: `clamp((posición_esperada − posición) × 0,8, −5, 6)`, con posición esperada = puesto del coche × 2 + 3;
   - ±2 por ganar o perder contra el compañero;
   - límites 40–100. Ceder posición por orden de equipo: −5;
-  - motivación del jefe de equipo (solo campeonato, en la pantalla de resultados): 1 punto pasa a un piloto desde su compañero si el compañero ha ganado ≥ 1 en esa carrera y el motivado no pasa de 100. Como mucho 1 punto y hacia uno de los dos; se puede deshacer o cambiar. La suma no cambia (`last.morale[].base` guarda la moral antes de motivar).
+  - motivación del jefe de equipo (solo campeonato, en la pantalla de resultados): 1 punto pasa a un piloto desde su compañero si el compañero ha ganado ≥ 1 en esa carrera y el motivado no pasa de 100. Como mucho 1 punto y hacia uno de los dos; pulsar el botón del compañero del motivado deshace la motivación (y pulsarlo otra vez lo motiva a él); pulsar el del ya motivado no hace nada. La suma no cambia (`last.morale[].base` guarda la moral antes de motivar).
 - **Desarrollo**:
   - Evolución: `3,4 × f` M€, +1–3 (fiabilidad +2–5), se monta en este GP.
   - Paquete mayor: `8,6 × f` M€, +3–7 (fiabilidad +5–10), llega 2 carreras después; 15 % de fallo (+0–1).
