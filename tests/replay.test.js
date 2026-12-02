@@ -307,6 +307,12 @@ test('repetición: reiniciar vuelve a la parrilla y finalizar vuelve a los resul
     results.indexOf('data-act="replay"') < results.indexOf('<table'),
     '«Ver repetición» en la cabecera del resultado final'
   );
+  assert.ok(
+    results.indexOf('data-act="savereplay"') < results.indexOf('<table'),
+    '«Guardar» junto a «Ver repetición»'
+  );
+  actions.savereplay({ textContent: '', disabled: false });
+  assert.ok(viewResults().includes('>Guardada</button>'));
   assert.equal(results.includes('replayjson'), false, 'la descarga solo está en «Mis carreras»');
   startReplay(lastRaceRecord());
   const screen = viewRace();

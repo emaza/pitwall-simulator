@@ -106,7 +106,7 @@ export function viewResults() {
     `<div class="eyebrow">${circuit.place} · Resultado final</div>` +
     `<h2>${circuit.name}</h2></div>` +
     `<div class="row" style="gap:12px;align-items:center;margin-left:auto">` +
-    `${fastestLap}${viewReplayButtonHtml()}</div></div>` +
+    `${fastestLap}${viewReplayButtonHtml()}${saveReplayButtonHtml()}</div></div>` +
     `<div class="scroll"><table class="tbl"><thead><tr>` +
     `<th class="n">Pos</th><th></th><th>Piloto</th>` +
     `<th>Equipo</th><th class="n">Salida</th>` +
@@ -139,7 +139,6 @@ export function viewResults() {
     `<span class="big-n ${last.bd >= 0 ? 'good' : 'bad'}">${signed(last.bd)}${last.bd}</span>` +
     `<span class="muted">de confianza · ahora ${Math.round(game.board)}` +
     ` / 100</span></div>${last.morale.map(moraleRow).join('')}${moraleHint(last.morale)}` +
-    `${saveReplayButtonHtml()}` +
     `<button class="btn primary big" data-act="next">` +
     `${nextStepLabel()}</button></section></div>`
   );

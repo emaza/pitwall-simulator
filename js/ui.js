@@ -452,7 +452,7 @@ export const actions = {
   savereplay: el => {
     const winner = game.last && game.drivers[game.last.res[0].di].code;
     const ok = saveReplay(lastRaceRecord(), winner || null);
-    el.textContent = ok ? 'Repetición guardada' : 'No cabe: borra alguna repetición guardada';
+    el.textContent = ok ? 'Guardada' : 'No cabe: borra alguna en «Mis carreras»';
     el.disabled = ok;
   },
   // borrar una repetición guardada: hay que pulsar dos veces

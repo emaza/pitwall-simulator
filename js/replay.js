@@ -295,8 +295,9 @@ export function saveReplayButtonHtml() {
   const record = lastRaceRecord();
   if (!record) return '';
   return isReplaySaved(record)
-    ? `<button class="btn" disabled>Repetición guardada</button>`
-    : `<button class="btn" data-act="savereplay">Guardar repetición</button>`;
+    ? `<button class="btn sm" disabled title="Repetición guardada en «Mis carreras»">Guardada</button>`
+    : `<button class="btn sm" data-act="savereplay" title="Guardar la repetición en «Mis carreras»">` +
+        `Guardar</button>`;
 }
 
 // en el fin de la carrera suelta: ver y guardar la repetición de la carrera
