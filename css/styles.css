@@ -1235,9 +1235,10 @@ table {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* orden de equipo en la tarjeta del piloto que va delante */
-.team-order .btn {
-  width: 100%;
+/* bajo el plan de paradas: «+ Añadir parada» a la izquierda y la orden de equipo a la derecha */
+.plan-actions {
+  justify-content: space-between;
+  gap: 6px;
 }
 .dcard {
   display: grid;
