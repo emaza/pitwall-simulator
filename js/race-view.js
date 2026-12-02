@@ -11,7 +11,6 @@ import {
 } from './race.js';
 import { carState } from './tracks.js';
 import { tyreBadge } from './views.js';
-import { isReplaySaved } from './replay.js';
 /* ---------- interfaz de carrera: torre, tarjetas de tus pilotos, controles y registro ---------- */
 
 // el registro de decisiones solo pinta las más recientes (copiar las copia todas)
@@ -34,29 +33,25 @@ function speedButtons() {
 
 // esqueleto de la pantalla de carrera; refreshUI rellena la torre, los controles y los registros
 export function viewRace() {
-  // en la repetición: aviso y botones para guardarla, descargar sus datos y salir
-  const replayBar = race.replay
-    ? `<div class="row replay-bar" style="gap:8px;flex-wrap:wrap;margin-top:6px">` +
-      `<span class="chip">Repetición</span>` +
-      (isReplaySaved(race.record)
-        ? `<button class="btn sm" disabled>Repetición guardada</button>`
-        : `<button class="btn sm" data-act="savereplay">Guardar repetición</button>`) +
-      `<button class="btn sm" data-act="rjson">Descargar datos (JSON)</button>` +
-      `<button class="btn sm exit-replay" data-act="endreplay">Salir de la repetición</button></div>`
-    : '';
   const title =
     `<div class="rtitle">` +
-    `<div class="eyebrow">${race.replay ? 'Repetición · ' : ''}` +
-    `${escapeHtml(race.circuit.place)} · ${race.totalLaps} vueltas</div>` +
-    `<h2>${escapeHtml(race.circuit.name)}</h2>${replayBar}</div>`;
+    `<div class="eyebrow">${escapeHtml(race.circuit.place)} · ${race.totalLaps} vueltas</div>` +
+    `<h2>${escapeHtml(race.circuit.name)}</h2></div>`;
   const chips =
     `<div class="chips">` +
     `<span class="chip" id="wx">Seco</span>` +
     `<span class="chip sc" id="scchip" hidden>Safety Car</span>` +
     `<span class="chip flag" id="flag" hidden>Bandera a cuadros</span></div>`;
+  // en la repetición: volver a empezarla o terminarla (el campeonato ya está en la barra de arriba)
+  const replayControls =
+    `<span class="lbl replay-lbl">Repetición</span>` +
+    `<button class="btn sm" data-act="restartreplay">↺ Reiniciar</button>` +
+    `<button class="btn sm exit-replay" data-act="endreplay">Finalizar</button>`;
   const controls =
     `<div class="ctl">` +
-    `<button class="btn sm" data-act="sheet" title="Campeonato y datos">Campeonato</button>` +
+    (race.replay
+      ? replayControls
+      : `<button class="btn sm" data-act="sheet" title="Campeonato y datos">Campeonato</button>`) +
     `<button class="btn playbtn primary" id="playbtn" data-act="pause" ` +
     `title="Barra espaciadora" aria-keyshortcuts="Space">▶ Salida</button>`;
   const speeds =

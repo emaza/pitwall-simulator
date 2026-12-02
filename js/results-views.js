@@ -11,7 +11,7 @@ import {
 } from './state.js';
 import { positionChangeHtml } from './sheet.js';
 import { canMotivate, isMotivated } from './results.js';
-import { replayButtonsHtml } from './replay.js';
+import { saveReplayButtonHtml, viewReplayButtonHtml } from './replay.js';
 /* ---------- resultados, fin de temporada y despido ---------- */
 
 // fila de la clasificación final de la carrera
@@ -104,7 +104,9 @@ export function viewResults() {
     `<section class="panel" style="grid-column:1/-1">` +
     `<div class="panel-head"><div>` +
     `<div class="eyebrow">${circuit.place} · Resultado final</div>` +
-    `<h2>${circuit.name}</h2></div>${fastestLap}</div>` +
+    `<h2>${circuit.name}</h2></div>` +
+    `<div class="row" style="gap:12px;align-items:center;margin-left:auto">` +
+    `${fastestLap}${viewReplayButtonHtml()}</div></div>` +
     `<div class="scroll"><table class="tbl"><thead><tr>` +
     `<th class="n">Pos</th><th></th><th>Piloto</th>` +
     `<th>Equipo</th><th class="n">Salida</th>` +
@@ -137,7 +139,7 @@ export function viewResults() {
     `<span class="big-n ${last.bd >= 0 ? 'good' : 'bad'}">${signed(last.bd)}${last.bd}</span>` +
     `<span class="muted">de confianza · ahora ${Math.round(game.board)}` +
     ` / 100</span></div>${last.morale.map(moraleRow).join('')}${moraleHint(last.morale)}` +
-    `${replayButtonsHtml()}` +
+    `${saveReplayButtonHtml()}` +
     `<button class="btn primary big" data-act="next">` +
     `${nextStepLabel()}</button></section></div>`
   );

@@ -26,12 +26,15 @@ import {
   exitReplay,
   lastRaceRecord,
   raceExport,
+  replayExport,
   resumeRace,
   saveReplay,
   savedReplays,
   startReplay,
 } from '../js/replay.js';
 import { actions, shouldWarnBeforeLeaving } from '../js/ui.js';
+import { viewResults } from '../js/results-views.js';
+import { viewRace } from '../js/race-view.js';
 import { seeded } from './helpers/seed.js';
 
 const RACE_SEED = 424242;
@@ -272,4 +275,52 @@ test('aviso antes de salir: solo si se perdería algo', () => {
   exitReplay();
   weekendReady({ type: 'single', track: 'mc-1929' });
   assert.equal(shouldWarnBeforeLeaving(), true, 'carrera suelta: no se guarda');
+});
+
+test('mis carreras: los datos de una repetición guardada salen sin verla y sin tocar la partida', () => {
+  weekendReady();
+  playLive();
+  const live = snapshot();
+  processResults();
+  const record = lastRaceRecord();
+  saveReplay(record, null);
+  const realGame = game;
+  const before = JSON.stringify(game);
+  const data = clone(replayExport(savedReplays()[0].record));
+  assert.equal(game, realGame);
+  assert.equal(JSON.stringify(game), before, 'la partida no cambia');
+  assert.equal(race, null);
+  assert.equal(data.complete, true);
+  assert.deepEqual(
+    data.result.map(entry => entry.driver),
+    live.result.map(entry => entry[0])
+  );
+  assert.equal(data.decisions.length, live.decisions.length);
+});
+
+test('repetición: reiniciar vuelve a la parrilla y finalizar vuelve a los resultados', () => {
+  weekendReady();
+  playLive();
+  processResults();
+  const results = viewResults();
+  assert.ok(
+    results.indexOf('data-act="replay"') < results.indexOf('<table'),
+    '«Ver repetición» en la cabecera del resultado final'
+  );
+  assert.equal(results.includes('replayjson'), false, 'la descarga solo está en «Mis carreras»');
+  startReplay(lastRaceRecord());
+  const screen = viewRace();
+  assert.ok(screen.includes('data-act="restartreplay"') && screen.includes('data-act="endreplay"'));
+  assert.equal(screen.includes('data-act="sheet"'), false, 'sin el Campeonato duplicado');
+  assert.equal(screen.includes('savereplay') || screen.includes('replayjson'), false);
+  beginRace();
+  runUntil(1500, () => 30);
+  assert.ok(race.lap > 3);
+  actions.restartreplay();
+  assert.ok(race.replay);
+  assert.equal(race.started, false);
+  assert.equal(race.lap, 0);
+  actions.endreplay();
+  assert.equal(game.phase, 'results');
+  assert.equal(race, null);
 });
