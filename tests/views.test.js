@@ -148,3 +148,16 @@ test('fin de semana: desde la estrategia se consultan los libres y la clasificac
   render();
   assert.equal(game.phase, 'quali');
 });
+
+test('«Nueva partida» siempre muestra las tres opciones, aunque antes se eligiera una', () => {
+  store.clear();
+  actions.choose();
+  actions.modetab({ dataset: { v: 'seasons' } });
+  assert.ok(viewMode().includes('data-kind="classic"'));
+  // al inicio desde el menú y otra vez «Nueva partida»
+  actions.intro();
+  actions.choose();
+  const html = viewMode();
+  assert.equal((html.match(/data-act="modetab"/g) || []).length, 3);
+  assert.equal(html.includes('data-kind="classic"'), false);
+});

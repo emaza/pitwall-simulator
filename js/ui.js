@@ -182,9 +182,11 @@ export const actions = {
     render();
     window.scrollTo(0, 0);
   },
+  // «Nueva partida»: siempre empieza en las tres opciones (temporadas, carreras sueltas, mis carreras)
   choose: () => {
     stopLoop();
     setRace(null);
+    setModeTab(null);
     setGame({ phase: 'mode' });
     render();
     window.scrollTo(0, 0);
