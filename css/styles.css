@@ -162,6 +162,15 @@ input:focus-visible {
 .btn.primary:hover:not([disabled]) {
   filter: brightness(1.1);
 }
+/* salir de la repetición: en rojo para que se vea bien */
+.btn.exit-replay {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
+.btn.exit-replay:hover:not([disabled]) {
+  filter: brightness(1.1);
+}
 .btn.big {
   font-size: 18px;
   padding: 15px 22px;

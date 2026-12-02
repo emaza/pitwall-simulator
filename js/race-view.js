@@ -42,7 +42,7 @@ export function viewRace() {
         ? `<button class="btn sm" disabled>Repetición guardada</button>`
         : `<button class="btn sm" data-act="savereplay">Guardar repetición</button>`) +
       `<button class="btn sm" data-act="rjson">Descargar datos (JSON)</button>` +
-      `<button class="btn sm" data-act="endreplay">Salir de la repetición</button></div>`
+      `<button class="btn sm exit-replay" data-act="endreplay">Salir de la repetición</button></div>`
     : '';
   const title =
     `<div class="rtitle">` +
@@ -408,7 +408,7 @@ export function renderOverlay() {
       `<div class="overlay"><div class="box">` +
       `<div class="eyebrow">Bandera a cuadros</div>` +
       `<div class="podium">${podium}</div>` +
-      `<button class="btn primary big" data-act="results">` +
+      `<button class="btn big ${race.replay ? 'exit-replay' : 'primary'}" data-act="results">` +
       `${race.replay ? 'Salir de la repetición' : 'Ver resultados'}</button></div></div>`;
   }
   $('#overlay').innerHTML = overlay;
