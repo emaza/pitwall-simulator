@@ -24,6 +24,8 @@
 }
 html,
 body {
+  /* sin «tirar para recargar» en el móvil: es fácil recargar sin querer en plena carrera */
+  overscroll-behavior-y: none;
   background: var(--bg);
   color: var(--fg);
 }

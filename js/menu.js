@@ -34,6 +34,8 @@ const soundIcon = () => (isAnySoundOn() ? '🔊' : '🔇');
 
 // en plena carrera, salir la cancela; en cualquier otro momento la partida queda guardada
 function exitButton() {
+  if (race && race.replay)
+    return '<button class="btn sm" data-act="exit">✕ Salir de la repetición</button>';
   const losesRace = game.phase === 'race' && race && race.started && !race.finished;
   if (losesRace)
     return (
