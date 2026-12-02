@@ -135,7 +135,8 @@ export function processResults() {
     driver.morale = Math.round(
       clamp(driver.morale + moraleChange(entry, teammate), MORALE_MIN, MORALE_MAX)
     );
-    return { di: entry.di, before, after: driver.morale };
+    // base: la moral que le ha dado la carrera, antes de pasar puntos al compañero
+    return { di: entry.di, before, base: driver.morale, after: driver.morale };
   });
   // la moral de los pilotos rivales varía un poco al azar
   game.drivers.forEach((driver, driverIndex) => {
@@ -193,6 +194,51 @@ export function processResults() {
   save();
   render();
   window.scrollTo(0, 0);
+}
+
+const baseMorale = change => change.base ?? change.after;
+
+/** ¿Está motivado por el jefe de equipo el piloto `index` (0 o 1 en game.last.morale)? */
+export function isMotivated(changes, index) {
+  const change = changes && changes[index];
+  return !!change && change.after > baseMorale(change);
+}
+
+/**
+ * ¿Puede el jefe de equipo motivar al piloto `target` (0 o 1 en game.last.morale)?
+ * Le da 1 punto de moral que se le quita a su compañero, y solo si el compañero ha ganado
+ * moral en la carrera. No hay motivación en carrera suelta ni por encima del máximo.
+ */
+export function canMotivate(changes, target) {
+  if (game.mode === 'single' || !changes || changes.length !== 2) return false;
+  const receiver = changes[target];
+  const giver = changes[1 - target];
+  if (!receiver || !giver) return false;
+  return baseMorale(giver) - giver.before >= 1 && baseMorale(receiver) < MORALE_MAX;
+}
+
+/**
+ * Botón «Motivar» del piloto `target`: si no hay nadie motivado, lo motiva con 1 punto del compañero;
+ * si el motivado es el compañero, quita esa motivación (vuelve al reparto de la carrera);
+ * si ya está motivado, no hace nada.
+ */
+export function motivateDriver(target) {
+  const changes = game.last && game.last.morale;
+  if (game.phase !== 'results' || !changes || changes.length !== 2) return;
+  if (isMotivated(changes, target)) return;
+  const undo = isMotivated(changes, 1 - target);
+  if (!undo && !canMotivate(changes, target)) return;
+  changes.forEach(change => {
+    change.base ??= change.after;
+    change.after = change.base;
+  });
+  if (!undo) {
+    changes[target].after++;
+    changes[1 - target].after--;
+  }
+  changes.forEach(change => (game.drivers[change.di].morale = change.after));
+  save();
+  render();
 }
 
 // después de los resultados: siguiente carrera, fin de temporada o despido

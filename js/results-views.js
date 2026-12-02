@@ -10,6 +10,7 @@ import {
   standingsTeams,
 } from './state.js';
 import { positionChangeHtml } from './sheet.js';
+import { canMotivate, isMotivated } from './results.js';
 /* ---------- resultados, fin de temporada y despido ---------- */
 
 // fila de la clasificación final de la carrera
@@ -29,16 +30,50 @@ function resultRow(entry) {
   );
 }
 
-// cambio de moral de uno de tus pilotos
-function moraleRow(change) {
+// el jefe de equipo puede motivar a alguno de los dos (o ya ha motivado a uno)
+const canShowMotivation = changes =>
+  [0, 1].some(index => canMotivate(changes, index) || isMotivated(changes, index));
+
+// cambio de moral de uno de tus pilotos, con el botón para motivarlo
+function moraleRow(change, index, changes) {
+  const motivated = isMotivated(changes, index);
+  const gaveOne = isMotivated(changes, 1 - index);
+  const note = motivated
+    ? ` <span class="muted">(+1)</span>`
+    : gaveOne
+      ? ` <span class="muted">(−1)</span>`
+      : '';
+  // si el motivado es el compañero, este botón quita su motivación; pulsar el propio no hace nada
+  const enabled = gaveOne || canMotivate(changes, index);
+  const title = motivated
+    ? 'Motivado'
+    : gaveOne
+      ? 'Quitar la motivación del compañero'
+      : 'Darle 1 punto de moral de su compañero';
+  const button = canShowMotivation(changes)
+    ? `<button class="btn sm${motivated ? ' on' : ''}" data-act="motivate" data-j="${index}"` +
+      `${enabled ? '' : ' disabled'}` +
+      ` title="${title}">` +
+      `Motivar</button>`
+    : '';
   return (
-    `<div class="row" style="justify-content:space-between">` +
+    `<div class="row" style="justify-content:space-between;gap:8px">` +
     `<span>` +
     `<b>${game.drivers[change.di].code}</b> <span class="muted">moral</span></span>` +
+    `<span class="row" style="gap:10px">` +
     `<span class="mono">${change.before} → ` +
     `<b class="${change.after >= change.before ? 'good' : 'bad'}">` +
-    `${change.after}</b></span></div>`
+    `${change.after}</b>${note}</span>${button}</span></div>`
   );
+}
+
+// ayuda de la motivación, solo si se puede usar
+function moraleHint(changes) {
+  return canShowMotivation(changes)
+    ? `<p class="muted" style="font-size:13px;margin:0">` +
+        `Como jefe de equipo puedes motivar a un piloto con 1 punto de moral ` +
+        `de los que ha ganado su compañero.</p>`
+    : '';
 }
 
 // texto del botón para seguir tras los resultados
@@ -100,7 +135,7 @@ export function viewResults() {
     `<div class="row" style="align-items:baseline;gap:12px">` +
     `<span class="big-n ${last.bd >= 0 ? 'good' : 'bad'}">${signed(last.bd)}${last.bd}</span>` +
     `<span class="muted">de confianza · ahora ${Math.round(game.board)}` +
-    ` / 100</span></div>${last.morale.map(moraleRow).join('')}` +
+    ` / 100</span></div>${last.morale.map(moraleRow).join('')}${moraleHint(last.morale)}` +
     `<button class="btn primary big" data-act="next">` +
     `${nextStepLabel()}</button></section></div>`
   );

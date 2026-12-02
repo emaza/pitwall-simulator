@@ -23,7 +23,7 @@ import {
   radio,
   startRace,
 } from './race.js';
-import { afterResults, newSeason, processResults } from './results.js';
+import { afterResults, motivateDriver, newSeason, processResults } from './results.js';
 import { drawStatic, startLoop, stopLoop } from './tracks.js';
 import {
   hasSaved,
@@ -411,5 +411,7 @@ export const actions = {
     if (race && race.finished) processResults();
   },
   next: () => afterResults(),
+  // tras la carrera, el jefe de equipo motiva a un piloto con 1 punto de moral de su compañero
+  motivate: el => motivateDriver(Number(el.dataset.j)),
   newseason: () => newSeason(),
 };
