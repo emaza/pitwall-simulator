@@ -1605,9 +1605,62 @@ details.spoil summary {
   color: var(--amber);
 }
 /* «Nueva partida»: pestañas y buscador de carreras sueltas */
-.mtabs .btn {
-  flex: 1 1 0;
-  min-width: max-content;
+/* tres tarjetas (temporadas, carreras sueltas, mis carreras): logotipo y nombre
+   con la letra de la portada, la segunda palabra en contorno como «Boxes» */
+.mpicks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.mpick {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 28px 12px 26px;
+  color: var(--fg);
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(255, 255, 255, 0.07), transparent 65%), var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
+}
+.mpick:hover {
+  transform: translateY(-3px);
+  border-color: var(--muted);
+}
+.mpick:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+.mpick img {
+  display: block;
+  width: min(100%, 150px);
+  height: auto;
+}
+.mpick-title {
+  font: 800 clamp(17px, 3.2vw, 30px) / 0.98 var(--display);
+  text-transform: uppercase;
+  text-align: center;
+}
+.mpick-title span {
+  display: block;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--fg);
+}
+.mpick-count {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font: 700 12px/1 var(--mono);
+  color: var(--bg);
+  background: var(--fg);
+  border-radius: 999px;
+  padding: 4px 8px;
 }
 .search {
   width: 100%;
@@ -1626,8 +1679,27 @@ details.spoil summary {
   color: var(--dim);
 }
 @media (max-width: 560px) {
-  .mtabs .btn {
-    flex-basis: 100%;
+  /* en el móvil, una debajo de otra y más grandes: logotipo a la izquierda y nombre a la derecha */
+  .mpicks {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .mpick {
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 20px;
+  }
+  .mpick img {
+    width: clamp(84px, 30vw, 120px);
+  }
+  .mpick-title {
+    font-size: clamp(24px, 8.5vw, 32px);
+    text-align: left;
+  }
+  .mpick-title span {
+    -webkit-text-stroke-width: 1.2px;
   }
 }
 .mgrid {

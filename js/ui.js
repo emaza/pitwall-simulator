@@ -195,9 +195,17 @@ export const actions = {
     render();
     window.scrollTo(0, 0);
   },
+  // «Nueva partida»: al elegir una de las tres tarjetas se ve solo su contenido
   modetab: el => {
     setModeTab(el.dataset.v);
     render();
+    window.scrollTo(0, 0);
+  },
+  // «Volver» con una opción elegida: de nuevo las tres tarjetas
+  modeback: () => {
+    setModeTab(null);
+    render();
+    window.scrollTo(0, 0);
   },
   pickmode: el => {
     setGame({ phase: 'teams', pending: pendingGameFor(el) });

@@ -340,15 +340,17 @@ function savedGameNotice() {
 
 /* ---------- pantalla «Nueva partida»: tres pestañas ---------- */
 
+// [clave, primera palabra, segunda palabra, logotipo en img/nueva-partida/]
 const MODE_TABS = [
-  ['seasons', 'Temporadas completas'],
-  ['single', 'Carreras sueltas'],
-  ['mine', 'Mis carreras'],
+  ['seasons', 'Temporadas', 'completas', 'temporadas'],
+  ['single', 'Carreras', 'sueltas', 'sueltas'],
+  ['mine', 'Mis', 'carreras', 'mis-carreras'],
 ];
-// pestaña elegida (se conserva al volver, por ejemplo, de ver una repetición)
-let modeTab = 'seasons';
+// opción elegida: null muestra las tres tarjetas; con una elegida se ve solo su contenido
+// (se conserva al volver, por ejemplo, de ver una repetición)
+let modeTab = null;
 export function setModeTab(tab) {
-  if (MODE_TABS.some(([key]) => key === tab)) modeTab = tab;
+  modeTab = MODE_TABS.some(([key]) => key === tab) ? tab : null;
 }
 
 // temporadas: la clásica y después los años, del más antiguo al más reciente
@@ -395,24 +397,30 @@ function mineTab() {
 }
 
 export function viewMode() {
+  const chosen = MODE_TABS.find(([key]) => key === modeTab);
+  // «Volver»: con una opción elegida vuelve a las tres tarjetas; si no, al inicio
   const header =
     `<div class="row" style="justify-content:space-between">` +
     `<div><div class="eyebrow">Nueva partida</div>` +
-    `<h2>¿Qué quieres correr?</h2></div>` +
-    `<button class="btn sm" data-act="intro">Volver</button></div>`;
+    `<h2>${chosen ? `${chosen[1]} ${chosen[2]}` : '¿Qué quieres correr?'}</h2></div>` +
+    `<button class="btn sm" data-act="${chosen ? 'modeback' : 'intro'}">Volver</button></div>`;
   const replayCount = savedReplays().length;
-  const tabs = MODE_TABS.map(
-    ([key, label]) =>
-      `<button class="btn ${key === modeTab ? 'on' : ''}" data-act="modetab" data-v="${key}" ` +
-      `aria-pressed="${key === modeTab}">` +
-      `${label}${key === 'mine' && replayCount ? ` (${replayCount})` : ''}</button>`
+  // tres tarjetas con su logotipo y el nombre con la letra de la portada (2.ª palabra en contorno)
+  const cards = MODE_TABS.map(
+    ([key, first, second, logo]) =>
+      `<button class="mpick" data-act="modetab" data-v="${key}">` +
+      `<img src="img/nueva-partida/${logo}.webp" alt="" width="240" height="240">` +
+      `<span class="mpick-title">${first}<span>${second}</span></span>` +
+      `${key === 'mine' && replayCount ? `<span class="mpick-count">${replayCount}</span>` : ''}` +
+      `</button>`
   ).join('');
-  const content = { seasons: seasonsTab, single: singleTab, mine: mineTab }[modeTab]();
+  const body = chosen
+    ? `<div class="stack" id="modecontent">` +
+      `${{ seasons: seasonsTab, single: singleTab, mine: mineTab }[modeTab]()}</div>`
+    : `<div class="mpicks" role="group" aria-label="Qué correr">${cards}</div>`;
   return (
     `<main class="wrap gut stack">${header}` +
-    `${hasSaved() ? savedGameNotice() : ''}` +
-    `<div class="seg mtabs" role="group" aria-label="Qué correr">${tabs}</div>` +
-    `<div class="stack">${content}</div>` +
+    `${hasSaved() ? savedGameNotice() : ''}${body}` +
     `<p class="muted" style="font-size:12px">Calendarios: F1DB (CC BY 4.0). ` +
     `Tiempo real: OpenF1 (estación del circuito) y Open-Meteo.com (CC BY 4.0). ` +
     `Trazados: f1-circuits de Tomislav Bacinger (MIT). ` +
