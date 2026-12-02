@@ -195,14 +195,17 @@ export const actions = {
     render();
     window.scrollTo(0, 0);
   },
-  // «Nueva partida»: elegir una de las tres tarjetas; su contenido aparece debajo
+  // «Nueva partida»: al elegir una de las tres tarjetas se ve solo su contenido
   modetab: el => {
     setModeTab(el.dataset.v);
     render();
-    // si el contenido queda por debajo de la pantalla (en el móvil), se baja hasta él
-    const content = document.getElementById('modecontent');
-    if (content && content.getBoundingClientRect().top > window.innerHeight - 120)
-      content.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.scrollTo(0, 0);
+  },
+  // «Volver» con una opción elegida: de nuevo las tres tarjetas
+  modeback: () => {
+    setModeTab(null);
+    render();
+    window.scrollTo(0, 0);
   },
   pickmode: el => {
     setGame({ phase: 'teams', pending: pendingGameFor(el) });

@@ -1605,53 +1605,57 @@ details.spoil summary {
   color: var(--amber);
 }
 /* «Nueva partida»: pestañas y buscador de carreras sueltas */
-/* tres tarjetas con imagen (temporadas, carreras sueltas, mis carreras) */
+/* tres tarjetas (temporadas, carreras sueltas, mis carreras): logotipo y nombre
+   con la letra de la portada, la segunda palabra en contorno como «Boxes» */
 .mpicks {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
-  max-width: 660px;
 }
 .mpick {
   position: relative;
-  padding: 0;
-  border: 0;
-  background: none;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 28px 12px 26px;
+  color: var(--fg);
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(255, 255, 255, 0.07), transparent 65%), var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
   cursor: pointer;
-  border-radius: 4% / 2.5%;
   transition:
     transform 0.15s,
-    opacity 0.15s,
-    box-shadow 0.15s;
-}
-.mpick img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: inherit;
+    border-color 0.15s;
 }
 .mpick:hover {
   transform: translateY(-3px);
+  border-color: var(--muted);
 }
 .mpick:focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: 3px;
 }
-.mpicks.has-on .mpick:not(.on) {
-  opacity: 0.5;
+.mpick img {
+  display: block;
+  width: min(100%, 150px);
+  height: auto;
 }
-.mpicks.has-on .mpick:not(.on):hover {
-  opacity: 0.8;
+.mpick-title {
+  font: 800 clamp(17px, 3.2vw, 30px) / 0.98 var(--display);
+  text-transform: uppercase;
+  text-align: center;
 }
-.mpick.on {
-  box-shadow:
-    0 0 0 2px var(--fg),
-    0 0 22px rgba(255, 255, 255, 0.18);
+.mpick-title span {
+  display: block;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--fg);
 }
 .mpick-count {
   position: absolute;
-  top: 6%;
-  right: 8%;
+  top: 10px;
+  right: 10px;
   font: 700 12px/1 var(--mono);
   color: var(--bg);
   background: var(--fg);
@@ -1677,6 +1681,10 @@ details.spoil summary {
 @media (max-width: 560px) {
   .mpicks {
     gap: 8px;
+  }
+  .mpick {
+    padding: 18px 6px 16px;
+    gap: 10px;
   }
 }
 .mgrid {
