@@ -352,6 +352,7 @@ test('orden de equipo: el botón va en la tarjeta del piloto de delante', () => 
   // separados: no hay orden de equipo
   const apart = [firstEntry, ...others.slice(0, 2), secondEntry, ...others.slice(2)];
   assert.equal(teamOrderCars(apart), null);
+});
 
 test('resultados: neumáticos de cada piloto con la vuelta de cada parada', () => {
   weekendReady();
