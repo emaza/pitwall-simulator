@@ -17,6 +17,7 @@ import { SPEEDS } from './race.js';
 import { SHEET, closeSheet } from './sheet.js';
 import { updateRaceHeader } from './race-view.js';
 import { actions, render } from './ui.js';
+import { filterTracks } from './views.js';
 /* ---------- mini menú desplegable: sonido + salir ---------- */
 
 // menú abierto: { el: el menú, btn: el botón que lo abrió }, o null
@@ -241,6 +242,11 @@ document.addEventListener('keyup', event => {
 
 // deslizador de carga aerodinámica de cada piloto en los libres (setup0 y setup1)
 document.addEventListener('input', event => {
+  // buscador de carreras sueltas en «Nueva partida»
+  if (event.target.id === 'trackq') {
+    filterTracks(event.target.value);
+    return;
+  }
   const setupMatch = /^setup([01])$/.exec(event.target.id || '');
   if (setupMatch && game.weekend) {
     const slot = Number(setupMatch[1]);

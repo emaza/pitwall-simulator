@@ -14,19 +14,65 @@ import { wetLabel } from './race-view.js';
 /* ---------- fin de semana: libres, clasificación y estrategia ---------- */
 
 const WEEKEND_STEPS = ['Libres', 'Clasificación', 'Estrategia', 'Carrera'];
+const STEP_PHASES = ['practice', 'quali', 'strategy', 'race'];
+const STEP_RETURN = { quali: 'Volver a la clasificación', strategy: 'Volver a la estrategia' };
+const PEEK_TITLES = { practice: 'así fueron los libres', quali: 'así quedó la clasificación' };
 
-// pasos del fin de semana, con el actual marcado y los anteriores como hechos
-export function weekendSteps(current) {
-  const currentIndex = WEEKEND_STEPS.indexOf(current);
-  const stepClass = index => {
-    if (index === currentIndex) return 'on';
-    if (index < currentIndex) return 'done';
-    return '';
-  };
-  const steps = WEEKEND_STEPS.map(
-    (step, index) => `<span class="${stepClass(index)}">${step}</span>`
-  ).join('');
+/*
+ * Consulta de un paso ya hecho del fin de semana (antes de la carrera): desde la clasificación se
+ * pueden ver los libres; desde la estrategia, los libres y la clasificación. Solo se mira: no cambia nada.
+ */
+let weekendPeek = null;
+export function setWeekendPeek(phase) {
+  weekendPeek = phase || null;
+}
+// ¿se puede consultar ese paso desde la fase actual?
+const canPeek = phase =>
+  ['quali', 'strategy'].includes(game.phase) &&
+  STEP_PHASES.indexOf(phase) >= 0 &&
+  STEP_PHASES.indexOf(phase) < STEP_PHASES.indexOf(game.phase);
+
+/** Vista del paso que se está consultando, o null si no se consulta ninguno (y se olvida si ya no vale). */
+export function weekendPeekView() {
+  if (!weekendPeek) return null;
+  if (!canPeek(weekendPeek) || !game.weekend) {
+    weekendPeek = null;
+    return null;
+  }
+  return weekendPeek === 'practice'
+    ? viewPractice({ readOnly: true })
+    : viewQuali({ readOnly: true });
+}
+
+/**
+ * Pasos del fin de semana: el que se ve, marcado; los ya hechos se pueden pulsar para consultarlos
+ * y, si se está consultando uno, el actual se pulsa para volver.
+ */
+export function weekendSteps(shown) {
+  const shownIndex = WEEKEND_STEPS.indexOf(shown);
+  const currentIndex = STEP_PHASES.indexOf(game.phase);
+  const steps = WEEKEND_STEPS.map((step, index) => {
+    if (index === shownIndex) return `<span class="on">${step}</span>`;
+    if (index < currentIndex && canPeek(STEP_PHASES[index]))
+      return (
+        `<button class="done" data-act="peek" data-v="${STEP_PHASES[index]}" ` +
+        `title="Ver cómo fueron">${step}</button>`
+      );
+    if (index === currentIndex)
+      return `<button class="cur" data-act="peek" data-v="" title="${STEP_RETURN[game.phase] || ''}">${step}</button>`;
+    return `<span class="${index < currentIndex ? 'done' : ''}">${step}</span>`;
+  }).join('');
   return `<div class="steps">${steps}</div>`;
+}
+
+// aviso de la consulta, con el botón para volver al paso en que estás
+function peekNotice(phase) {
+  return (
+    `<div class="notice row peek" style="justify-content:space-between;gap:10px;flex-wrap:wrap">` +
+    `<span>Solo consulta: ${PEEK_TITLES[phase]}. No se puede cambiar nada.</span>` +
+    `<button class="btn sm primary" data-act="peek" data-v="">` +
+    `${STEP_RETURN[game.phase]}</button></div>`
+  );
 }
 
 // los dos pilotos del jugador
@@ -73,7 +119,7 @@ function tyreLifeEstimates(weekend) {
 }
 
 // control de carga aerodinámica de un piloto
-function setupSlider(weekend, driver, slot) {
+function setupSlider(weekend, driver, slot, readOnly = false) {
   const header =
     `<div class="row" style="justify-content:space-between;align-items:baseline">` +
     `<span class="lbl">${driver.code} · ${escapeHtml(driver.name)}</span>` +
@@ -81,7 +127,7 @@ function setupSlider(weekend, driver, slot) {
     `${ensureWeekendSetup(weekend).setupD[slot]}</span></div>`;
   return (
     `<div class="slider">${header}<input type="range" id="setup${slot}" ` +
-    `min="1" max="10" step="1" value="${weekend.setupD[slot]}" ` +
+    `min="1" max="10" step="1" value="${weekend.setupD[slot]}" ${readOnly ? 'disabled ' : ''}` +
     `aria-label="Carga aerodinámica de ${escapeHtml(driver.name)}">` +
     `<div class="ends">` +
     `<span>Poca carga · más punta</span>` +
@@ -109,17 +155,18 @@ function practiceRunReport(run, runIndex, drivers) {
   );
 }
 
-export function viewPractice() {
+export function viewPractice({ readOnly = false } = {}) {
   const weekend = game.weekend;
   const circuit = CIRCUITS[weekend.ci];
   const runsLeft = 3 - weekend.runs.length;
   const drivers = myDrivers();
-  const runButtons =
-    `<div class="row">` +
-    `<button class="btn primary" ` +
-    `data-act="run" ${runsLeft <= 0 ? 'disabled' : ''}>Salir a pista · ` +
-    `${runsLeft} ${runsLeft === 1 ? 'tanda' : 'tandas'}</button>` +
-    `<button class="btn" data-act="toquali">Ir a la clasificación</button></div>`;
+  const runButtons = readOnly
+    ? ''
+    : `<div class="row">` +
+      `<button class="btn primary" ` +
+      `data-act="run" ${runsLeft <= 0 ? 'disabled' : ''}>Salir a pista · ` +
+      `${runsLeft} ${runsLeft === 1 ? 'tanda' : 'tandas'}</button>` +
+      `<button class="btn" data-act="toquali">Ir a la clasificación</button></div>`;
   // las tandas, de la más reciente a la primera
   const runReports = weekend.runs.length
     ? weekend.runs
@@ -130,7 +177,7 @@ export function viewPractice() {
       `Tus pilotos te dirán si sobra o falta. ` +
       `Un reglaje fuera de punto cuesta décimas en cada vuelta del fin de semana.</p>`;
   return (
-    `${weekendSteps('Libres')}<div class="wk">` +
+    `${weekendSteps('Libres')}${readOnly ? peekNotice('practice') : ''}<div class="wk">` +
     `<section class="panel stack"><div>` +
     `<div class="eyebrow">${circuit.place}, ` +
     `${escapeHtml(circuit.country)}` +
@@ -145,7 +192,7 @@ export function viewPractice() {
     `<p class="muted" style="font-size:13px">Cada piloto tiene su estilo: a unos ` +
     `les gusta más carga que a otros. ` +
     `Ajusta el coche de cada uno por separado.</p>` +
-    `${drivers.map((driver, slot) => setupSlider(weekend, driver, slot)).join('')}` +
+    `${drivers.map((driver, slot) => setupSlider(weekend, driver, slot, readOnly)).join('')}` +
     `${runButtons}${runReports}</section></div>`
   );
 }
@@ -197,7 +244,7 @@ function riskSelector(weekend, driverIndex, slot) {
   );
 }
 
-export function viewQuali() {
+export function viewQuali({ readOnly = false } = {}) {
   const weekend = game.weekend;
   const circuit = CIRCUITS[weekend.ci];
   const myDriverIndices = teamDrivers(game.player);
@@ -210,9 +257,11 @@ export function viewQuali() {
         game.drivers[driverIndex].code + ' carga ' + ensureWeekendSetup(weekend).setupD[slot]
     )
     .join(' · ');
-  const actionButton = weekend.quali
-    ? `<button class="btn primary big" data-act="tostrat">Preparar la estrategia</button>`
-    : `<button class="btn primary big" data-act="quali">Disputar la clasificación</button>`;
+  const actionButton = readOnly
+    ? ''
+    : weekend.quali
+      ? `<button class="btn primary big" data-act="tostrat">Preparar la estrategia</button>`
+      : `<button class="btn primary big" data-act="quali">Disputar la clasificación</button>`;
   const grid = weekend.quali
     ? `<div class="panel-head"><h3>Parrilla de salida</h3></div>${qualiTable(weekend)}`
     : `<div class="stack"><h3>Parrilla de salida</h3>` +
@@ -220,7 +269,7 @@ export function viewQuali() {
       `Los rivales también han trabajado su reglaje y algunos lo habrán clavado ` +
       `mejor que otros.</p></div>`;
   return (
-    `${weekendSteps('Clasificación')}<div class="wk">` +
+    `${weekendSteps('Clasificación')}${readOnly ? peekNotice('quali') : ''}<div class="wk">` +
     `<section class="panel stack"><div>` +
     `<div class="eyebrow">${circuit.place} · Clasificación</div>` +
     `<h2>Vuelta lanzada</h2></div>` +

@@ -17,7 +17,8 @@ import {
   teamDrivers,
 } from './state.js';
 import { projectCost } from './game.js';
-import { replayButtonsHtml, savedReplaysHtml } from './replay.js';
+import { drawStatic } from './tracks.js';
+import { replayButtonsHtml, savedReplays, savedReplaysHtml } from './replay.js';
 /* ---------- vistas: inicio, nueva partida, equipos y sede ---------- */
 // Cada vista devuelve el HTML de su pantalla como texto; ui.js lo pinta con render().
 
@@ -236,9 +237,8 @@ function yearSeasonCard(year) {
 }
 
 // tarjeta de un circuito para la carrera suelta: el mapa y un botón por cada año en que se corrió
-function circuitCard(trackKey) {
-  const trackInfo = TRACKS[trackKey];
-  const latest = latestAt(trackKey);
+// grandes premios corridos en un circuito, del año más antiguo al más reciente
+function trackRuns(trackKey) {
   const runs = [];
   YEARS.slice()
     .sort((a, b) => a - b)
@@ -247,6 +247,27 @@ function circuitCard(trackKey) {
         if (raceTrack === trackKey) runs.push({ y: year, rd: index + 1, gp: grandPrix });
       })
     );
+  return runs;
+}
+
+// texto en el que busca el buscador: lugar, país, grandes premios y años
+function trackSearchText(trackKey) {
+  const trackInfo = TRACKS[trackKey];
+  const runs = trackRuns(trackKey);
+  return normalizeSearch(
+    [
+      trackInfo.place,
+      trackInfo.country,
+      ...runs.map(run => (GPS[run.gp] || {}).name || ''),
+      ...runs.map(run => run.y),
+    ].join(' ')
+  );
+}
+
+function circuitCard(trackKey) {
+  const trackInfo = TRACKS[trackKey];
+  const latest = latestAt(trackKey);
+  const runs = trackRuns(trackKey);
   // si un año se corrió dos veces allí, se añade el código del gran premio para distinguirlos
   const twiceThatYear = year => runs.filter(run => run.y === year).length > 1;
   const yearButton = run => {
@@ -265,10 +286,43 @@ function circuitCard(trackKey) {
     `<canvas class="trk" data-track="${trackKey}" aria-hidden="true"></canvas>` +
     `<b>${escapeHtml(trackInfo.place)}</b>` +
     `<span class="muted">${escapeHtml(trackInfo.country)}</span></button>`;
+  const searchText = trackSearchText(trackKey);
   return (
-    `<div class="ccard">${mainButton}` +
+    `<div class="ccard" data-search="${escapeHtml(searchText)}"` +
+    `${trackMatches(searchText, trackQuery) ? '' : ' hidden'}>${mainButton}` +
     `<div class="cyears">${runs.map(yearButton).join('')}</div></div>`
   );
+}
+
+/* ---------- buscador de carreras sueltas ---------- */
+
+// en minúsculas y sin tildes, para buscar «japon» y encontrar Japón
+export const normalizeSearch = text =>
+  String(text)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+/** ¿Tiene el texto de una tarjeta todas las palabras buscadas? (sin búsqueda, sí) */
+export function trackMatches(searchText, query) {
+  const words = normalizeSearch(query).split(/\s+/).filter(Boolean);
+  return words.every(word => searchText.includes(word));
+}
+// lo que hay escrito en el buscador (se conserva al cambiar de pestaña)
+let trackQuery = '';
+/** Al escribir en el buscador: oculta las tarjetas que no coinciden, sin repintar la pantalla. */
+export function filterTracks(query) {
+  trackQuery = query;
+  let visible = 0;
+  document.querySelectorAll('.ccard[data-search]').forEach(card => {
+    const wasHidden = card.hidden;
+    card.hidden = !trackMatches(card.dataset.search, query);
+    if (card.hidden) return;
+    visible++;
+    // un mapa pintado mientras estaba oculto no tiene tamaño: se vuelve a pintar
+    if (wasHidden) card.querySelectorAll('canvas.trk').forEach(drawStatic);
+  });
+  const empty = document.getElementById('trackempty');
+  if (empty) empty.hidden = visible > 0;
 }
 
 // aviso en «Nueva partida» si hay una temporada guardada
@@ -284,35 +338,81 @@ function savedGameNotice() {
   );
 }
 
-// pantalla «Nueva partida»: temporadas y carrera suelta
-export function viewMode() {
-  const seasonCards = classicSeasonCard() + YEARS.map(yearSeasonCard).join('');
-  // circuitos ordenados por país y lugar
+/* ---------- pantalla «Nueva partida»: tres pestañas ---------- */
+
+const MODE_TABS = [
+  ['seasons', 'Temporadas completas'],
+  ['single', 'Carreras sueltas'],
+  ['mine', 'Mis carreras'],
+];
+// pestaña elegida (se conserva al volver, por ejemplo, de ver una repetición)
+let modeTab = 'seasons';
+export function setModeTab(tab) {
+  if (MODE_TABS.some(([key]) => key === tab)) modeTab = tab;
+}
+
+// temporadas: la clásica y después los años, del más antiguo al más reciente
+function seasonsTab() {
+  const years = YEARS.slice().sort((a, b) => a - b);
+  return (
+    `<p class="muted" style="font-size:13.5px">El calendario real de cada año, ` +
+    `con sus fechas y circuitos. ` +
+    `Al terminar puedes seguir con la temporada siguiente.</p>` +
+    `<div class="mgrid">${classicSeasonCard()}${years.map(yearSeasonCard).join('')}</div>`
+  );
+}
+
+// carreras sueltas: buscador y tarjetas de circuito, ordenadas por país y lugar
+function singleTab() {
   const trackKeys = Object.keys(TRACKS).sort(
     (a, b) =>
       TRACKS[a].country.localeCompare(TRACKS[b].country, 'es') ||
       TRACKS[a].place.localeCompare(TRACKS[b].place, 'es')
   );
-  const circuitCards = trackKeys.map(circuitCard).join('');
-  const header =
-    `<div class="row" style="justify-content:space-between">` +
-    `<div><div class="eyebrow">Nueva partida</div>` +
-    `<h2>¿Qué quieres correr?</h2></div>` +
-    `<button class="btn sm" data-act="intro">Volver</button></div>`;
+  const cards = trackKeys.map(circuitCard).join('');
+  const anyVisible = trackKeys.some(key => trackMatches(trackSearchText(key), trackQuery));
   return (
-    `<main class="wrap gut stack">${header}` +
-    `${hasSaved() ? savedGameNotice() : ''}${savedReplaysHtml()}<h3>Temporada completa</h3>` +
-    `<p class="muted" style="font-size:13.5px">El calendario real de cada año, ` +
-    `con sus fechas y circuitos. ` +
-    `Al terminar puedes seguir con la temporada siguiente.</p>` +
-    `<div class="mgrid">${seasonCards}</div>` +
-    `<h3 style="margin-top:12px">Carrera suelta</h3>` +
     `<p class="muted" style="font-size:13.5px">Un solo fin de semana ` +
     `(libres, clasificación, estrategia y carrera) en el circuito que elijas. ` +
     `Pulsa un año para correr ese gran premio con sus datos reales (nombre, ` +
     `fecha, vueltas y el tiempo que hizo ese día); pulsando el circuito, el ` +
     `tiempo sale al azar.</p>` +
-    `<div class="cgrid">${circuitCards}</div>` +
+    `<input type="search" id="trackq" class="search" value="${escapeHtml(trackQuery)}" ` +
+    `placeholder="Busca por circuito, país o año" aria-label="Buscar circuito">` +
+    `<p class="muted" id="trackempty"${anyVisible ? ' hidden' : ''}>` +
+    `Ningún circuito coincide con la búsqueda.</p>` +
+    `<div class="cgrid">${cards}</div>`
+  );
+}
+
+// mis carreras: las repeticiones guardadas, de la más reciente a la más antigua
+function mineTab() {
+  return (
+    savedReplaysHtml() ||
+    `<p class="muted">Aún no has guardado ninguna carrera. ` +
+      `Al terminar una, pulsa «Guardar repetición».</p>`
+  );
+}
+
+export function viewMode() {
+  const header =
+    `<div class="row" style="justify-content:space-between">` +
+    `<div><div class="eyebrow">Nueva partida</div>` +
+    `<h2>¿Qué quieres correr?</h2></div>` +
+    `<button class="btn sm" data-act="intro">Volver</button></div>`;
+  const replayCount = savedReplays().length;
+  const tabs = MODE_TABS.map(
+    ([key, label]) =>
+      `<button class="btn ${key === modeTab ? 'on' : ''}" data-act="modetab" data-v="${key}" ` +
+      `aria-pressed="${key === modeTab}">` +
+      `${label}${key === 'mine' && replayCount ? ` (${replayCount})` : ''}</button>`
+  ).join('');
+  const content = { seasons: seasonsTab, single: singleTab, mine: mineTab }[modeTab]();
+  return (
+    `<main class="wrap gut stack">${header}` +
+    `${hasSaved() ? savedGameNotice() : ''}` +
+    `<div class="seg mtabs" role="group" aria-label="Qué correr">${tabs}</div>` +
+    `<div class="stack">${content}</div>` +
     `<p class="muted" style="font-size:12px">Calendarios: F1DB (CC BY 4.0). ` +
     `Tiempo real: OpenF1 (estación del circuito) y Open-Meteo.com (CC BY 4.0). ` +
     `Trazados: f1-circuits de Tomislav Bacinger (MIT). ` +
