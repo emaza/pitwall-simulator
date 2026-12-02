@@ -42,16 +42,15 @@ export function viewRace() {
     `<span class="chip" id="wx">Seco</span>` +
     `<span class="chip sc" id="scchip" hidden>Safety Car</span>` +
     `<span class="chip flag" id="flag" hidden>Bandera a cuadros</span></div>`;
-  // en la repetición: volver a empezarla o terminarla (el campeonato ya está en la barra de arriba)
-  const replayControls =
-    `<span class="lbl replay-lbl">Repetición</span>` +
-    `<button class="btn sm" data-act="restartreplay">↺ Reiniciar</button>` +
-    `<button class="btn sm exit-replay" data-act="endreplay">Finalizar</button>`;
+  // en la repetición: volver a empezarla o terminarla
+  // (el campeonato no va aquí: ya está en la barra de arriba)
+  const replayControls = race.replay
+    ? `<span class="lbl replay-lbl">Repetición</span>` +
+      `<button class="btn sm" data-act="restartreplay">↺ Reiniciar</button>` +
+      `<button class="btn sm exit-replay" data-act="endreplay">Finalizar</button>`
+    : '';
   const controls =
-    `<div class="ctl">` +
-    (race.replay
-      ? replayControls
-      : `<button class="btn sm" data-act="sheet" title="Campeonato y datos">Campeonato</button>`) +
+    `<div class="ctl">${replayControls}` +
     `<button class="btn playbtn primary" id="playbtn" data-act="pause" ` +
     `title="Barra espaciadora" aria-keyshortcuts="Space">▶ Salida</button>`;
   const speeds =
