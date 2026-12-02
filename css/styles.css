@@ -963,7 +963,9 @@ table {
 .lapc b {
   font: 700 30px/1.05 var(--mono);
 }
+/* «/35»: algo más pequeño que la vuelta actual y sin negrita */
 .lapc .lap-total {
+  font-size: 0.7em;
   font-weight: 400;
 }
 .chip {
