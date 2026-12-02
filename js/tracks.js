@@ -5,10 +5,13 @@ import { sndPass, soundLatency } from './sound.js';
 import { race } from './state.js';
 import {
   PIT_LANE,
+  applyDueInputs,
   boxPosition,
   computeLap,
   endRace,
   isSafetyCarVisible,
+  nextScheduledInput,
+  persistRace,
   releaseDueRadio,
   runningCars,
 } from './race.js';
@@ -342,12 +345,18 @@ export function raceLoop(timestamp) {
 
 /**
  * Avanza el reloj de carrera `seconds` segundos. Se detiene en cada fin de vuelta del líder
- * (para calcular la siguiente con computeLap) y en cada mensaje de radio programado.
+ * (para calcular la siguiente con computeLap), en cada mensaje de radio programado y, al repetir
+ * o retomar una carrera, en cada orden registrada.
  */
 export function advance(seconds) {
-  const target = race.clock + seconds;
+  advanceTo(race.clock + seconds);
+}
+
+/** Avanza el reloj hasta el instante exacto `targetClock` (como mucho `maxSteps` paradas). */
+export function advanceTo(targetClock, maxSteps = 80) {
   let guard = 0;
-  while (race.clock < target && !race.paused && guard++ < 80) {
+  applyDueInputs();
+  while (race.clock < targetClock && !race.paused && guard++ < maxSteps) {
     // momento en que el primer coche termina la vuelta calculada
     let nextLapEnd = Infinity;
     if (!race.finished) {
@@ -358,13 +367,18 @@ export function advance(seconds) {
     const nextMessage = race.pendingRadio.length
       ? Math.min(...race.pendingRadio.map(message => message.at))
       : Infinity;
-    race.clock = Math.max(race.clock, Math.min(target, nextLapEnd, nextMessage));
+    const stopAt = Math.min(targetClock, nextLapEnd, nextMessage, nextScheduledInput());
+    race.clock = Math.max(race.clock, stopAt);
     releaseDueRadio();
-    if (!race.finished && race.clock >= nextLapEnd) {
+    const isLapEnd = !race.finished && race.clock >= nextLapEnd;
+    if (isLapEnd) {
       if (race.lap < race.totalLaps) computeLap();
       else endRace();
       race.forceUiUpdate = true;
-    } else if (race.clock >= target) break;
+    }
+    applyDueInputs();
+    if (isLapEnd) persistRace();
+    else if (race.clock >= targetClock) break;
   }
   // se da por terminada 1,5 s después de que cruce la meta el último coche
   if (race.finished && !race.done) {

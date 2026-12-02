@@ -11,6 +11,7 @@ import {
 } from './state.js';
 import { positionChangeHtml } from './sheet.js';
 import { canMotivate, isMotivated } from './results.js';
+import { replayButtonsHtml } from './replay.js';
 /* ---------- resultados, fin de temporada y despido ---------- */
 
 // fila de la clasificación final de la carrera
@@ -136,6 +137,7 @@ export function viewResults() {
     `<span class="big-n ${last.bd >= 0 ? 'good' : 'bad'}">${signed(last.bd)}${last.bd}</span>` +
     `<span class="muted">de confianza · ahora ${Math.round(game.board)}` +
     ` / 100</span></div>${last.morale.map(moraleRow).join('')}${moraleHint(last.morale)}` +
+    `${replayButtonsHtml()}` +
     `<button class="btn primary big" data-act="next">` +
     `${nextStepLabel()}</button></section></div>`
   );

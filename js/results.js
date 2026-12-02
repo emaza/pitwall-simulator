@@ -1,5 +1,5 @@
 import { SEASONS } from './data.js';
-import { clamp, formatLapTime, formatNumber, rand, randInt } from './util.js';
+import { clamp, formatLapTime, formatNumber, rand, randInt, setRandom } from './util.js';
 import { CIRCUITS, setCalendar } from './calendar.js';
 import {
   EXPECTED_POINTS,
@@ -11,6 +11,7 @@ import {
   save,
   setRace,
   standingsTeams,
+  storeRaceRecord,
 } from './state.js';
 import { checkObjective, generateObjective } from './game.js';
 import { classification } from './race.js';
@@ -70,10 +71,12 @@ function moraleChange(entry, teammate) {
 }
 
 /**
- * Cierra la carrera: puntos, dinero, confianza de la directiva, moral de los pilotos y desarrollo de los rivales.
- * Guarda el resumen en game.last y game.history y pasa a la pantalla de resultados.
+ * Cierra la carrera en cuanto se conoce el resultado (lo llama endRace): puntos, dinero, confianza de la
+ * directiva, moral de los pilotos y desarrollo de los rivales. Guarda el resumen en game.last y
+ * game.history y guarda la partida, que ya queda en resultados aunque la pantalla siga en la carrera.
  */
-export function processResults() {
+export function settleRace() {
+  if (!race || race.settled || race.replay) return;
   const weekend = game.weekend;
   const finishOrder = classification();
   const leader = finishOrder[0];
@@ -185,10 +188,30 @@ export function processResults() {
     bd: boardChange,
     morale: moraleChanges,
     fl: fastestLap,
+    seed: race.seed, // para saber si la repetición guardada es de esta carrera
   };
   game.round++;
   game.weekend = null;
   game.objective = game.round < CIRCUITS.length ? generateObjective() : null;
+  race.settled = true;
+  save();
+  if (race.record) {
+    storeRaceRecord({
+      status: 'done',
+      season: game.season,
+      round: game.round - 1,
+      started: true,
+      clock: race.clock,
+      record: race.record,
+    });
+    // la carrera tenía su propio azar; el resto del juego vuelve al de siempre
+    setRandom();
+  }
+}
+
+// «Ver resultados»: la carrera ya está cerrada; se pasa a la pantalla de resultados
+export function processResults() {
+  if (!race.settled) settleRace();
   game.phase = 'results';
   setRace(null);
   save();

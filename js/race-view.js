@@ -11,6 +11,7 @@ import {
 } from './race.js';
 import { carState } from './tracks.js';
 import { tyreBadge } from './views.js';
+import { isReplaySaved } from './replay.js';
 /* ---------- interfaz de carrera: torre, tarjetas de tus pilotos, controles y registro ---------- */
 
 // el registro de decisiones solo pinta las más recientes (copiar las copia todas)
@@ -33,10 +34,21 @@ function speedButtons() {
 
 // esqueleto de la pantalla de carrera; refreshUI rellena la torre, los controles y los registros
 export function viewRace() {
+  // en la repetición: aviso y botones para guardarla, descargar sus datos y salir
+  const replayBar = race.replay
+    ? `<div class="row replay-bar" style="gap:8px;flex-wrap:wrap;margin-top:6px">` +
+      `<span class="chip">Repetición</span>` +
+      (isReplaySaved(race.record)
+        ? `<button class="btn sm" disabled>Repetición guardada</button>`
+        : `<button class="btn sm" data-act="savereplay">Guardar repetición</button>`) +
+      `<button class="btn sm" data-act="rjson">Descargar datos (JSON)</button>` +
+      `<button class="btn sm exit-replay" data-act="endreplay">Salir de la repetición</button></div>`
+    : '';
   const title =
     `<div class="rtitle">` +
-    `<div class="eyebrow">${escapeHtml(race.circuit.place)} · ${race.totalLaps} vueltas</div>` +
-    `<h2>${escapeHtml(race.circuit.name)}</h2></div>`;
+    `<div class="eyebrow">${race.replay ? 'Repetición · ' : ''}` +
+    `${escapeHtml(race.circuit.place)} · ${race.totalLaps} vueltas</div>` +
+    `<h2>${escapeHtml(race.circuit.name)}</h2>${replayBar}</div>`;
   const chips =
     `<div class="chips">` +
     `<span class="chip" id="wx">Seco</span>` +
@@ -200,7 +212,7 @@ function lapEndWear(car, lapRecord) {
 
 function playButtonLabel() {
   if (!race.started) return '▶ Salida';
-  if (race.finished) return 'Ver resultados';
+  if (race.finished) return race.replay ? 'Salir de la repetición' : 'Ver resultados';
   if (race.paused) return '▶ Seguir';
   return '❚❚ Pausa';
 }
@@ -354,7 +366,8 @@ export function renderCtrls(live) {
   const firstPosition = live.findIndex(entry => entry.car === firstCar);
   const secondPosition = live.findIndex(entry => entry.car === secondCar);
   const areTogether = Math.abs(firstPosition - secondPosition) === 1;
-  if (!firstCar.dnf && !secondCar.dnf && areTogether && race.started && !race.finished) {
+  const canOrder = race.started && !race.finished && !race.replay;
+  if (!firstCar.dnf && !secondCar.dnf && areTogether && canOrder) {
     const carAhead = firstPosition < secondPosition ? firstCar : secondCar;
     const carBehind = carAhead === firstCar ? secondCar : firstCar;
     html +=
@@ -376,7 +389,7 @@ export function renderOverlay() {
     overlay =
       `<div class="overlay"><div class="box">` +
       `<div class="lights" aria-hidden="true">${lights}</div>` +
-      `<h2>Coches en parrilla</h2>` +
+      `<h2>${race.replay ? 'Repetición: coches en parrilla' : 'Coches en parrilla'}</h2>` +
       `<p class="muted">A velocidad 1× cada vuelta dura lo mismo que en la realidad. ` +
       `Usa 4×, 16× o 60× para acelerar.</p>` +
       `<button class="btn primary big" data-act="go">Salida</button></div></div>`;
@@ -395,7 +408,8 @@ export function renderOverlay() {
       `<div class="overlay"><div class="box">` +
       `<div class="eyebrow">Bandera a cuadros</div>` +
       `<div class="podium">${podium}</div>` +
-      `<button class="btn primary big" data-act="results">Ver resultados</button></div></div>`;
+      `<button class="btn big ${race.replay ? 'exit-replay' : 'primary'}" data-act="results">` +
+      `${race.replay ? 'Salir de la repetición' : 'Ver resultados'}</button></div></div>`;
   }
   $('#overlay').innerHTML = overlay;
 }
@@ -577,7 +591,7 @@ function pendingPitText(pending, car, st) {
 
 // zona de boxes de la tarjeta: parada en curso, parada pedida o botones para pedirla
 function boxControls(car, slot, st) {
-  if (race.finished) return '';
+  if (race.finished || race.replay) return '';
   const pending = race.started && !car.dnf ? pendingPit(car, st) : null;
   if (pending && car.drawnLap <= race.totalLaps && !(st.lane && st.boxDone)) {
     const cancel = pending.locked
@@ -657,7 +671,7 @@ export function driverCard(car, slot, live) {
     `<br>${behind ? '↓ ' + (gapBehind || '—') : '—'}`;
   const tyre = visibleTyre(car, st);
   const wearPercent = Math.round(tyre.wear * 100);
-  const isLocked = race.finished;
+  const isLocked = race.finished || race.replay;
   const plan = car.plan
     .map((stop, stopIndex) => plannedStopRow(stop, stopIndex, slot, isLocked))
     .join('');

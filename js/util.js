@@ -44,3 +44,18 @@ export const formatLapTime = seconds => {
 };
 // primer elemento de la página que cumple el selector CSS
 export const $ = selector => document.querySelector(selector);
+
+// Azar con semilla (mulberry32): la misma semilla da siempre la misma secuencia.
+// Cada carrera se juega con una semilla propia para poder repetirla o retomarla igual.
+export function seededRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// semilla nueva al azar (con Math.random, para no gastar el azar del juego)
+export const newSeed = () => Math.floor(Math.random() * 4294967296);

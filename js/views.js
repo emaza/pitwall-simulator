@@ -17,6 +17,7 @@ import {
   teamDrivers,
 } from './state.js';
 import { projectCost } from './game.js';
+import { replayButtonsHtml, savedReplaysHtml } from './replay.js';
 /* ---------- vistas: inicio, nueva partida, equipos y sede ---------- */
 // Cada vista devuelve el HTML de su pantalla como texto; ui.js lo pinta con render().
 
@@ -300,7 +301,7 @@ export function viewMode() {
     `<button class="btn sm" data-act="intro">Volver</button></div>`;
   return (
     `<main class="wrap gut stack">${header}` +
-    `${hasSaved() ? savedGameNotice() : ''}<h3>Temporada completa</h3>` +
+    `${hasSaved() ? savedGameNotice() : ''}${savedReplaysHtml()}<h3>Temporada completa</h3>` +
     `<p class="muted" style="font-size:13.5px">El calendario real de cada año, ` +
     `con sus fechas y circuitos. ` +
     `Al terminar puedes seguir con la temporada siguiente.</p>` +
@@ -348,6 +349,7 @@ export function viewSingleEnd() {
     `${escapeHtml(circuit.country)}` +
     `${circuit.date ? ' · ' + formatDate(circuit.date) : ''}`;
   const buttons =
+    `${replayButtonsHtml()}` +
     `<button class="btn primary big" data-act="again">Repetir esta carrera</button>` +
     `<button class="btn" data-act="choose">Elegir otra</button>` +
     `<button class="btn" data-act="intro">Menú</button>`;

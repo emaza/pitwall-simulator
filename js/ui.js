@@ -1,8 +1,9 @@
-import { $, app, clamp } from './util.js';
+import { $, app, clamp, newSeed } from './util.js';
 import { CIRCUITS, setCalendar } from './calendar.js';
 import { sndLight, soundLatency } from './sound.js';
 import {
-  TYRE_KEYS,
+  ENDED,
+  clearRaceRecord,
   clearSave,
   game,
   race,
@@ -15,14 +16,24 @@ import {
 import { newGame, practiceRun, runQuali, startProject, startWeekend, trainCrew } from './game.js';
 import { buildStrategies } from './strategy.js';
 import {
-  applyTeamOrder,
-  boxNow,
-  cancelPit,
+  beginRace,
+  classification,
   clearToasts,
-  computeLap,
-  radio,
+  nextTyre,
+  persistRace,
+  raceCommand,
   startRace,
 } from './race.js';
+import {
+  deleteReplay,
+  downloadRaceJson,
+  exitReplay,
+  findReplay,
+  lastRaceRecord,
+  resumeRace,
+  saveReplay,
+  startReplay,
+} from './replay.js';
 import { afterResults, motivateDriver, newSeason, processResults } from './results.js';
 import { drawStatic, startLoop, stopLoop } from './tracks.js';
 import {
@@ -34,7 +45,6 @@ import {
   viewSingleEnd,
   viewTeams,
 } from './views.js';
-import { logDecision } from './physics.js';
 import { SHEET, closeSheet, openSheet, renderSheet } from './sheet.js';
 import { viewPractice, viewQuali, viewStrategy } from './weekend-views.js';
 import {
@@ -87,6 +97,26 @@ export function render() {
     startLoop();
   }
 }
+/**
+ * ¿Se perdería algo al recargar o cerrar la página? En plena carrera (se puede retomar, pero lo
+ * último puede no estar guardado) y en una carrera suelta antes de los resultados (no se guarda nunca).
+ */
+export function shouldWarnBeforeLeaving() {
+  if (!game.teams || ENDED.includes(game.phase)) return false;
+  if (race && race.replay) return false;
+  if (game.phase === 'race' && race) return !race.settled && (race.started || !!race.starting);
+  return game.mode === 'single' && ['practice', 'quali', 'strategy'].includes(game.phase);
+}
+window.addEventListener('beforeunload', event => {
+  if (!shouldWarnBeforeLeaving()) return;
+  event.preventDefault();
+  event.returnValue = '';
+});
+// al ocultar o cerrar la página se apunta por dónde va la carrera, para retomarla en ese punto
+window.addEventListener('pagehide', () => race && persistRace());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && race) persistRace();
+});
 window.addEventListener('resize', () => {
   document.querySelectorAll('canvas.trk').forEach(drawStatic);
 });
@@ -107,9 +137,6 @@ function pendingGameFor(button) {
   }
   return { type: 'classic' };
 }
-
-// siguiente compuesto de la lista (blando → medio → duro → intermedio → lluvia → blando)
-const nextTyre = tyreKey => TYRE_KEYS[(TYRE_KEYS.indexOf(tyreKey) + 1) % TYRE_KEYS.length];
 
 // semáforo de salida (en milisegundos)
 const LIGHTS_FIRST_DELAY = 450; // desde que se pulsa «Salida» hasta la primera luz
@@ -132,6 +159,15 @@ export const actions = {
   },
   exit: () => {
     closeMenu();
+    SHEET.open = false;
+    renderSheet();
+    if (race && race.replay) {
+      clearToasts();
+      exitReplay();
+      return;
+    }
+    // salir en plena carrera la cancela: ya no se podrá retomar
+    if (race && !race.settled) clearRaceRecord();
     if (game.teams && game.phase !== 'race') save();
     stopLoop();
     setRace(null);
@@ -163,6 +199,8 @@ export const actions = {
   continue: () => {
     setGame(JSON.parse(JSON.stringify(saved)));
     setCalendar();
+    // guardada en plena carrera: se retoma donde se quedó (si no se puede, vuelve a la estrategia)
+    if (game.phase === 'race' && resumeRace()) return;
     render();
   },
   // si hay una partida guardada, pedir confirmación antes de sustituirla
@@ -264,7 +302,7 @@ export const actions = {
     render();
   },
   race: () => {
-    startRace();
+    startRace({ seed: newSeed() });
     window.scrollTo(0, 0);
   },
   // salida: los cinco semáforos se apagan uno a uno y, al apagarse el último, empieza la carrera
@@ -292,11 +330,7 @@ export const actions = {
         );
         return;
       }
-      startingRace.starting = false;
-      startingRace.started = true;
-      startingRace.paused = false;
-      startingRace.clock = 0;
-      computeLap();
+      beginRace();
       document.querySelectorAll('#playbtn').forEach(button => (button.disabled = false));
       updateRaceUI();
     };
@@ -309,7 +343,7 @@ export const actions = {
       return;
     }
     if (race.finished) {
-      processResults();
+      actions.results();
       return;
     }
     race.paused = !race.paused;
@@ -321,8 +355,7 @@ export const actions = {
     updateRaceUI();
   },
   mode: el => {
-    const car = race.playerCars[Number(el.dataset.car)];
-    car.mode = el.dataset.v;
+    raceCommand('mode', { car: Number(el.dataset.car), v: el.dataset.v });
     updateRaceUI();
   },
   dcat: el => {
@@ -368,48 +401,56 @@ export const actions = {
     if (event && event.target === el) closeSheet();
   },
   unbox: el => {
-    cancelPit(race.playerCars[Number(el.dataset.car)]);
+    raceCommand('unbox', { car: Number(el.dataset.car) });
     updateRaceUI();
   },
+  // pedir parada a un compuesto (pulsar otra vez el mismo la cancela)
   box: el => {
-    const car = race.playerCars[Number(el.dataset.car)];
-    const tyreKey = el.dataset.v;
-    // pulsar otra vez el mismo compuesto cancela la parada pedida
-    if (car.requestedTyre === tyreKey) {
-      car.requestedTyre = null;
-      logDecision('pit', car, `${car.driver.code} (tú): cancela la parada pedida.`);
-      radio(`${car.driver.code}: cancelamos la parada.`, 'info');
-    } else boxNow(car, tyreKey);
+    raceCommand('box', { car: Number(el.dataset.car), v: el.dataset.v });
     updateRaceUI();
   },
-  // editar el plan de paradas en carrera: no se puede mover una parada a una vuelta ya empezada
+  // editar el plan de paradas en carrera
   plan: el => {
-    const car = race.playerCars[Number(el.dataset.car)];
-    const stopIndex = Number(el.dataset.i);
-    const operation = el.dataset.op;
-    const minLap = race.lap + 1;
-    if (operation === 'add') {
-      // la nueva parada va 8 vueltas después de la última (o de la vuelta actual)
-      const lastStopLap = car.plan.length ? car.plan[car.plan.length - 1].lap : race.lap;
-      car.plan.push({
-        lap: clamp(Math.max(lastStopLap, race.lap) + 8, minLap, race.totalLaps - 1),
-        tyre: 'M',
-      });
-    } else {
-      const stop = car.plan[stopIndex];
-      if (!stop) return;
-      if (operation === 'minus') stop.lap = Math.max(minLap, stop.lap - 1);
-      if (operation === 'plus') stop.lap = Math.min(race.totalLaps - 1, stop.lap + 1);
-      if (operation === 'cycle') stop.tyre = nextTyre(stop.tyre);
-      if (operation === 'del') car.plan.splice(stopIndex, 1);
-    }
-    car.plan.sort((a, b) => a.lap - b.lap);
+    raceCommand('plan', {
+      car: Number(el.dataset.car),
+      op: el.dataset.op,
+      i: el.dataset.i == null ? null : Number(el.dataset.i),
+    });
     updateRaceUI();
   },
-  swap: () => applyTeamOrder(),
+  swap: () => raceCommand('swap'),
   results: () => {
-    if (race && race.finished) processResults();
+    if (race && race.replay) exitReplay();
+    else if (race && race.finished) processResults();
   },
+  // repetición de la última carrera (desde resultados) y de las guardadas (desde «Nueva partida»)
+  replay: () => startReplay(lastRaceRecord()),
+  viewreplay: el => {
+    const entry = findReplay(el.dataset.id);
+    if (entry) startReplay(entry.record);
+  },
+  endreplay: () => exitReplay(),
+  savereplay: el => {
+    const isReplay = race && race.replay;
+    const record = isReplay ? race.record : lastRaceRecord();
+    const winner = isReplay
+      ? race.finished && classification()[0].driver.code
+      : game.last && game.drivers[game.last.res[0].di].code;
+    const ok = saveReplay(record, winner || null);
+    el.textContent = ok ? 'Repetición guardada' : 'No cabe: borra alguna repetición guardada';
+    el.disabled = ok;
+  },
+  // borrar una repetición guardada: hay que pulsar dos veces
+  delreplay: el => {
+    if (el.dataset.armed !== '1') {
+      el.dataset.armed = '1';
+      el.textContent = '¿Borrar? Pulsa otra vez';
+      return;
+    }
+    deleteReplay(el.dataset.id);
+    render();
+  },
+  rjson: () => downloadRaceJson(),
   next: () => afterResults(),
   // tras la carrera, el jefe de equipo motiva a un piloto con 1 punto de moral de su compañero
   motivate: el => motivateDriver(Number(el.dataset.j)),

@@ -76,18 +76,20 @@ export function setRace(newRace) {
 // solo se guarda la temporada: una carrera suelta nunca se guarda ni toca la temporada guardada,
 // y una temporada terminada (fin de temporada o despedido) se borra
 export const ENDED = ['season', 'singleEnd', 'fired'];
-export let saved = load();
-if (saved && (ENDED.includes(saved.phase) || saved.mode === 'single')) clearSave();
 
 export function save() {
+  // la repetición juega con una copia de la partida: nunca se guarda
+  if (race && race.replay) return;
   if (game.mode === 'single') return;
   if (ENDED.includes(game.phase)) {
     clearSave();
     return;
   }
-  saved = game;
+  // con la carrera ya cerrada (puntos sumados) la pantalla sigue en carrera hasta pulsar
+  // «Ver resultados», pero lo guardado ya es la pantalla de resultados: recargar no la repite
+  saved = game.phase === 'race' && race && race.settled ? { ...game, phase: 'results' } : game;
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(game));
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saved));
   } catch (e) {}
 }
 export function load() {
@@ -103,7 +105,44 @@ export function clearSave() {
     localStorage.removeItem(SAVE_KEY);
   } catch (e) {}
   saved = null;
+  clearRaceRecord();
 }
+
+/*
+ * Registro de la última carrera: { status: 'live' (en curso) | 'done' (terminada), season, round,
+ * started, clock, record }, con record = { v, seed, start (partida al empezar), inputs (órdenes del muro) }.
+ * Con él la carrera se vuelve a simular igual: para retomarla al volver a abrir la web o para verla
+ * repetida. En temporada se guarda aparte de la partida; en carrera suelta solo vive en memoria.
+ */
+export const RACE_KEY = SAVE_KEY + '-race';
+let raceRecordEntry = null;
+export function storeRaceRecord(entry) {
+  raceRecordEntry = entry;
+  if (game.mode === 'single') return;
+  try {
+    localStorage.setItem(RACE_KEY, JSON.stringify(entry));
+  } catch (e) {}
+}
+export function loadRaceRecord() {
+  if (raceRecordEntry) return raceRecordEntry;
+  try {
+    const stored = localStorage.getItem(RACE_KEY);
+    raceRecordEntry = stored ? JSON.parse(stored) : null;
+  } catch (e) {
+    raceRecordEntry = null;
+  }
+  return raceRecordEntry;
+}
+export function clearRaceRecord() {
+  raceRecordEntry = null;
+  try {
+    localStorage.removeItem(RACE_KEY);
+  } catch (e) {}
+}
+
+// partida guardada al abrir la web (una terminada o una carrera suelta no se continúan)
+export let saved = load();
+if (saved && (ENDED.includes(saved.phase) || saved.mode === 'single')) clearSave();
 
 export const playerTeam = () => game.teams[game.player];
 // rendimiento de un coche en un circuito: sus áreas ponderadas por lo que pesa cada una allí

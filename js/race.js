@@ -8,10 +8,22 @@ import {
   rand,
   randInt,
   rnd,
+  seededRandom,
+  setRandom,
 } from './util.js';
 import { CIRCUITS } from './calendar.js';
 import { sndRadio } from './sound.js';
-import { MODES, TYRES, game, race, save, setRace, teamDrivers } from './state.js';
+import {
+  MODES,
+  TYRES,
+  TYRE_KEYS,
+  game,
+  race,
+  save,
+  setRace,
+  storeRaceRecord,
+  teamDrivers,
+} from './state.js';
 import { ensureWeekendSetup, realWeatherText, setupDistance, trackTempWearFactor } from './game.js';
 import {
   OUT_LAP_WARMUP_LOSS,
@@ -36,6 +48,7 @@ import {
 import { carState, getTrack } from './tracks.js';
 import { updateRaceUI, wetLabel } from './race-view.js';
 import { render } from './ui.js';
+import { settleRace } from './results.js';
 /* ---------- carrera ---------- */
 /*
  * La carrera (race) avanza vuelta a vuelta con computeLap(), que se llama cuando el líder empieza cada vuelta.
@@ -144,8 +157,18 @@ function createCar(qualiEntry, gridPosition, weekend, circuit) {
   return car;
 }
 
-// prepara la carrera del fin de semana: coches en parrilla, clima y mensajes iniciales
-export function startRace() {
+/**
+ * Prepara la carrera del fin de semana: coches en parrilla, clima y mensajes iniciales.
+ * Opciones (el juego las usa siempre; los tests de referencia, ninguna):
+ * - seed: semilla del azar de la carrera; con ella se registra todo lo necesario para repetirla.
+ * - record: registro de una carrera ya jugada (semilla, partida al empezar y órdenes) para volver
+ *   a simularla igual; sus órdenes se aplican solas en su momento.
+ * - replay: es una repetición (no se guarda nada ni se aceptan órdenes).
+ */
+export function startRace({ seed = null, record = null, replay = false } = {}) {
+  if (record) seed = record.seed;
+  const start = record ? record.start : seed != null ? JSON.parse(JSON.stringify(game)) : null;
+  if (seed != null) setRandom(seededRandom(seed));
   const weekend = game.weekend;
   const circuit = CIRCUITS[weekend.ci];
   const startsWet = weekend.rain && weekend.rain.start === 0;
@@ -183,6 +206,17 @@ export function startRace() {
     controlsRenderKey: '',
     overlayRenderKey: '',
     logDirty: true,
+    seed,
+    replay,
+    // lo que hace falta para repetirla: en la repetición, el registro que se está viendo
+    record:
+      seed == null
+        ? null
+        : replay
+          ? record
+          : { v: 1, seed, start, inputs: record ? record.inputs.map(input => ({ ...input })) : [] },
+    scheduled: record ? record.inputs.map(input => ({ ...input })) : [], // órdenes por aplicar
+    settled: false, // puntos ya sumados a la partida
   });
   weekend.quali.forEach((qualiEntry, gridPosition) =>
     race.cars.push(createCar(qualiEntry, gridPosition, weekend, circuit))
@@ -203,7 +237,33 @@ export function startRace() {
   );
   game.phase = 'race';
   save();
+  persistRace();
   render();
+}
+
+// guarda el registro de la carrera en curso (para retomarla si se cierra la web)
+export function persistRace() {
+  if (!race || !race.record || race.replay || race.settled || race.silent) return;
+  storeRaceRecord({
+    status: 'live',
+    season: game.season,
+    round: game.round,
+    started: race.started,
+    clock: race.clock,
+    record: race.record,
+  });
+}
+
+// se apagan los semáforos: empieza la carrera (con las órdenes dadas en parrilla ya aplicadas)
+export function beginRace() {
+  race.starting = false;
+  race.started = true;
+  race.paused = false;
+  race.clock = 0;
+  applyDueInputs();
+  computeLap();
+  applyDueInputs();
+  persistRace();
 }
 
 // registro de decisiones al empezar: clima real, circuito y plan de cada coche
@@ -289,9 +349,12 @@ export function releaseMsg(message) {
   message.lap = displayedLap();
   race.log.unshift(message);
   if (race.log.length > 80) race.log.pop();
-  toast(message);
   race.logDirty = true;
-  if (race.started) sndRadio(message.pause);
+  // al re-simular de golpe (retomar una carrera) no salen avisos ni suenan
+  if (!race.silent) {
+    toast(message);
+    if (race.started) sndRadio(message.pause);
+  }
   if (message.pause && race.autoPause && race.started && !race.finished) {
     race.paused = true;
     race.forceUiUpdate = true;
@@ -944,6 +1007,8 @@ export function endRace() {
   const winner = runningCars()[0];
   if (winner)
     radio(`¡Bandera a cuadros! Gana ${winner.driver.name} (${winner.team.name}).`, 'good');
+  // se cierra en cuanto se conoce el resultado: puntos sumados y partida guardada
+  if (!race.replay) settleRace();
 }
 
 /* ---------- órdenes desde el muro ---------- */
@@ -1315,4 +1380,77 @@ export function boxNow(car, tyreKey) {
     `${car.driver.code} ${race.started ? 'ya ha pasado la entrada de boxes: ' : ''}parará en la próxima vuelta a por ${TYRES[tyreKey].name.toLowerCase()}.`,
     'info'
   );
+}
+
+/* ---------- órdenes del muro: se registran para poder repetir la carrera ---------- */
+
+// siguiente compuesto de la lista (blando → medio → duro → intermedio → lluvia → blando)
+export const nextTyre = tyreKey => TYRE_KEYS[(TYRE_KEYS.indexOf(tyreKey) + 1) % TYRE_KEYS.length];
+
+/**
+ * Una orden del muro a uno de tus coches (slot 0 o 1) o al equipo. Se apunta con el instante
+ * del reloj y la vuelta calculada en el registro de la carrera y después se aplica.
+ * k: 'mode' (a.v = ritmo), 'box' (a.v = compuesto), 'unbox', 'plan' (a.op, a.i) o 'swap'.
+ */
+export function raceCommand(k, a = {}) {
+  if (!race || race.replay) return;
+  if (race.record) race.record.inputs.push({ t: race.clock, lap: race.lap, k, a });
+  applyRaceInput(k, a);
+  persistRace();
+}
+
+/** Aplica una orden. La usan tanto la carrera en directo como la repetición y retomar. */
+export function applyRaceInput(k, a = {}) {
+  // dónde está cada coche ahora mismo (como al dibujar): de eso dependen las paradas inmediatas
+  race.cars.forEach(car => carState(car, race.clock));
+  const car = race.playerCars[a.car];
+  if (k === 'mode') car.mode = a.v;
+  else if (k === 'unbox') cancelPit(car);
+  else if (k === 'box') {
+    // pulsar otra vez el mismo compuesto cancela la parada pedida
+    if (car.requestedTyre === a.v) {
+      car.requestedTyre = null;
+      logDecision('pit', car, `${car.driver.code} (tú): cancela la parada pedida.`);
+      radio(`${car.driver.code}: cancelamos la parada.`, 'info');
+    } else boxNow(car, a.v);
+  } else if (k === 'plan') editPlan(car, a.op, a.i);
+  else if (k === 'swap') applyTeamOrder();
+}
+
+// editar el plan de paradas en carrera: no se puede mover una parada a una vuelta ya empezada
+function editPlan(car, operation, stopIndex) {
+  const minLap = race.lap + 1;
+  if (operation === 'add') {
+    // la nueva parada va 8 vueltas después de la última (o de la vuelta actual)
+    const lastStopLap = car.plan.length ? car.plan[car.plan.length - 1].lap : race.lap;
+    car.plan.push({
+      lap: clamp(Math.max(lastStopLap, race.lap) + 8, minLap, race.totalLaps - 1),
+      tyre: 'M',
+    });
+  } else {
+    const stop = car.plan[stopIndex];
+    if (!stop) return;
+    if (operation === 'minus') stop.lap = Math.max(minLap, stop.lap - 1);
+    if (operation === 'plus') stop.lap = Math.min(race.totalLaps - 1, stop.lap + 1);
+    if (operation === 'cycle') stop.tyre = nextTyre(stop.tyre);
+    if (operation === 'del') car.plan.splice(stopIndex, 1);
+  }
+  car.plan.sort((a, b) => a.lap - b.lap);
+}
+
+// instante de la siguiente orden por aplicar (repetición o carrera retomada)
+export const nextScheduledInput = () =>
+  race.scheduled.length && race.scheduled[0].lap <= race.lap ? race.scheduled[0].t : Infinity;
+
+// aplica las órdenes registradas que ya tocan: las de este instante y vuelta (o antes)
+export function applyDueInputs() {
+  while (
+    race.scheduled.length &&
+    race.scheduled[0].t <= race.clock &&
+    race.scheduled[0].lap <= race.lap
+  ) {
+    const input = race.scheduled.shift();
+    applyRaceInput(input.k, input.a);
+    race.forceUiUpdate = true;
+  }
 }

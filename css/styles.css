@@ -24,6 +24,8 @@
 }
 html,
 body {
+  /* sin «tirar para recargar» en el móvil: es fácil recargar sin querer en plena carrera */
+  overscroll-behavior-y: none;
   background: var(--bg);
   color: var(--fg);
 }
@@ -158,6 +160,15 @@ input:focus-visible {
   color: var(--on-team);
 }
 .btn.primary:hover:not([disabled]) {
+  filter: brightness(1.1);
+}
+/* salir de la repetición: en rojo para que se vea bien */
+.btn.exit-replay {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
+.btn.exit-replay:hover:not([disabled]) {
   filter: brightness(1.1);
 }
 .btn.big {
