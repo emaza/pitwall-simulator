@@ -329,6 +329,19 @@ input:focus-visible {
 .ty.dead {
   box-shadow: 0 0 0 1.5px var(--bad);
 }
+/* columna «Paradas» de los resultados: número y neumáticos, con la vuelta de cada parada dentro */
+.stops-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.tyseq.stints {
+  gap: 3px;
+}
+.ty.lap b {
+  font: 700 10px/1 var(--mono);
+  letter-spacing: -0.02em;
+}
 .tyseq {
   display: inline-flex;
   align-items: center;

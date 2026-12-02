@@ -14,7 +14,7 @@ import {
   storeRaceRecord,
 } from './state.js';
 import { checkObjective, generateObjective } from './game.js';
-import { classification } from './race.js';
+import { classification, tyreStints } from './race.js';
 import { render } from './ui.js';
 /* ---------- resultados ---------- */
 
@@ -99,6 +99,7 @@ export function settleRace() {
       grid: car.grid + 1,
       dnf: car.dnf,
       why: car.retireReason,
+      tyres: tyreStints(car),
     };
   });
 
@@ -174,6 +175,7 @@ export function settleRace() {
       dnf: entry.dnf,
       why: entry.why,
       stops: entry.stops,
+      tyres: entry.tyres,
       gap: entry.gap,
     })),
   });

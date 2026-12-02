@@ -1384,6 +1384,20 @@ export function boxNow(car, tyreKey) {
   );
 }
 
+/**
+ * Neumáticos que ha llevado un coche: el de salida y uno por parada, con la vuelta en que paró.
+ * [{ tyre: 'M' }, { tyre: 'H', lap: 22 }]
+ */
+export function tyreStints(car) {
+  const firstLap = car.lapRecords[1];
+  const stints = [{ tyre: firstLap ? firstLap.tyre : car.tyre }];
+  for (let lap = 1; lap <= race.totalLaps; lap++) {
+    const lapRecord = car.lapRecords[lap];
+    if (lapRecord && lapRecord.pit) stints.push({ tyre: lapRecord.pit.newTyre, lap });
+  }
+  return stints;
+}
+
 /* ---------- órdenes del muro: se registran para poder repetir la carrera ---------- */
 
 // siguiente compuesto de la lista (blando → medio → duro → intermedio → lluvia → blando)

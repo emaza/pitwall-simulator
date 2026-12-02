@@ -3,6 +3,7 @@ import { escapeHtml, formatLapTime, formatMoney } from './util.js';
 import { CIRCUITS } from './calendar.js';
 import {
   AREAS,
+  TYRES,
   calendarLabel,
   game,
   playerTeam,
@@ -13,6 +14,26 @@ import { positionChangeHtml } from './sheet.js';
 import { canMotivate, isMotivated } from './results.js';
 import { saveReplayButtonHtml, viewReplayButtonHtml } from './replay.js';
 /* ---------- resultados, fin de temporada y despido ---------- */
+
+// neumáticos de la carrera: el de salida con su letra y, en cada parada, el nuevo con la vuelta dentro
+function tyreStintsHtml(stints) {
+  if (!stints || !stints.length) return '';
+  const badges = stints
+    .map((stint, index) => {
+      const tyreInfo = TYRES[stint.tyre];
+      const text = index === 0 ? tyreInfo.s : stint.lap;
+      const title =
+        index === 0
+          ? `Sale con ${tyreInfo.name.toLowerCase()}`
+          : `Parada en la V${stint.lap}: ${tyreInfo.name.toLowerCase()}`;
+      return (
+        `<span class="ty${index ? ' lap' : ''}" style="--tc:${tyreInfo.color}" ` +
+        `title="${title}"><b>${text}</b></span>`
+      );
+    })
+    .join('');
+  return `<span class="tyseq stints">${badges}</span>`;
+}
 
 // fila de la clasificación final de la carrera
 function resultRow(entry) {
@@ -25,7 +46,7 @@ function resultRow(entry) {
     `<td>${escapeHtml(game.drivers[entry.di].name)}</td>` +
     `<td class="muted">${team.short}</td>` +
     `<td class="n">${grid}</td>` +
-    `<td class="n">${entry.stops}</td>` +
+    `<td class="n"><span class="stops-cell">${entry.stops}${tyreStintsHtml(entry.tyres)}</span></td>` +
     `<td class="n ${entry.dnf ? 'bad' : ''}">${escapeHtml(entry.gap)}</td>` +
     `<td class="n">${entry.pts || ''}</td></tr>`
   );
