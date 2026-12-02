@@ -34,7 +34,7 @@ import {
 } from '../js/replay.js';
 import { actions, shouldWarnBeforeLeaving } from '../js/ui.js';
 import { viewResults } from '../js/results-views.js';
-import { viewRace } from '../js/race-view.js';
+import { driverCard, liveOrder, teamOrderCars, viewRace } from '../js/race-view.js';
 import { seeded } from './helpers/seed.js';
 
 const RACE_SEED = 424242;
@@ -329,4 +329,27 @@ test('repetición: reiniciar vuelve a la parrilla y finalizar vuelve a los resul
   actions.endreplay();
   assert.equal(game.phase, 'results');
   assert.equal(race, null);
+});
+
+test('orden de equipo: el botón va en la tarjeta del piloto de delante', () => {
+  weekendReady();
+  startRace({ seed: RACE_SEED });
+  beginRace();
+  runUntil(600, () => 20);
+  const [first, second] = race.playerCars;
+  // tus dos coches seguidos: el segundo justo detrás del primero
+  const others = liveOrder().filter(entry => entry.car !== first && entry.car !== second);
+  const firstEntry = liveOrder().find(entry => entry.car === first);
+  const secondEntry = liveOrder().find(entry => entry.car === second);
+  const live = [...others.slice(0, 3), firstEntry, secondEntry, ...others.slice(3)];
+  assert.deepEqual(teamOrderCars(live), { ahead: first, behind: second });
+  const order = teamOrderCars(live);
+  const aheadCard = driverCard(first, 0, live, order);
+  const behindCard = driverCard(second, 1, live, order);
+  assert.ok(aheadCard.includes('data-act="swap"'));
+  assert.ok(aheadCard.includes(`Dejar pasar a ${second.driver.code}`));
+  assert.equal(behindCard.includes('data-act="swap"'), false);
+  // separados: no hay orden de equipo
+  const apart = [firstEntry, ...others.slice(0, 2), secondEntry, ...others.slice(2)];
+  assert.equal(teamOrderCars(apart), null);
 });

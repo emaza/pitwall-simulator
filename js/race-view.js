@@ -356,26 +356,38 @@ export function controlsKey(live) {
   );
 }
 
-// tarjetas de tus dos pilotos y, si van juntos, la orden de equipo
-export function renderCtrls(live) {
-  let html = race.playerCars.map((car, slot) => driverCard(car, slot, live)).join('');
+/**
+ * Orden de equipo posible: tus dos coches van seguidos en pista y en carrera.
+ * Devuelve { ahead, behind } o null.
+ */
+export function teamOrderCars(live) {
   const [firstCar, secondCar] = race.playerCars;
   const firstPosition = live.findIndex(entry => entry.car === firstCar);
   const secondPosition = live.findIndex(entry => entry.car === secondCar);
   const areTogether = Math.abs(firstPosition - secondPosition) === 1;
   const canOrder = race.started && !race.finished && !race.replay;
-  if (!firstCar.dnf && !secondCar.dnf && areTogether && canOrder) {
-    const carAhead = firstPosition < secondPosition ? firstCar : secondCar;
-    const carBehind = carAhead === firstCar ? secondCar : firstCar;
-    html +=
-      `<div class="panel row" style="grid-column:1/-1;justify-content:space-between">` +
-      `<span><span class="lbl">Orden de equipo</span><br>` +
-      `<span style="font-size:14px">${carAhead.driver.code}` +
-      ` va justo delante de ${carBehind.driver.code}.</span></span>` +
-      `<button class="btn" data-act="swap">${carAhead.driver.code}` +
-      `, deja pasar a ${carBehind.driver.code}</button></div>`;
-  }
-  $('#ctrls').innerHTML = html;
+  if (firstCar.dnf || secondCar.dnf || !areTogether || !canOrder) return null;
+  const ahead = firstPosition < secondPosition ? firstCar : secondCar;
+  return { ahead, behind: ahead === firstCar ? secondCar : firstCar };
+}
+
+// tarjetas de tus dos pilotos; la orden de equipo va en la del que va delante
+export function renderCtrls(live) {
+  const teamOrder = teamOrderCars(live);
+  $('#ctrls').innerHTML = race.playerCars
+    .map((car, slot) => driverCard(car, slot, live, teamOrder))
+    .join('');
+}
+
+// en la tarjeta del coche de delante, si su compañero va justo detrás: dejarle pasar
+function teamOrderControls(car, teamOrder) {
+  if (!teamOrder || teamOrder.ahead !== car) return '';
+  const behind = teamOrder.behind.driver.code;
+  return (
+    `<div class="team-order">` +
+    `<div class="lbl" style="margin-bottom:5px">Orden de equipo · ${behind} va justo detrás</div>` +
+    `<button class="btn" data-act="swap">Dejar pasar a ${behind}</button></div>`
+  );
 }
 
 // panel encima del circuito: parrilla antes de la salida y podio al terminar
@@ -643,7 +655,7 @@ function modeButtons(car, slot, isLocked) {
 }
 
 // tarjeta de uno de tus pilotos (slot 0 o 1): posición, diferencias, neumático, ritmo, plan de paradas y boxes
-export function driverCard(car, slot, live) {
+export function driverCard(car, slot, live, teamOrder = null) {
   const driver = car.driver;
   const index = live.findIndex(entry => entry.car === car);
   const entry = live[index];
@@ -697,6 +709,7 @@ export function driverCard(car, slot, live) {
     `<div>` +
     `<div class="lbl" style="margin-bottom:5px">Ritmo</div>` +
     `<div class="seg">${modeButtons(car, slot, isLocked)}</div></div>` +
+    `${teamOrderControls(car, teamOrder)}` +
     `<div>` +
     `<div class="lbl" style="margin-bottom:5px">Paradas planificadas</div>` +
     `<div class="stack" style="gap:6px">` +
